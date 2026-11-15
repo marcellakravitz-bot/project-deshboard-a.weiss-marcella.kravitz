@@ -15,7 +15,7 @@ from collections import Counter, defaultdict
 
 from shapely.geometry import Point, Polygon
 
-from . import align
+from . import align, rooms as rooms_mod
 
 KINDS = ("FL", "FN", "CL")
 BASE_FIELDS = ("room", "name", "area", "boundary")
@@ -49,7 +49,8 @@ class Floor:
             b = base["boundaries"].get(no) or {}
             poly = Polygon(b["poly"]) if b.get("poly") else None
             self.rooms[no] = {"tag": t, "poly": poly, "grade": b.get("grade", "none"), "geom_area": b.get("geom_area"),
-                              "anchor": Point(t["anchor"])}
+                              "anchor": Point(t["anchor"]), "group": b.get("group"), "group_label": b.get("group_label"),
+                              "group_sum": b.get("group_sum")}
         polys = [r["poly"] for r in self.rooms.values() if r["poly"] is not None]
         xs = [p.bounds for p in polys] or [(t["anchor"][0], t["anchor"][1], t["anchor"][0], t["anchor"][1]) for t in self.tags.values()]
         self.bbox = (min(b[0] for b in xs) - 400, min(b[1] for b in xs) - 400, max(b[2] for b in xs) + 400, max(b[3] for b in xs) + 400)
@@ -68,6 +69,10 @@ class Floor:
         """Which room a tag at (x, y) belongs to -> (room, confidence, how)."""
         p = Point(x, y)
         inside = [(n, r["poly"].exterior.distance(p)) for n, r in self.rooms.items() if r["poly"] is not None and r["poly"].contains(p)]
+        if len(inside) > 1 and all(self.rooms[n]["group"] and self.rooms[n]["group"] == self.rooms[inside[0][0]]["group"] for n, _ in inside):
+            # 15.11.26 — inside an open space shared by several rooms: the nearest room tag
+            n = min((n for n, _ in inside), key=lambda k: self.rooms[k]["anchor"].distance(p))
+            return n, "estimated", f"ב-{self.rooms[n]['group_label']} — לפי תווית החדר הקרובה"
         if len(inside) == 1:
             n, depth = inside[0]
             if depth < edge_tol:
@@ -136,12 +141,29 @@ def run(files, current=None, set_meta=None, defined=None):
             return res
         return {"items": [], "sources": [], "views": [], "map": None, "warnings": ["אין בגרסה DXF עם תוויות חדרים ואין גיליונות PDF — אין על מה להצליב"],
                 "summary": {}}
-    F = Floor(base["data"])
+    # 15.11.26 — a tag with no area of its own (a ceiling plan prints none) is checked against the area another sheet of
+    # the set prints for the same room number: the other DXFs first, then the PDF sheets
+    ext_area = {}
+    for f in [f for f in with_tags if f is not base]:
+        for t in f["data"]["tags"]:
+            if t.get("area") is not None:
+                ext_area.setdefault(t["room"], (t["area"], "DXF", f["name"]))
+    for f in pdfs:
+        for t in ((f["data"].get("page") or {}).get("tags") or []):
+            if t.get("area") is not None:
+                ext_area.setdefault(t["room"], (t["area"], "PDF", f["name"]))
+    bdata = base["data"]
+    if bdata.get("cands") is not None:
+        bdata = dict(bdata)
+        bdata["boundaries"] = rooms_mod.resolve(
+            bdata["tags"], bdata["cands"], bdata.get("groups") or [],
+            lambda t: t["area"] if t["area"] is not None else (ext_area.get(t["room"]) or (None,))[0])
+    F = Floor(bdata)
     pattern = _floor_pattern(list(F.tags))
 
     # ---------------------------------------------------------------- place every PDF on the DXF
     placed = {}
-    polys = {n: r["poly"] for n, r in F.rooms.items() if r["poly"] is not None and r["grade"] == "match"}
+    polys = {n: r["poly"] for n, r in F.rooms.items() if r["poly"] is not None and r["grade"] == "match" and not r["group"]}
     for f in sorted(pdfs, key=lambda f: f["plan_type"] == "CL"):      # sheets with tags first, their scale helps the others
         page = f["data"].get("page")
         if not page or not page["numbers"]:
@@ -342,22 +364,38 @@ def run(files, current=None, set_meta=None, defined=None):
         # -- area
         area_src = [{"src": "DXF", "file": base["name"], "how": "השטח שבתווית החדר", "value": t["area"]}]
         area_st, area_note = ("certain" if r["grade"] == "match" else "estimated") if t["area"] is not None else "missing", None
+        area_val = t["area"]
+        if area_val is None and no in ext_area:
+            # 15.11.26 — no area in this tag: the one another sheet prints for the room
+            area_val, src_kind, src_file = ext_area[no]
+            area_src = [{"src": src_kind, "file": src_file, "how": "השטח שבתווית החדר בגיליון אחר", "value": area_val}]
+            area_st, area_note = ("certain" if r["grade"] == "match" and not r["group"] else "estimated"), "אין שטח בתווית ב-DXF הבסיס — מגיליון אחר"
         if r["geom_area"] is not None:
             area_src.append({"src": "DXF", "file": base["name"], "how": "שטח הגבול ששוחזר", "value": r["geom_area"]})
         for fid, tg in other_tags.items():
             o = tg.get(no)
             if o and o["area"] is not None and t["area"] is not None and abs(o["area"] - t["area"]) > 0.5:
                 area_st, area_note = "conflict", f"ב-DXF השני כתוב {o['area']} מ\"ר"
-        item(no, "area", {"value": t["area"]}, area_st, area_src, area_note)
+        item(no, "area", {"value": area_val}, area_st, area_src, area_note)
         # -- boundary
-        if r["poly"] is not None:
+        if r["poly"] is not None and r["group"]:
+            # 15.11.26 — an open space: several rooms in one walled area, no walls between them (or partitions only)
+            st = "certain" if r["grade"] == "match" else "estimated"
+            x, y = t["anchor"]
+            item(no, "boundary", {"poly": [list(p) for p in r["poly"].exterior.coords], "x": round(x, 1), "y": round(y, 1),
+                                  "geom_area": r["geom_area"], "group": r["group"], "group_label": r["group_label"]}, st,
+                 [{"src": "DXF", "file": base["name"],
+                   "how": f"{r['group_label']}: שטח האזור {r['geom_area']} מ\"ר מול {r['group_sum']} מ\"ר — סכום תוויות החדרים שבו ({', '.join(r['group'])})"}],
+                 None if st == "certain" else "שטח האזור הפתוח שונה מסכום שטחי החדרים שבו — גבול משוער")
+        elif r["poly"] is not None:
             c = r["poly"].representative_point()
             st = "certain" if r["grade"] == "match" else "estimated"
             item(no, "boundary", {"poly": [list(p) for p in r["poly"].exterior.coords], "x": round(c.x, 1), "y": round(c.y, 1),
                                   "geom_area": r["geom_area"]}, st,
-                 [{"src": "DXF", "file": base["name"], "how": f"שוחזר מהקירות: {r['geom_area']} מ\"ר מול {t['area']} מ\"ר בתווית"}]
+                 [{"src": "DXF", "file": base["name"], "how": f"שוחזר מהקירות: {r['geom_area']} מ\"ר מול {area_val} מ\"ר בתווית"}]
                  + ([{"src": "RVT", "file": rvts[-1]["name"], "how": "נקודת החדר במודל נמצאת בתוך הגבול"}] if rvt_inside else []),
-                 None if r["grade"] == "match" else "שטח הגבול שונה מהתווית ב-7%–25%", rvt=rvt_inside)
+                 None if r["grade"] == "match" else ("אין שטח לחדר באף גיליון — הגבול לא נבדק מול שטח" if area_val is None
+                                                      else "שטח הגבול שונה מהתווית ב-7%–25%"), rvt=rvt_inside)
         else:
             x, y = (rv["x"], rv["y"]) if rv else t["anchor"]
             item(no, "boundary", {"poly": None, "x": round(x, 1), "y": round(y, 1)}, "missing",
@@ -514,7 +552,8 @@ def _map(base, F, rvt_rooms):
     rooms = []
     for no, r in F.rooms.items():
         if r["poly"] is not None:
-            c = r["poly"].representative_point()
+            # an open space: the shared shape, each room's number at its own tag
+            c = Point(r["tag"]["anchor"]) if r["group"] else r["poly"].representative_point()
             rooms.append({"n": no, "d": path([list(r["poly"].exterior.coords)]), "x": tx(c.x), "y": ty(c.y)})
         else:
             rv = rvt_rooms.get(no)

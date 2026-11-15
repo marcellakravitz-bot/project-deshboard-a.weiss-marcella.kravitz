@@ -1,6 +1,6 @@
 // =============================================================================
 //  byroom/admin.js — By Room for the system administrator. A. Weiss dashboard
-//  byroom build 19 · 14.11.2026
+//  byroom build 21 · 15.11.2026
 //
 //  The dashboard loads this file when the administrator opens the By Room cube.
 //  It talks to Supabase through the shared client in ../sign.js and keeps all
@@ -24,7 +24,7 @@ import { supabase } from "../sign.js";
 import { ByRoomViewer, FloorMap, KIND, KIND_OF_CAT, viewCss } from "./view.js";
 
 const html = htm.bind(React.createElement);
-export const BYROOM_BUILD = "byroom build 19 · 14.11.2026";
+export const BYROOM_BUILD = "byroom build 21 · 15.11.2026";
 if (typeof console !== "undefined") console.info(BYROOM_BUILD);   // the build is in the console only, not on the screen
 
 // ----------------------------------------------------------------------------- words
@@ -33,7 +33,7 @@ const W = {
     title: "By Room", upload: "העלאת תוכניות", roomsList: "רשימת חדרים", qr: "קישורים / QR",
     versions: "גרסאות שהועלו", work: "קבצי עבודה", history: "יומן אישורים",
     newVersion: "העלאת תוכניות", floor: "קומה", name: "שם", remarks: "הערות", revision: "מהדורה", date: "תאריך", create: "יצירה", cancel: "ביטול",
-    open: "פתיחה", back: "חזרה", files: "קבצים", drop: "גררו לכאן את כל קבצי הקומה (PDF, DXF, RVT) — או לחצו לבחירה",
+    open: "פתיחה", back: "חזרה", files: "קבצים", drop: "גררו לכאן את כל קבצי הקומה (PDF, DWG, DXF, RVT) — או לחצו לבחירה",
     detected: "זיהוי מוצע", type: "סוג תוכנית", format: "פורמט", size: "גודל", status: "סטטוס", remove: "הסרה",
     confirm: "אישרתי את הזיהוי", send: "העלאה", uploading: "מעלה", processing: "בעיבוד", review: "לבדיקה",
     approveSel: "אישור שינויים מסומנים", selectCertain: "סימון כל הוודאיים", clear: "ניקוי סימון",
@@ -204,7 +204,7 @@ const must = ({ data, error }) => { if (error) throw new Error(error.message); r
 export function detectFile(name) {
   const n = name.toUpperCase();
   const ext = n.split(".").pop();
-  const format = ext === "PDF" ? "pdf" : ext === "DXF" ? "dxf" : ext === "RVT" ? "rvt" : null;
+  const format = ext === "PDF" ? "pdf" : ext === "DXF" ? "dxf" : ext === "DWG" ? "dwg" : ext === "RVT" ? "rvt" : null;
   let type = null, why = [];
   if (format === "rvt") { type = "MODEL"; why.push("קובץ Revit"); }
   else {
@@ -222,6 +222,33 @@ export function detectFile(name) {
   if (f1) { floor = String(Number(f1[1])); why.push(`קומה ${floor} מהשם`); }
   const rev = format === "rvt" ? null : (n.match(/(?:^|[-_\s])(R\d{1,3}|REV[\s_-]*\w{1,4})(?=[-_\s.])/) || [])[1] || null;
   return { format, type, floor, revision: rev, why: why.join(" · ") };
+}
+
+// ----------------------------------------------------------------------------- DWG (15.11.26, byroom build 21)
+// A DWG is converted to DXF here, in the browser, before it is uploaded: LibreDWG compiled to WebAssembly
+// (@mlightcad/libredwg-web, GPL-3.0), loaded once from the CDN (~11 MB) when the first DWG is dropped. Nothing is
+// installed on the computer, nothing goes to any AI service; the upload and the processing are those of a DXF.
+const DWG_LIB = "https://cdn.jsdelivr.net/npm/@mlightcad/libredwg-web@0.8.8/wasm/";
+let dwgModule = null;
+async function dwgToDxf(file) {
+  if (!dwgModule) {
+    dwgModule = (async () => {
+      const { default: createModule } = await import(DWG_LIB + "libredwg-web.js");
+      return createModule({ locateFile: (f) => DWG_LIB + f });
+    })();
+    dwgModule.catch(() => { dwgModule = null; });
+  }
+  const mod = await dwgModule;
+  const inName = "in.dwg", outName = "out.dxf";
+  try {
+    mod.FS.writeFile(inName, new Uint8Array(await file.arrayBuffer()));
+    const err = mod.dwg_write_dxf(inName, outName);
+    if (err !== 0 || !mod.FS.analyzePath(outName, false).exists) throw new Error(`ההמרה של ${file.name} מ-DWG ל-DXF נכשלה (קוד ${err})`);
+    const out = mod.FS.readFile(outName);
+    return new File([out], file.name.replace(/\.dwg$/i, "") + ".dxf", { type: "application/dxf" });
+  } finally {
+    for (const n of [inName, outName]) { try { if (mod.FS.analyzePath(n, false).exists) mod.FS.unlink(n); } catch (e) {} }
+  }
 }
 
 async function sha256File(file, onProgress) {
@@ -383,9 +410,14 @@ async function runUpload({ set, staged, files, setProg, L }) {
   // the processing job reads the project's defined marks to know which codes on a plan are marks
   try { await syncMarksNow?.(); } catch (e) { console.warn("[byroom] marks not synced", e); }
   const work = [];
-  for (const r of staged) {
-    if (r.bad || r.removed) continue;
-    const key = r.file.name;
+  for (const r0 of staged) {
+    if (r0.bad || r0.removed) continue;
+    const key = r0.file.name;
+    let r = r0;
+    if (r0.format === "dwg") {
+      setProg((p) => ({ ...p, [key]: { phase: "ממיר DWG ל-DXF במחשב שלך…", v: 0.5 } }));
+      r = { ...r0, file: await dwgToDxf(r0.file), format: "dxf", fromDwg: r0.file.name };
+    }
     const sha = await sha256File(r.file, (v) => setProg((p) => ({ ...p, [key]: { phase: "בודק קובץ", v } })));
     const same = files.find((f) => f.sha256 === sha);
     if (same && ["uploaded", "processing", "ready"].includes(same.status)) { setProg((p) => ({ ...p, [key]: { phase: L.dup, v: 1 } })); continue; }
@@ -395,8 +427,9 @@ async function runUpload({ set, staged, files, setProg, L }) {
     } else {
       id = must(await supabase.from("byroom_plan_files").insert({
         set_id: set.id, project_id: set.project_id, floor: r.floor, plan_type: r.type, format: r.format,
-        original_name: r.file.name, size_bytes: r.file.size, sha256: sha, gzip_in_transit: r.format === "dxf", status: "pending",
-        detected: { suggested: detectFile(r.file.name), chosen: { type: r.type, floor: r.floor }, by: u?.user?.email },
+        original_name: r.fromDwg ?? r.file.name, size_bytes: r.file.size, sha256: sha, gzip_in_transit: r.format === "dxf", status: "pending",
+        detected: { suggested: detectFile(r.fromDwg ?? r.file.name), chosen: { type: r.type, floor: r.floor }, by: u?.user?.email,
+                    ...(r.fromDwg ? { converted_from: "dwg" } : {}) },
       }).select().single()).id;
     }
     work.push({ r, id, key, old: same ?? files.find((f) => f.id === id) });
@@ -425,7 +458,7 @@ function Staged({ staged, setStaged, prog, busy, floor, L }) {
       <tbody>${staged.map((r, i) => r.removed ? null : html`<tr key=${i}>
         <td>${r.file.name}${r.bad ? html`<div className="bra-err">${r.bad}</div>` : null}${r.resume ? html`<div style=${{ fontSize: "12px" }}>ימשיך העלאה שנקטעה</div>` : null}
           ${prog[r.file.name] ? html`<div>${prog[r.file.name].phase}<div className="bra-bar"><i style=${{ width: `${Math.round(prog[r.file.name].v * 100)}%` }} /></div></div>` : null}</td>
-        <td>${r.format?.toUpperCase() ?? "?"}</td>
+        <td>${r.format === "dwg" ? html`<span title="יומר ל-DXF במחשב שלך לפני ההעלאה">DWG → DXF</span>` : r.format?.toUpperCase() ?? "?"}</td>
         <td><select disabled=${busy || r.format === "rvt"} value=${r.type} onChange=${(e) => upd(i, "type", e.target.value)}>
           ${Object.entries(TYPES).map(([k, v]) => html`<option key=${k} value=${k}>${v}</option>`)}</select></td>
         <td><input style=${{ width: "56px" }} disabled=${busy} value=${r.floor ?? ""} onInput=${(e) => upd(i, "floor", e.target.value)} />
@@ -442,7 +475,7 @@ function DropZone({ onFiles, L }) {
     onClick=${() => inp.current?.click()} onDragOver=${(e) => { e.preventDefault(); setOver(true); }} onDragLeave=${() => setOver(false)}
     onDrop=${(e) => { e.preventDefault(); setOver(false); onFiles(e.dataTransfer.files); }}>
     ${L.drop}
-    <input ref=${inp} type="file" multiple accept=".pdf,.dxf,.rvt" style=${{ display: "none" }} onChange=${(e) => { onFiles(e.target.files); e.target.value = ""; }} />
+    <input ref=${inp} type="file" multiple accept=".pdf,.dwg,.dxf,.rvt" style=${{ display: "none" }} onChange=${(e) => { onFiles(e.target.files); e.target.value = ""; }} />
   </div>`;
 }
 
@@ -450,7 +483,7 @@ const stageRows = (list, floor, files = []) => [...list].map((file) => {
   const d = detectFile(file.name);
   const resume = files.find((f) => f.original_name === file.name && f.size_bytes === file.size && ["uploading", "pending", "failed"].includes(f.status));
   return { file, ...d, floor: d.floor ?? floor ?? "", type: d.type ?? "OTHER", resume: resume?.id ?? null,
-           bad: !d.format ? "פורמט לא נתמך (PDF, DXF, RVT בלבד)" : null };
+           bad: !d.format ? "פורמט לא נתמך (PDF, DWG, DXF, RVT בלבד)" : null };
 });
 
 /** "העלאת תוכניות": floor, revision, date and notes, and the files — one form, one button. */
@@ -860,6 +893,12 @@ export function tablesApi(projectId, projectName) {
       if (!r) return { room: null };
       const by = await marksOf(r.items.map((i) => i.code.toUpperCase()), true);
       return { room: { ...r, items: r.items.map((i) => { const m = by.get(i.code.toUpperCase()); return { ...i, name: m?.name ?? null, description: m?.description ?? null, image: m?.image ?? null, supplier: m?.supplier ?? null, status: m?.status ?? null }; }) } };
+    },
+    general: async () => {
+      const proj = must(await supabase.from("byroom_projects").select("meta").eq("project_id", projectId).limit(1)).at(0);
+      const list = proj?.meta?.general ?? [];
+      const by = await marksOf(list.map((i) => String(i.code).toUpperCase()), true);
+      return { items: list.map((i) => { const m = by.get(String(i.code).toUpperCase()); return { ...i, name: m?.name ?? null, description: m?.description ?? null, image: m?.image ?? null, supplier: m?.supplier ?? null, status: m?.status ?? null }; }) };
     },
   };
 }
@@ -1774,7 +1813,7 @@ function previewApi(projectId, projectName, marks, brand) {
     home: async () => {
       const r = must(await supabase.from("byroom_rooms").select("floor, room_no, name").eq("project_id", projectId).eq("status", "active"));
       const floors = [...new Set(r.map((x) => x.floor))].sort((a, b) => Number(a) - Number(b));
-      return { project: { name: projectName, clientLogo: brand?.clientLogo, supervisionLogo: brand?.supervisionLogo, categories: CATS.map((c) => ({ key: kindOfCat(c.key), he: c.he })), roomNotes: await roomNotesFor(projectId), roomGroups: await roomGroupsFor(projectId) },
+      return { project: { name: projectName, clientLogo: brand?.clientLogo, supervisionLogo: brand?.supervisionLogo, categories: CATS.map((c) => ({ key: kindOfCat(c.key), he: c.he })), roomNotes: await roomNotesFor(projectId), roomGroups: await roomGroupsFor(projectId), general: await generalFor(projectId) },
         floors: floors.map((f) => ({ floor: f, rooms: r.filter((x) => x.floor === f).map((x) => ({ n: x.room_no, name: x.name })) })) };
     },
     floor: async (f) => {
@@ -1785,6 +1824,7 @@ function previewApi(projectId, projectName, marks, brand) {
       const r = (await roomsOf(f)).find((x) => x.n.toLowerCase() === String(n).toLowerCase());
       return { room: r ? { ...r, items: r.items.map(full) } : null };
     },
+    general: async () => ({ items: (await generalFor(projectId)).map(full) }),
   };
 }
 
@@ -1800,15 +1840,73 @@ async function roomNotesFor(projectId) {
   return Object.fromEntries((data ?? []).filter((n) => n.note?.trim() && n.floor !== "*").map((n) => [n.floor + "|" + n.room_no, n.note.trim()]));
 }
 
+// ----------------------------------------------------------------------------- חומרים כלליים בפרויקט (15.11.26, build 21)
+// Materials that belong to the whole project, not to a room (paint, skirting, signage…). She picks them from the
+// project's marks; the list is kept beside the project's other notes (byroom_room_notes, floor "*", room "#general",
+// the note = JSON [{kind, code}]) and goes to the client with the publish (meta.general).
+const GENERAL_ROOM = "#general";
+async function generalFor(projectId) {
+  const { data, error } = await supabase.from("byroom_room_notes").select("note").eq("project_id", projectId).eq("floor", "*").eq("room_no", GENERAL_ROOM).maybeSingle();
+  if (error || !data?.note) return [];
+  try { const l = JSON.parse(data.note); return Array.isArray(l) ? l.filter((x) => x && x.code) : []; } catch (e) { return []; }
+}
+
+function GeneralTab({ projectId, marks }) {
+  const all = useMemo(() => markList(marks), [marks]);
+  const [sel, setSel] = useState(null);           // Set of codes
+  const [q, setQ] = useState("");
+  const [saving, setSaving] = useState(false);
+  const [saved, setSaved] = useState(null);
+  useEffect(() => { generalFor(projectId).then((l) => { setSel(new Set(l.map((x) => String(x.code).toUpperCase()))); setSaved(l.length); }); }, [projectId]);
+  if (sel === null) return html`<div className="bra-card">טוען…</div>`;
+  const qq = q.trim().toUpperCase();
+  const shown = all.filter((m) => !qq || m.code.includes(qq) || String(m.name || "").toUpperCase().includes(qq) || String(m.desc || "").toUpperCase().includes(qq));
+  const byKind = new Map();
+  for (const m of shown) { if (!byKind.has(m.kind)) byKind.set(m.kind, []); byKind.get(m.kind).push(m); }
+  const toggle = (c) => setSel((x) => { const n = new Set(x); n.has(c) ? n.delete(c) : n.add(c); return n; });
+  const save = async () => {
+    setSaving(true);
+    const list = all.filter((m) => sel.has(m.code)).map((m) => ({ kind: m.kind, code: m.code }));
+    const { data: u } = await supabase.auth.getUser();
+    const { error } = list.length
+      ? await supabase.from("byroom_room_notes").upsert({ project_id: projectId, floor: "*", room_no: GENERAL_ROOM, note: JSON.stringify(list), updated_at: new Date().toISOString(), updated_email: u?.user?.email ?? null }, { onConflict: "project_id,floor,room_no" })
+      : await supabase.from("byroom_room_notes").delete().eq("project_id", projectId).eq("floor", "*").eq("room_no", GENERAL_ROOM);
+    setSaving(false);
+    if (error) { alert("הרשימה לא נשמרה: " + error.message); return; }
+    setSaved(list.length);
+  };
+  return html`<div className="bra-card">
+    <h3 style=${{ marginTop: 0, textAlign: "center" }}>חומרים כלליים בפרויקט</h3>
+    <div style=${{ textAlign: "center", color: "#5b5e66", fontSize: "13px", marginBottom: "10px" }}>חומרים ללא שיוך לחדר — הם חלים על כל הפרויקט. יופיעו אצל הלקוח בלחצן "חומרים כלליים בפרויקט" אחרי "פרסום ללקוח".</div>
+    <div style=${{ display: "flex", justifyContent: "center", marginBottom: "10px" }}>
+      <input value=${q} placeholder="חיפוש לפי קוד או שם" onInput=${(e) => setQ(e.target.value)} style=${{ width: "280px", textAlign: "center", padding: "7px 10px", borderRadius: "8px", border: "1px solid #c9ccd2", font: "inherit" }} />
+    </div>
+    ${!all.length ? html`<div style=${{ textAlign: "center" }}>אין איפיונים מוגדרים בפרויקט (LLI)</div>` : null}
+    ${[...byKind.entries()].sort((a, b) => kindOrder(a[0], b[0])).map(([k, list]) => html`<div key=${k} style=${{ marginBottom: "12px" }}>
+      <div style=${{ fontWeight: 800, color: "#103460", margin: "6px 0" }}>${catHe(k)}</div>
+      <div style=${{ display: "grid", gridTemplateColumns: "repeat(auto-fill,minmax(260px,1fr))", gap: "4px 14px" }}>
+        ${list.map((m) => html`<label key=${m.code} style=${{ display: "flex", gap: "8px", alignItems: "center", cursor: "pointer", fontSize: "14px" }}>
+          <input type="checkbox" checked=${sel.has(m.code)} onChange=${() => toggle(m.code)} />
+          <b dir="ltr">${m.code}</b><span style=${{ color: "#5b5e66", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>${m.name && m.name !== m.code ? m.name : (m.desc || "")}</span></label>`)}
+      </div></div>`)}
+    <div className="bra-row" style=${{ justifyContent: "center", marginTop: "12px", alignItems: "center", gap: "12px" }}>
+      <span>${sel.size} נבחרו</span>
+      <button className="bra-btn primary" disabled=${saving} onClick=${save}>${saving ? "שומר…" : "שמירה"}</button>
+      ${saved !== null ? html`<span style=${{ fontSize: "12px", color: "#5b5e66" }}>שמורים: ${saved}</span>` : null}
+    </div>
+  </div>`;
+}
+
 async function publishNow(projectId, projectName, marks, brand) {
   if (!confirm(`לפרסם ללקוח את כל מה שאושר בפרויקט ${projectName}?\nמהרגע הזה הקישורים וקודי ה-QR יציגו את הנתונים המעודכנים, כולל ההערות הכלליות לחדרים.`)) return;
   try {
     await syncMarks(projectId, marks);
     const roomNotes = await roomNotesFor(projectId);
     const roomGroups = await roomGroupsFor(projectId);
+    const general = await generalFor(projectId);
     const r = must(await supabase.rpc("byroom_publish", { p_project: projectId, p_meta: {
       name: projectName, clientLogo: brand?.clientLogo ?? null, supervisionLogo: brand?.supervisionLogo ?? null,
-      categories: CATS.map((c) => ({ key: kindOfCat(c.key), he: c.he, en: c.en })), roomNotes, roomGroups } }));
+      categories: CATS.map((c) => ({ key: kindOfCat(c.key), he: c.he, en: c.en })), roomNotes, roomGroups, general } }));
     alert(`פורסם: ${r.rooms} חדרים ב-${r.floors} קומות.`);
   } catch (e) { alert(e.message); }
 }
@@ -1834,7 +1932,7 @@ export function ByRoomAdmin({ projectId, projectName, marks: lliMarks, categorie
   const [preview, setPreview] = useState(false);
   const [busy, setBusy] = useState(false);
   const api = useMemo(() => previewApi(projectId, projectName, marks, brand), [projectId, projectName, marks, brand]);
-  const tabs = [["upload", L.upload], ["versions", "גרסאות"], ["rooms", L.roomsList], ["qr", L.qr]];
+  const tabs = [["upload", L.upload], ["versions", "גרסאות"], ["rooms", L.roomsList], ["general", "חומרים כלליים בפרויקט"], ["qr", L.qr]];
   const on = { background: "#14181f", color: "#fff", borderColor: "#14181f" };
   return html`<div className="bra" dir="rtl">
     <style>${css}${viewCss}</style>
@@ -1846,6 +1944,7 @@ export function ByRoomAdmin({ projectId, projectName, marks: lliMarks, categorie
       ${tab === "upload" && html`<${UploadForm} projectId=${projectId} L=${L} onCancel=${() => setTab("versions")} onDone=${(id) => { setOpenSet(id); setTab("versions"); }} />`}
       ${tab === "versions" && html`<${UploadTab} projectId=${projectId} projectName=${projectName} L=${L} openId=${openSet} onOpened=${() => setOpenSet(null)} />`}
       ${tab === "rooms" && html`<${RoomsTab} projectId=${projectId} projectName=${projectName} marks=${marks} brand=${brand} lliAll=${lliAll} onTickByRoom=${onTickByRoom} editsOk=${editsOk} onEdited=${loadEdits} L=${L} />`}
+      ${tab === "general" && html`<${GeneralTab} projectId=${projectId} marks=${marks} />`}
       ${tab === "qr" && html`<${QrLinks} projectId=${projectId} projectName=${projectName} L=${L} />`}
     </div>
     <div className="bra-foot bra-noprint"><button type="button" className="ghostBtn" disabled=${busy}

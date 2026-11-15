@@ -9,7 +9,9 @@ import math
 import re
 from collections import Counter, defaultdict
 
-from . import align
+from shapely.geometry import Point, Polygon
+
+from . import align, pdf_geom, rooms
 
 KINDS = ("FL", "FN", "CL")
 PLAN_KIND = {"FL": "FL", "FN": "FN", "CL": "CL", "JOIN": "joinery", "LIGHT": "lighting", "SAN": "plumbing"}
@@ -34,12 +36,23 @@ class PdfFloor:
         pts = [(t["x"], t["y"]) for t in tags.values()]
         nn = sorted(min(math.hypot(a[0] - b[0], a[1] - b[1]) for b in pts if b is not a) for a in pts) if len(pts) > 1 else [200.0]
         self.reach = 2.2 * nn[len(nn) // 2]            # a mark further than this from every tag belongs to no room
+        self.polys = {}                                 # room -> (Polygon, grade, group) once the linework closed it
 
     def inside(self, x, y):
         b = self.box
         return b is None or (b[0] <= x <= b[2] and b[1] <= y <= b[3])
 
     def place(self, x, y):
+        # 15.11.26 — inside a room closed from the sheet's linework: that room
+        if self.polys:
+            p = Point(x, y)
+            inside = [n for n, (poly, gr, grp) in self.polys.items() if poly.contains(p)]
+            if len(inside) == 1:
+                n = inside[0]
+                return n, "certain" if self.polys[n][1] == "match" else "estimated", "בתוך גבול החדר (מקווי ה-PDF)"
+            if len(inside) > 1 and len({tuple(self.polys[n][2] or [n]) for n in inside}) == 1:
+                n = min(inside, key=lambda k: math.hypot(self.tags[k]["x"] - x, self.tags[k]["y"] - y) if k in self.tags else 1e9)
+                return n, "estimated", "באזור פתוח (Open Space) — לפי תווית החדר הקרובה"
         d = sorted((math.hypot(t["x"] - x, t["y"] - y), n) for n, t in self.tags.items())
         if not d or d[0][0] > self.reach:
             return None, "unassigned", "רחוק מכל תווית חדר"
@@ -53,6 +66,10 @@ def _floor_digit(pages, set_floor):
         return str(int(set_floor))[-1] if len(str(int(set_floor))) == 1 else None
     firsts = Counter(t["room"][0] for p in pages for t in p.get("tags", []) if t.get("area") is not None)
     return firsts.most_common(1)[0][0] if firsts else None
+
+
+def _path(ring, box):
+    return "M" + " ".join(f"{round(x - box[0], 1)} {round(y - box[1], 1)}" for x, y in ring[:-1]) + "Z"
 
 
 def run(files, current, set_meta, defined, item_api):
@@ -83,7 +100,7 @@ def run(files, current, set_meta, defined, item_api):
         warnings.append("לא נמצאו בגיליונות מספרי חדרים של הקומה — אין על מה להצליב")
         return {"items": [], "sources": [], "views": [], "map": None, "warnings": warnings, "summary": {}}
     F = PdfFloor(btags, base["data"]["page"].get("plan_box"))
-    warnings.append(f"אין DXF עם תוויות חדרים — החדרים נקראו מ-PDF ({base['name']}); השיוך לחדרים לפי מיקום, בלי גבולות")
+    warnings.append(f"אין DXF עם תוויות חדרים — החדרים נקראו מ-PDF ({base['name']})")
 
     # ---------------------------------------------------------------- place every sheet on the base sheet
     placed = {base["id"]: None}
@@ -99,6 +116,44 @@ def run(files, current, set_meta, defined, item_api):
         views.append({"file_id": f["id"], "page": f["data"]["page"]["page"], "transform": fit["M"], "method": "room numbers (PDF)",
                       "fit_error": fit["fit_error_pt"], "page_size": [f["data"]["page"]["width"], f["data"]["page"]["height"]]})
     to_base = {fid: (align.invert(fit["M"]) if fit else (lambda x, y: (x, y))) for fid, fit in placed.items()}
+
+    # ---------------------------------------------------------------- room boundaries from the linework (15.11.26)
+    # every sheet closed its own rooms (pdf_geom, areas in pt²); the sheet whose rooms match their printed areas best
+    # gives the boundaries, at the scale under which they match; the area may be printed on any sheet of the set
+    room_area = {}
+    for f in pdfs:
+        for t in f["data"]["page"].get("tags", []):
+            if t.get("area") is not None and is_room(t["room"]):
+                room_area.setdefault(t["room"], t["area"])
+    bounds, geo = {}, None
+    for f in pdfs:
+        g = f["data"].get("geom") or {}
+        if f["id"] not in placed or not g.get("cands"):
+            continue
+        cands = {n: c for n, c in g["cands"].items() if is_room(n)}
+        sc, n_ok = pdf_geom.best_scale(cands, room_area.get, g.get("scale_hint"))
+        if geo is None or n_ok > geo[0]:
+            geo = (n_ok, f, sc)
+    if geo and geo[0] >= 3:
+        n_ok, gf, sc = geo
+        k = pdf_geom.pt2_to_m2(sc)
+        g = gf["data"]["geom"]
+        cands = {n: [dict(c, a=round(c["a"] * k, 2)) for c in cs] for n, cs in g["cands"].items() if is_room(n)}
+        groups = [dict(x, a=round(x["a"] * k, 2)) for x in g.get("groups", []) if all(is_room(r) for r in x["rooms"])]
+        res = rooms.resolve([{"room": n} for n in cands], cands, groups, lambda t: room_area.get(t["room"]))
+        tr = to_base[gf["id"]]
+        for n, v in res.items():
+            if v.get("poly") and v["grade"] in ("match", "near"):
+                ring = [list(tr(x, y)) for x, y in v["poly"]]
+                bounds[n] = dict(v, poly=ring)
+                try:
+                    F.polys[n] = (Polygon(ring), v["grade"], v.get("group"))
+                except Exception:
+                    pass
+        warnings.append(f"גבולות החדרים נקראו מקווי הגיליון {gf['name']} (1:{sc}) — {sum(1 for v in bounds.values() if v['grade'] == 'match')} "
+                        f"חדרים בשטח מתאים, {sum(1 for v in bounds.values() if v['grade'] == 'near')} משוערים")
+    elif any(f["data"].get("geom") for f in pdfs):
+        warnings.append("קווי הגיליונות לא סגרו חדרים בשטח מתאים — החדרים מוצגים כנקודות")
 
     # ---------------------------------------------------------------- marks
     inst = []
@@ -181,8 +236,21 @@ def run(files, current, set_meta, defined, item_api):
                  [{"src": "PDF", "file": fname[fid], "how": "שטח בתווית החדר", "value": a} for fid, a in areas],
                  None if len(vals) == 1 else "שטחים שונים בגיליונות: " + ", ".join(str(v) for v in vals))
         t = btags.get(no) or seen[0][1]
-        item(no, "boundary", {"poly": None, "x": round(t["x"], 1), "y": round(t["y"], 1)}, "missing",
-             [{"src": "PDF", "file": base["name"], "how": "מיקום תווית החדר"}], "אין גבול — החדר מוצג כנקודה (תוכניות PDF בלבד)")
+        bd = bounds.get(no)
+        if bd:
+            st = "certain" if bd["grade"] == "match" else "estimated"
+            prop = {"poly": bd["poly"], "x": round(t["x"], 1), "y": round(t["y"], 1), "geom_area": bd["geom_area"]}
+            if bd.get("group"):
+                prop.update(group=bd["group"], group_label=bd["group_label"])
+                how = f"{bd['group_label']}: שטח האזור {bd['geom_area']} מ\"ר מול {bd['group_sum']} מ\"ר — סכום תוויות החדרים שבו"
+            else:
+                how = f"נסגר מקווי הגיליון: {bd['geom_area']} מ\"ר מול {room_area.get(no)} מ\"ר בתווית"
+            note = None if st == "certain" else ("אין שטח לחדר באף גיליון — הגבול לא נבדק מול שטח" if room_area.get(no) is None
+                                                 else "שטח הגבול שונה מהתווית ב-7%–25%")
+            item(no, "boundary", prop, st, [{"src": "PDF", "file": geo[1]["name"], "how": how}], note)
+        else:
+            item(no, "boundary", {"poly": None, "x": round(t["x"], 1), "y": round(t["y"], 1)}, "missing",
+                 [{"src": "PDF", "file": base["name"], "how": "מיקום תווית החדר"}], "הקווים לא סוגרים את החדר בשטח מתאים — החדר מוצג כנקודה")
         for k in kinds:
             mine = [i for i in inst if i["room"] == no and i["kind"] == k]
             had = (current_value(current.get(no), k) or {}).get("codes") or []
@@ -210,10 +278,11 @@ def run(files, current, set_meta, defined, item_api):
     box = pv["bbox"] if pv else F.box or [0, 0, base["data"]["page"]["width"], base["data"]["page"]["height"]]
     fmap = {"w": round(box[2] - box[0]), "h": round(box[3] - box[1]), "walls": "", "fs": 9, "focus": 260,
             "image": pv["img"] if pv else None,
-            "rooms": [{"n": n, "d": None, "x": round(t["x"] - box[0], 1), "y": round(t["y"] - box[1], 1)} for n, t in btags.items()]}
+            "rooms": [{"n": n, "d": _path(bounds[n]["poly"], box) if n in bounds else None,
+                       "x": round(t["x"] - box[0], 1), "y": round(t["y"] - box[1], 1)} for n, t in btags.items()]}
     unassigned = sum(1 for i in inst if not i["room"])
     if unassigned:
         warnings.append(f"{unassigned} קודים בגיליונות לא שויכו לחדר (רחוקים מכל תווית או בין שני חדרים) — הם מופיעים במקורות לבדיקה")
-    summary = {"mode": "pdf", "rooms": len(all_rooms), "items": len(items), "mark_kinds": kinds, "placed_pdfs": len(placed),
+    summary = {"mode": "pdf", "rooms": len(all_rooms), "boundaries": dict(Counter(v["grade"] for v in bounds.values())), "items": len(items), "mark_kinds": kinds, "placed_pdfs": len(placed),
                "status": dict(Counter(i["status"] for i in items)), "changes": dict(Counter(i["change_type"] for i in items))}
     return {"items": items, "sources": sources, "views": views, "map": fmap, "warnings": warnings, "summary": summary}

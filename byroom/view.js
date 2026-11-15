@@ -1,6 +1,6 @@
 // =============================================================================
 //  byroom/view.js — the client's By Room: view only, mobile first. A. Weiss · By Room
-//  byroom build 19 · 14.11.2026
+//  byroom build 21 · 15.11.2026
 //
 //  One copy, used by the phone page opened from a QR code or a link (byroom/index.html)
 //  and by the By Room cube for a signed-in client inside the dashboard.
@@ -31,14 +31,14 @@ export const KIND_OF_CAT = { flooring: "FL", cladding: "FN", ceiling: "CL" };
 const ORDER = ["FL", "FN", "CL", "lighting"];
 const TX = {
   he: {
-    byRoom: "חיפוש לפי חדר", byPlan: "חיפוש לפי תוכנית", search: "מספר חדר או שם החדר", floor: "קומה", room: "חדר",
+    byRoom: "חיפוש לפי חדר", byPlan: "חיפוש לפי תוכנית", general: "חומרים כלליים בפרויקט", generalSub: "ללא שיוך לחדר — חלים על כל הפרויקט", search: "מספר חדר או שם החדר", floor: "קומה", room: "חדר",
     back: "חזרה", home: "מסך ראשי", showPlan: "הצגה על התוכנית", none: "לא הוגדרו איפיונים לחדר הזה", notes: "הערות",
     supplier: "ספק", status: "סטטוס", loading: "טוען…", noRooms: "לא נמצא חדר", tap: "הקישו על חדר בתוכנית",
     notYet: "עדיין לא פורסמו חדרים בפרויקט הזה", all: "כל הקומה", lighting: "תאורה",
     tagline: "חומרי גמר ואיפיונים לפי חדר", enter: "כניסה", allFloors: "כל הקומות", sqm: 'מ"ר', close: "סגירה",
   },
   en: {
-    byRoom: "Search by room", byPlan: "Search by plan", search: "Room number or name", floor: "Floor", room: "Room",
+    byRoom: "Search by room", byPlan: "Search by plan", general: "General project materials", generalSub: "Not tied to a room — they apply to the whole project", search: "Room number or name", floor: "Floor", room: "Room",
     back: "Back", home: "Home", showPlan: "Show on plan", none: "No finishes defined for this room", notes: "Notes",
     supplier: "Supplier", status: "Status", loading: "Loading…", noRooms: "No room found", tap: "Tap a room on the plan",
     notYet: "No rooms have been published in this project yet", all: "Whole floor", lighting: "Lighting",
@@ -137,6 +137,8 @@ export const viewCss = `
 .brv-card{padding:20px 18px 22px}
 .brv-card h2{margin:0;font-size:26px;font-weight:800;color:var(--ink);text-align:center;padding:0 48px}
 .brv-card .sub{color:var(--steel);font-size:15px;margin:2px 0 14px;text-align:center}
+/* 15.11.26 — a room in an open space (several rooms in one walled area): its name and the rooms in it */
+.brv-os{text-align:center;font-family:'Barlow Condensed','Arial Narrow',sans-serif;font-weight:700;font-size:17px;letter-spacing:.05em;color:#00295c;margin:-6px 0 8px}
 .brv-cat{margin:16px 0 6px;font-size:14px;font-weight:800;color:var(--ai);letter-spacing:.2px;text-align:center}
 .brv-item{display:flex;gap:12px;align-items:center;width:100%;text-align:start;padding:10px;border-radius:14px;border:1px solid var(--ln);background:#fff;margin:6px 0;cursor:pointer;color:var(--ink)}
 .brv-item img,.brv-item .ph{width:62px;height:62px;border-radius:10px;object-fit:cover;flex:none;background:var(--as)}
@@ -240,16 +242,23 @@ export function FloorMap({ map, selected, onPick }) {
 
   if (!map) return html`<div className="brv-msg" style=${{ flex: 1 }}>אין תוכנית לקומה הזו</div>`;
   const fs = Math.max(map.fs ?? 26, vb[2] / 50);   // a plan read from PDF is in points, not centimetres
+  const shapes = [...map.rooms.reduce((m, r) => { if (r.d) { if (!m.has(r.d)) m.set(r.d, []); m.get(r.d).push(r.n); } return m; }, new Map())];
   return html`<div className="brv-map">
     <svg ref=${ref} viewBox=${vb.join(" ")} onPointerDown=${down} onPointerMove=${move} onPointerUp=${up} onPointerCancel=${up} onPointerLeave=${up}>
       ${map.image ? html`<image href=${map.image} x="0" y="0" width=${map.w} height=${map.h} preserveAspectRatio="none" style=${{ opacity: 0.85 }} />` : null}
       ${map.walls ? html`<path d=${map.walls} style=${{ fill: "#c9ccd2" }} fillRule="evenodd" stroke="none" />` : null}
+      ${shapes.map(([dd, ns]) => {
+        // 15.11.26 — one shape per area: an open space (several rooms in one shape) lights up whole when one of its
+        // rooms is chosen; it is picked by its rooms' numbers, the shape of a single room by itself too
+        const on = ns.includes(selected), solo = ns.length === 1;
+        return html`<path key=${dd.slice(0, 40) + ns[0]} d=${dd} onClick=${solo ? () => { if (!moved.current) onPick(ns[0]); } : null}
+          style=${{ fill: on ? "#e9eef6" : "rgba(255,255,255,.01)", stroke: on ? "#103460" : (solo ? "transparent" : "rgba(16,52,96,.35)"), strokeWidth: on ? 10 : (solo ? 0 : 4), strokeDasharray: solo || on ? "none" : "18 12", cursor: solo ? "pointer" : "default", pointerEvents: solo ? "auto" : "none" }} />`;
+      })}
       ${map.rooms.map((r) => {
         const on = r.n === selected;
         const pick = () => { if (!moved.current) onPick(r.n); };
         const rad = fs * (String(r.n).length > 3 ? 1.25 : 1.05);
         return html`<g key=${r.n} onClick=${pick} style=${{ cursor: "pointer" }}>
-          ${r.d ? html`<path d=${r.d} style=${{ fill: on ? "#e9eef6" : "rgba(255,255,255,.01)", stroke: on ? "#103460" : "transparent", strokeWidth: on ? 10 : 0 }} />` : null}
           <circle cx=${r.x} cy=${r.y} r=${rad} style=${{ fill: on ? "#103460" : "#fff", stroke: "#103460", strokeWidth: fs / 7 }} />
           <text x=${r.x} y=${r.y + fs / 3} fontSize=${fs * 0.9} textAnchor="middle" fontWeight="800" style=${{ fill: on ? "#fff" : "#103460", fontFamily: "Assistant, Inter, sans-serif" }}>${r.n}</text>
         </g>`;
@@ -271,15 +280,18 @@ function groupItems(items) {
   return [...g.entries()].sort((a, b) => catOrder(a[0], b[0]));
 }
 
-function RoomCard({ room, floor, cats, note, group, onItem, onPlan }) {
+function RoomCard({ room, floor, cats, note, group, open, general, onItem, onPlan }) {
   if (!room) return html`<div className="brv-card"><div className="brv-msg">${T.loading}</div></div>`;
   const groups = groupItems(room.items);
   return html`<div className="brv-card">
-    ${group ? html`<h2>${group.name}</h2>
+    ${general ? html`<h2>${T.general}</h2><div className="sub">${T.generalSub}</div>`
+    : group ? html`<h2>${group.name}</h2>
       <div className="sub">${T.room} ${room.n}${room.name ? ` · ${room.name}` : ""} · ${T.floor} ${floor}</div>
       <div className="brv-grooms">${group.rooms.map((n) => html`<span key=${n} className=${n === room.n ? "on" : ""} dir="ltr">${n}</span>`)}</div>`
     : html`<h2>${T.room} ${room.n}</h2>
-    <div className="sub">${room.name || ""}${room.name ? " · " : ""}${T.floor} ${floor}${room.area ? ` · ${Number(room.area)} ${T.sqm}` : ""}</div>`}
+    <div className="sub">${room.name || ""}${room.name ? " · " : ""}${T.floor} ${floor}${room.area ? ` · ${Number(room.area)} ${T.sqm}` : ""}</div>
+    ${open ? html`<div className="brv-os" dir="ltr">${open.name}</div>
+      <div className="brv-grooms">${open.rooms.map((n) => html`<span key=${n} className=${n === room.n ? "on" : ""} dir="ltr">${n}</span>`)}</div>` : null}`}
     ${!groups.length ? html`<div className="brv-msg">${T.none}</div>` : groups.map(([k, list]) => html`<div key=${k}>
       <div className="brv-cat">${catLabel(k, cats)}</div>
       ${list.map((it) => html`<button className="brv-item" key=${it.code} onClick=${() => onItem(it)}>
@@ -332,11 +344,15 @@ export function ByRoomViewer({ api, initialFloor, initialRoom, embedded = false,
   const [floorData, setFloorData] = useState({});
   const [card, setCard] = useState(initialRoom && initialFloor ? { floor: initialFloor, n: initialRoom, from: "plan" } : null);
   const [roomData, setRoomData] = useState(null);
+  const [general, setGeneral] = useState(null);       // 15.11.26 — the project-wide materials, loaded when opened
   const [item, setItem] = useState(null);
   const [isWide, setWide] = useState(wide());
   useEffect(() => { const f = () => setWide(wide()); window.addEventListener("resize", f); return () => window.removeEventListener("resize", f); }, []);
   useEffect(() => { api.home().then((h) => { setHome(h); setFloor((f) => f ?? h.floors[0]?.floor ?? null); }).catch((e) => setErr(String(e.message ?? e))); }, []);
   useEffect(() => { if (screen === "plan" && floor && !floorData[floor]) api.floor(floor).then((d) => setFloorData((x) => ({ ...x, [floor]: d }))).catch((e) => setErr(String(e.message ?? e))); }, [screen, floor]);
+  // a room opened from the search: its floor's map too (light), to know whether it is in an open space
+  useEffect(() => { if (screen === "general" && !general && api.general) api.general().then((d) => setGeneral(d.items ?? [])).catch((e) => setErr(String(e.message ?? e))); }, [screen]);
+  useEffect(() => { const f = card?.floor; if (f && !floorData[f]) api.floor(f).then((d) => setFloorData((x) => ({ ...x, [f]: d }))).catch(() => {}); }, [card?.floor]);
   useEffect(() => {
     if (!card) { setRoomData(null); return; }
     let off = false; setRoomData(null);
@@ -419,7 +435,13 @@ export function ByRoomViewer({ api, initialFloor, initialRoom, embedded = false,
   if (err) return html`<div className="brv" dir=${dir} style=${style}><style>${viewCss}</style><div className="brv-msg">${err}</div></div>`;
   if (!home) return html`<div className="brv" dir=${dir}><style>${viewCss}</style><div className="brv-msg">${T.loading}</div></div>`;
 
-  const cardBody = card && html`<${RoomCard} room=${roomData} floor=${card.floor} cats=${cats} note=${roomData ? p.roomNotes?.[card.floor + "|" + roomData.n] : null} group=${roomData ? (p.roomGroups ?? []).find((g) => g.floor === card.floor && g.rooms.includes(roomData.n)) : null} onItem=${(it) => go({ item: it })} onPlan=${card.from === "search" ? toPlan : null} />`;
+  const openOf = (fl, n) => {
+    const m = floorData[fl]?.map; const me = m?.rooms?.find((r) => r.n === n);
+    if (!me?.d) return null;
+    const rooms = m.rooms.filter((r) => r.d === me.d).map((r) => r.n).sort((a, b) => a.length - b.length || a.localeCompare(b));
+    return rooms.length > 1 ? { name: `Open Space ${rooms[0]}–${rooms[rooms.length - 1]}`, rooms } : null;
+  };
+  const cardBody = card && html`<${RoomCard} room=${roomData} open=${roomData ? openOf(card.floor, roomData.n) : null} floor=${card.floor} cats=${cats} note=${roomData ? p.roomNotes?.[card.floor + "|" + roomData.n] : null} group=${roomData ? (p.roomGroups ?? []).find((g) => g.floor === card.floor && g.rooms.includes(roomData.n)) : null} onItem=${(it) => go({ item: it })} onPlan=${card.from === "search" ? toPlan : null} />`;
   const fd = floorData[floor];
   // opening (14.11.26): A. Weiss (the blue logo), then the client, then the supervision, and "Enter" — logos only
   const seq = ["aw", p.clientLogo && "c", p.supervisionLogo && "s"].filter(Boolean);
@@ -433,13 +455,18 @@ export function ByRoomViewer({ api, initialFloor, initialRoom, embedded = false,
         ${LINES}
       </div>`
     : screen === "home" ? html`${bar()}<div className="brv-home">
-        <h1 dir="auto">${p.name ?? ""}</h1>
-        <div className="sub">${T.tagline}</div>
+        <div className="sub" style=${{ marginTop: 0, fontSize: "16px" }}>${T.tagline}</div>
         ${!home.floors.length ? html`<div className="brv-msg">${T.notYet}</div>` : html`<div className="brv-big">
           <button className="p" onClick=${() => go({ screen: "search" })}><span className="i">⌕</span>${T.byRoom}</button>
           <button onClick=${() => go({ screen: "plan" })}><span className="i">▦</span>${T.byPlan}</button>
+          ${p.general?.length ? html`<button onClick=${() => go({ screen: "general" })}><span className="i">◇</span>${T.general}</button>` : null}
         </div>`}
         ${LINES}
+      </div>`
+    : screen === "general" ? html`
+      ${bar()}
+      <div className="brv-list" style=${{ padding: "12px" }}>
+        <${RoomCard} general room=${general ? { n: "", items: general } : null} cats=${cats} onItem=${(it) => go({ item: it })} />
       </div>`
     : screen === "search" ? html`
       ${bar()}
@@ -473,5 +500,5 @@ export function publicApi(base, key) {
     if (!r.ok) throw new Error(j.error === "this link is no longer valid" ? "הקישור הזה כבר לא פעיל. בקשו קישור חדש ממנהלת הפרויקט." : j.error || `שגיאה ${r.status}`);
     return j;
   };
-  return { home: () => get({}), floor: (f) => get({ f }), room: (f, r) => get({ f, r }) };
+  return { home: () => get({}), floor: (f) => get({ f }), room: (f, r) => get({ f, r }), general: () => get({ g: "1" }) };
 }

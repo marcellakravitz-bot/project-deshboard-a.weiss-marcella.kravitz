@@ -33,6 +33,26 @@ BOUNDARY_EXTRA_LAYERS = {"0", "A-AREA"}             # linked models + room separ
 WALL_FILL_LAYERS = {"A-WALL-PATT"}
 # inside a linked model (block on layer 0) only these layers bound rooms; MEP, furniture and fixtures do not
 LINK_KEEP = ("A-WALL", "A-GLAZ", "A-DOOR", "S-COLS", "S-STRS", "A-AREA", "I-WALL")
+# 15.11.26 — partitions (מחיצות, Q-CASE): a separate variant for the room boundaries, kept only when the area matches
+PARTITION_LAYERS = {"PARTITION"}
+_PLACEHOLDER = re.compile(r"-_+(?=-|$)")
+
+
+def canon_layer(name):
+    """One name per kind of layer, whatever the export calls it. Revit exports on the NCS pattern fill the empty
+    fields with underscores ("A-WALL-____-MCUT", "A-AREA-____-IDEN"); the reader looks for "A-WALL" and
+    "...AREA-IDEN". Placeholders are dropped, every wall / glazing / door layer is read as its family."""
+    u = _PLACEHOLDER.sub("", str(name or "").strip().upper())
+    if u.startswith("A-WALL-PATT"):
+        return "A-WALL-PATT"
+    for fam in ("A-WALL", "I-WALL", "A-GLAZ-CWMG", "A-GLAZ-CURT", "A-DOOR-OPNG", "A-DOOR", "S-STRS"):
+        if u == fam or u.startswith(fam + "-"):
+            return fam
+    if u.startswith("A-AREA") and not u.endswith("IDEN"):
+        return "A-AREA"
+    if u.startswith("Q-CASE"):
+        return "PARTITION"
+    return u
 UNIT_TO_CM = {0: 1.0, 1: 2.54, 2: 30.48, 4: 0.1, 5: 1.0, 6: 100.0}
 
 
@@ -129,7 +149,7 @@ def read(path):
     texts, inserts, segs, leaders, fill_rings = [], [], defaultdict(list), defaultdict(list), []
     picked = []
     for e in msp:
-        t, L = e.dxftype(), e.dxf.layer
+        t, L = e.dxftype(), canon_layer(e.dxf.layer)
         layers[L][t] += 1
         try:
             if t in ("TEXT", "MTEXT"):
@@ -139,11 +159,11 @@ def read(path):
                 inserts.append({"layer": L, "name": e.dxf.name, "x": S(e.dxf.insert[0]), "y": S(e.dxf.insert[1]),
                                 "att": {a.dxf.tag: a.dxf.text for a in e.attribs}})
                 for a in e.attribs:   # tags drawn as block attributes are texts too
-                    texts.append({"layer": a.dxf.layer, "t": a.dxf.text.strip(), "x": S(a.dxf.insert[0]), "y": S(a.dxf.insert[1])})
+                    texts.append({"layer": canon_layer(a.dxf.layer), "t": a.dxf.text.strip(), "x": S(a.dxf.insert[0]), "y": S(a.dxf.insert[1])})
             elif t == "HATCH" and L in WALL_FILL_LAYERS:
                 for r in _hatch_rings(e):
                     fill_rings.append([(S(x), S(y)) for x, y in r])
-            if L in WALL_LAYERS or L in BOUNDARY_EXTRA_LAYERS:
+            if L in WALL_LAYERS or L in BOUNDARY_EXTRA_LAYERS or L in PARTITION_LAYERS:
                 picked.append(e)
             if L.endswith("-IDEN") and t in ("LINE", "LWPOLYLINE", "POLYLINE"):
                 for s in _segs(e):
@@ -152,13 +172,13 @@ def read(path):
             layers[L]["_error"] += 1
 
     for top in picked:
-        L = top.dxf.layer
+        L = canon_layer(top.dxf.layer)
         is_link = L == "0" and top.dxftype() == "INSERT"
         try:
             subs = disassemble.recursive_decompose([top]) if top.dxftype() == "INSERT" else [top]
             for e in subs:
                 if is_link:
-                    sl = e.dxf.layer.upper()
+                    sl = canon_layer(e.dxf.layer)
                     if not sl.startswith(LINK_KEEP):
                         continue
                     if e.dxftype() == "HATCH" and sl.startswith("A-WALL"):
@@ -176,6 +196,7 @@ def read(path):
         "layers": len(layers), "texts": len(texts), "inserts": len(inserts),
         "wall_segments": sum(len(v) for L, v in segs.items() if L in WALL_LAYERS),
         "link_segments": sum(len(v) for L, v in segs.items() if L in BOUNDARY_EXTRA_LAYERS),
+        "partition_segments": sum(len(v) for L, v in segs.items() if L in PARTITION_LAYERS),
         "errors": sum(c.get("_error", 0) for c in layers.values()),
         "extents_cm": [[S(ext[0][0]), S(ext[0][1])], [S(ext[1][0]), S(ext[1][1])]] if ext[0] and ext[1] else None,
         "load_sec": round(time.time() - t0),
