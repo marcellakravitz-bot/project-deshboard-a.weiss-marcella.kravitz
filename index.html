@@ -145,6 +145,7 @@ import {
   supLibFileUrl,
   supLibFileBlob,
   supLibFiles,
+  supLibNorm,
   supLibHasService
 } from "./sign.js";
 import * as XLSX3 from "xlsx";
@@ -579,7 +580,7 @@ var CLIENT_CARDS = ["schedule", "rooms", "sd", "submittal", "lli"];
 // which they read and never edit (build 57). LEED is the administrator's.
 // (7.9.26)
 var CONTRACTOR_CARDS = CLIENT_CARDS.concat(["contacts", "rfi", "changeInstructions"]);
-var APP_BUILD = "01.12.2026 · build 339";
+var APP_BUILD = "01.12.2026 · build 340";
 // 28.8.26 — the frame does not move. Switching the language used to mirror the
 // whole site: the logo crossed to the other side, the menu button jumped, the
 // nine cards re-ordered themselves. Nothing about that is information — it is
@@ -2797,6 +2798,8 @@ var pdfViewer = `
         .dlAdd .contactsInput { max-width: 280px; }
         .dlCatRow { display: grid; grid-template-columns: 1fr 1fr 120px 90px; gap: 8px; align-items: center; padding: 6px 0; border-bottom: 1px solid var(--line); }
         .dlCatRow.off { opacity: .5; }
+        .dlCatRow.dlCatHead { padding: 4px 0; border-bottom: 1.5px solid var(--line); }
+        .dlCatRow.dlCatHead > span { text-align: center; font-size: 12px; font-weight: 800; color: var(--steel); }
         .dlCatName { font-weight: 700; } .dlCatName.en { font-weight: 500; color: var(--steel); }
         .dlCode.ro { font-family: 'Inter', sans-serif; font-weight: 700; color: var(--steel); font-size: 12px; }
         .dlShow { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; cursor: pointer; }
@@ -2811,11 +2814,39 @@ var pdfViewer = `
         .dlField { display: flex; align-items: center; gap: 10px; margin-top: 10px; } .dlField span { font-weight: 700; font-size: 13px; }
         .dlSvc { display: grid; grid-template-columns: repeat(4, minmax(120px, 1fr)); gap: 8px; }
         .dlSvc label { display: flex; flex-direction: column; gap: 3px; font-size: 12px; font-weight: 700; color: var(--steel); }
-        .dlBtns { display: flex; gap: 8px; margin-top: 10px; }
-        .dlFolder { border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; margin-bottom: 8px; background: #fafbfc; }
+        .dlBtns { display: flex; gap: 8px; margin-top: 14px; justify-content: center; }
+        /* 01.12.26 — the supplier opened: two boxes of the same size. */
+        .dlBoxes { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 12px; }
+        .dlBox { border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px 12px; background: #fafbfc; display: flex; flex-direction: column; gap: 8px; }
+        .dlBoxH { margin: 0 0 2px; text-align: center; font-size: 14px; font-weight: 800; color: var(--navy, #1f2a44); }
+        .dlSvc2 { display: grid; gap: 6px; }
+        .dlSvc2 label { display: grid; grid-template-columns: 82px 1fr; align-items: center; gap: 8px; font-size: 12px; font-weight: 700; color: var(--steel); }
+        .dlAddProd { display: flex; gap: 8px; align-items: center; } .dlAddProd .contactsInput { flex: 1; }
+        .dlProdsBtn { display: inline-flex; align-items: center; justify-content: center; gap: 7px; align-self: center; margin-top: auto; border: 1px solid #c9ccd3; background: #fff; border-radius: 999px; padding: 7px 20px; font: inherit; font-weight: 800; font-size: 13px; cursor: pointer; color: var(--navy, #1f2a44); }
+        .dlProdsBtn:disabled { opacity: .5; cursor: default; }
+        .printAskBox.dlDocBox { max-width: 620px; text-align: start; max-height: 86vh; overflow: auto; }
+        .dlDocs { display: flex; flex-direction: column; gap: 5px; margin-top: 6px; }
+        .dlDocSlot { border: 1px solid var(--line); border-radius: 8px; padding: 3px 10px; background: #fafbfc; }
+        .dlDocSlot.has { background: #f2f8f3; border-color: #cfe3d3; }
+        .dlDocHead { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 30px; }
+        .dlDocHead b { font-size: 13px; }
+        .dlDocSlot .dlFile { padding: 2px 2px 4px; }
+        .dlProd { border: 1px solid var(--line); border-radius: 8px; padding: 3px 8px; margin-bottom: 5px; background: #fafbfc; }
+        .dlProd.open { background: #fff; padding-bottom: 8px; }
+        .dlProdHead { display: flex; align-items: center; gap: 8px; }
+        .dlProdTgl { border: 0; background: transparent; cursor: pointer; padding: 4px; display: inline-flex; color: var(--navy, #1f2a44); }
+        .dlProd .dlFolderName { flex: 1; font-weight: 700; border-color: transparent; background: transparent; }
+        .dlProd .dlFolderName:focus { border-color: var(--line); background: #fff; }
+        @media (max-width: 760px) { .dlBoxes { grid-template-columns: 1fr; } }
+        .dlFootBtn { border: 1px solid #c9ccd3; background: #e4e6eb; color: #33363d; border-radius: 999px; padding: 7px 18px; font: inherit; font-weight: 700; font-size: 13px; cursor: pointer; }
+        .dlFootBtn:hover { background: #d8dbe1; } .dlFootBtn:disabled { opacity: .6; cursor: default; }
+        .dlFolder { border: 1px solid var(--line); border-radius: 8px; padding: 3px 8px; margin-bottom: 5px; background: #fafbfc; }
+        .dlFolder .dlFolderName { border-color: transparent; background: transparent; padding-top: 3px; padding-bottom: 3px; }
+        .dlFolder .dlFolderName:focus { border-color: var(--line); background: #fff; }
         .dlFolderHead { display: flex; align-items: center; gap: 8px; }
         .dlFolderName { flex: 1; font-weight: 700; }
-        .dlUp { cursor: pointer; white-space: nowrap; }
+        .dlUp { cursor: pointer; display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; border-radius: 7px; color: var(--navy, #1f2a44); }
+        .dlUp:hover { background: #eceef2; } .dlUp.busy { opacity: .45; pointer-events: none; }
         .dlFile { display: flex; align-items: center; gap: 10px; padding: 6px 4px 0 4px; }
         .dlFileName { border: 0; background: transparent; color: var(--accent, #1A559E); font-weight: 700; cursor: pointer; font-family: inherit; font-size: 13px; text-align: start; flex: 1; text-decoration: underline; }
         .dlEmpty { margin: 6px 0 0; }
@@ -10364,7 +10395,7 @@ function DataLibrariesScreen({ isRTL, catalog, onCatalogChange, contactsProps })
     // heading that opens and closes: the boards' (submittals, SD, LLI), then
     // the task table's, and so on as more come.
     tab === "cats" ? sbH("div", { className: "dlCatSecs" },
-      [["boards", isRTL ? "קטגוריות סבמיטל + SD + LLI" : "Submittal, SD and LLI categories", () => sbH(CategoriesLibrary, { isRTL, catalog, onCatalogChange })],
+      [["boards", isRTL ? "תתי קטגוריות — מעקב פריטים (LLI + SUB + SD)" : "Sub-categories — Item Tracker (LLI, SUB, SD)", () => sbH(CategoriesLibrary, { isRTL, catalog, onCatalogChange })],
        ["tasks", isRTL ? "קטגוריות טבלת משימות" : "Task table categories", () => sbH(TaskCategoriesLibrary, { isRTL, catalog, onCatalogChange })]
       ].map(([k, label, body]) => sbH("div", { key: k, className: "contactsAdminGroup" },
         sbH("button", { type: "button", className: `contactsAdminGroupHead contactsSecHead ${catSec[k] ? "open" : ""}`, onClick: () => setCatSec((o) => ({ ...o, [k]: !o[k] })) },
@@ -10470,14 +10501,30 @@ function CategoriesLibrary({ isRTL, catalog, onCatalogChange }) {
     const v = nHe.trim();
     if (!v) return;
     if (BOARD_CATEGORIES.some((c) => [c.he, c.en].some((x) => String(x || "").trim().toLowerCase() === v.toLowerCase()))) { setNHe(""); return; }
-    setMine(mine.concat([{ key: `c-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`, he: v, en: v, code: "" }]));
+    setMine(mine.concat([{ key: `c-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`, he: v, en: "", code: "" }]));
     setNHe("");
   };
+  // 01.12.26 — a sub-category was added with its Hebrew name copied into the
+  // English one. The six she has get their English once; and the number code
+  // they had until now is written on them first, so that giving a category its
+  // English name never changes the prefix of its submittal numbers.
+  const enOf = (c) => (c.en && c.en !== c.he ? c.en : "");
+  const keepCode = (c) => c.code || sbCustomCode({ ...c, en: enOf(c) });
+  useEffect5(() => {
+    const EN = { "מחיצות FTC": "FTC Partitions", "דלת אש מזוגגת": "Glazed Fire Door", "גוונים": "Colors", "אביזרים סניטריים": "Sanitary Accessories", "בינוי": "Construction", "גרפיקה": "Graphics" };
+    if (!mine.some((c) => !enOf(c) && EN[String(c.he || "").trim()])) return;
+    setMine(mine.map((c) => !enOf(c) && EN[String(c.he || "").trim()] ? { ...c, code: keepCode(c), en: EN[String(c.he).trim()] } : c));
+  }, [mine.length]);
+  const head = (custom) => sbH("div", { className: "dlCatRow dlCatHead" },
+    sbH("span", null, isRTL ? "שם בעברית" : "Hebrew name"),
+    sbH("span", null, isRTL ? "שם באנגלית" : "English name"),
+    sbH("span", { title: isRTL ? "התחילית של מספרי הסבמיטלים בתיקייה הזאת (למשל ELV). כל עוד לא מולא — מוצג באפור הקוד שהמערכת נותנת" : "" }, isRTL ? "קוד במספור סבמיטלים" : "Submittal no. code"),
+    sbH("span", null, custom ? (isRTL ? "מחיקה" : "Delete") : (isRTL ? "בשימוש" : "In use")));
   const row = (c, custom) => sbH("div", { key: c.key, className: `dlCatRow ${hidden.has(c.key) ? "off" : ""}`.trim() },
     custom
       ? sbH(React15.Fragment, null,
           sbH("input", { className: "contactsInput", dir: "rtl", value: c.he || "", onChange: (e) => setMine(mine.map((x) => x.key === c.key ? { ...x, he: e.target.value } : x)) }),
-          sbH("input", { className: "contactsInput", dir: "ltr", value: c.en || "", placeholder: "English", onChange: (e) => setMine(mine.map((x) => x.key === c.key ? { ...x, en: e.target.value } : x)) }),
+          sbH("input", { className: "contactsInput", dir: "ltr", value: enOf(c), placeholder: "English", onChange: (e) => setMine(mine.map((x) => x.key === c.key ? { ...x, code: keepCode(x), en: e.target.value } : x)) }),
           sbH("input", { className: "contactsInput dlCode", dir: "ltr", value: c.code || "", placeholder: sbCustomCode(c),
             title: isRTL ? "הקוד שבמספור הסבמיטלים של התיקייה (למשל ELV)" : "The folder's code in submittal numbers (e.g. ELV)",
             onChange: (e) => setMine(mine.map((x) => x.key === c.key ? { ...x, code: e.target.value.replace(/[^A-Za-z0-9]/g, "").toUpperCase().slice(0, 8) } : x)) }),
@@ -10494,12 +10541,12 @@ function CategoriesLibrary({ isRTL, catalog, onCatalogChange }) {
             } }), isRTL ? "בשימוש" : "In use")));
   return sbH("div", { className: "dlCats" },
     sbH("div", { className: "dlAdd" },
-      sbH("input", { className: "contactsInput", dir: "rtl", value: nHe, placeholder: isRTL ? "שם קטגוריה חדשה" : "New category", onChange: (e) => setNHe(e.target.value), onKeyDown: (e) => { if (e.key === "Enter") add(); } }),
+      sbH("input", { className: "contactsInput", dir: "rtl", value: nHe, placeholder: isRTL ? "שם תת קטגוריה חדשה" : "New sub-category", onChange: (e) => setNHe(e.target.value), onKeyDown: (e) => { if (e.key === "Enter") add(); } }),
       sbH("button", { type: "button", className: "functionEditBtn", onClick: add }, isRTL ? "+ הוספה" : "+ Add")),
-    sbH("h4", { className: "dlH" }, isRTL ? `קטגוריות שנוספו (${mine.length})` : `Added categories (${mine.length})`),
-    mine.length ? mine.map((c) => row(c, true)) : sbH("p", { className: "panelSub" }, isRTL ? "עדיין לא נוספו קטגוריות. קטגוריה שמקלידים בעמודת הקטגוריה ב-LLI או ב-SD נוספת לכאן." : "None yet."),
-    sbH("h4", { className: "dlH" }, isRTL ? `קטגוריות המערכת (${builtIn.length})` : `Built-in categories (${builtIn.length})`),
-    builtIn.map((c) => row(c, false)));
+    sbH("h4", { className: "dlH" }, isRTL ? `תתי קטגוריות שנוספו (${mine.length})` : `Added sub-categories (${mine.length})`),
+    mine.length ? [head(true)].concat(mine.map((c) => row(c, true))) : sbH("p", { className: "panelSub" }, isRTL ? "עדיין לא נוספו קטגוריות. קטגוריה שמקלידים בעמודת הקטגוריה ב-LLI או ב-SD נוספת לכאן." : "None yet."),
+    sbH("h4", { className: "dlH" }, isRTL ? `תתי קטגוריות של המערכת (${builtIn.length})` : `Built-in sub-categories (${builtIn.length})`),
+    [head(false)].concat(builtIn.map((c) => row(c, false))));
 }
 function SupplierLibraryPanel({ isRTL }) {
   const [list, setList] = useState6(null);
@@ -10542,57 +10589,116 @@ function SupplierLibraryPanel({ isRTL }) {
       try { await supLibRemove(s.id); await load(false); } catch (e) { alert("המחיקה נכשלה: " + ((e && e.message) || "")); }
     } })));
 }
+// 01.12.26 — the documents a product keeps in the library. The first three
+// are there for every product; anything else goes under "more documents".
+// Files from before this have no kind: they were uploaded as specifications.
+var SUP_DOC_KINDS = [["spec", "דף מוצר / מפרט טכני"], ["si755", "אישור מכון התקנים — ת״י 755"], ["maint", "הוראות אחזקה ותחזוקה"]];
+function supDocKind(f) { return (f && f.kind) || "spec"; }
+function supDocLabel(f) { const k = supDocKind(f); const hit = SUP_DOC_KINDS.find((x) => x[0] === k); return hit ? hit[1] : "מסמך נוסף"; }
+// One product's documents, slot by slot: the file(s) in it, an icon to upload.
+function SupProductDocs({ p, upFor, onUpload, onRemoveFile }) {
+  const files = p.files || [];
+  const upBtn = (kind, title) => sbH("label", { className: `dlUp ${upFor === `${p.id}:${kind}` ? "busy" : ""}`.trim(), title: upFor === `${p.id}:${kind}` ? "מעלה…" : title },
+    sbH(FileUp2, { size: 16, strokeWidth: 2 }),
+    sbH("input", { type: "file", multiple: true, accept: "application/pdf,image/*", style: { display: "none" }, onChange: (e) => { const fs = Array.from(e.target.files || []); e.target.value = ""; if (fs.length) onUpload(p.id, fs, kind); } }));
+  const fileLine = (f) => sbH("div", { key: f.id, className: "dlFile" },
+    sbH("button", { type: "button", className: "dlFileName", onClick: async () => { try { const u = await supLibFileUrl(f.path); if (u) window.open(u, "_blank", "noopener"); } catch (e) { alert("לא הצלחתי לפתוח את הקובץ"); } } }, f.name),
+    sbH("span", { className: "dlMeta" }, `${f.addedAt || ""} · ${Math.max(1, Math.round((f.size || 0) / 1024))}KB`),
+    f.ai ? sbH("span", { className: "dlTag ok", title: "ה-AI כבר קרא את הקובץ — בחירה שלו בסבמיטל לא תפעיל AI שוב" }, "נותח ✓") : null,
+    sbH("button", { type: "button", className: "contactsRowDel", title: "מחיקת הקובץ", onClick: () => { if (confirm(`למחוק את ${f.name}?`)) onRemoveFile(p.id, f.id); } }, "×"));
+  const other = files.filter((f) => !SUP_DOC_KINDS.some((x) => x[0] === supDocKind(f)));
+  return sbH("div", { className: "dlDocs" },
+    SUP_DOC_KINDS.map(([k, label]) => {
+      const mine = files.filter((f) => supDocKind(f) === k);
+      return sbH("div", { key: k, className: `dlDocSlot ${mine.length ? "has" : ""}`.trim() },
+        sbH("div", { className: "dlDocHead" }, sbH("b", null, label), upBtn(k, "העלאת " + label)),
+        mine.map(fileLine));
+    }),
+    sbH("div", { className: `dlDocSlot ${other.length ? "has" : ""}`.trim() },
+      sbH("div", { className: "dlDocHead" }, sbH("b", null, "+ מסמך נוסף"), upBtn("other", "העלאת מסמך נוסף")),
+      other.map(fileLine)));
+}
+function SupModal({ title, onClose, children }) {
+  return createPortal(sbH("div", { className: "printAskScrim", onClick: onClose },
+    sbH("div", { className: "printAskBox dlDocBox", dir: "rtl", onClick: (e) => e.stopPropagation() },
+      sbH("button", { type: "button", className: "printAskX", "aria-label": "Close", onClick: onClose }, "×"),
+      sbH("h3", { className: "printAskCenter" }, title),
+      children)), document.body);
+}
+// 01.12.26 — the supplier, opened: its service department on the right, its
+// certificates and specifications on the left, in two boxes of the same size.
+// A product is added by name and its three documents are filled in a window
+// that opens; "מוצרים" opens every product, each a closed combo that shows
+// its documents when opened. The same files fill a submittal from the library.
 function SupplierLibraryRow({ s, isRTL, open, onToggle, onSave, busy, onRemove }) {
   const d = s.data || {};
   const [svc, setSvc] = useState6({ ...(d.service || {}) });
   const [name, setName] = useState6(s.name);
   const [folder, setFolder] = useState6("");
   const [upFor, setUpFor] = useState6(null);
+  const [docsFor, setDocsFor] = useState6(null);
+  const [listOpen, setListOpen] = useState6(false);
+  const [openP, setOpenP] = useState6({});
   useEffect5(() => { setSvc({ ...(d.service || {}) }); setName(s.name); }, [s.updated_at]);
   const products = d.products || [];
   const put = (patch) => onSave({ ...s, name, data: { ...d, service: svc, ...patch } });
   const fileCount = products.reduce((n, p) => n + (p.files || []).length, 0);
-  const upload = async (pid, files) => {
-    setUpFor(pid);
+  const upload = async (pid, files, kind) => {
+    setUpFor(`${pid}:${kind}`);
     try {
       const added = [];
-      for (const f of files) added.push(await supLibUpload(s.id, f));
+      for (const f of files) added.push({ ...(await supLibUpload(s.id, f)), kind });
       await put({ products: products.map((p) => p.id === pid ? { ...p, files: (p.files || []).concat(added) } : p) });
     } catch (e) { alert("ההעלאה נכשלה: " + ((e && e.message) || "")); }
     finally { setUpFor(null); }
   };
+  const removeFile = (pid, fid) => put({ products: products.map((x) => x.id === pid ? { ...x, files: (x.files || []).filter((y) => y.id !== fid) } : x) });
+  const addProduct = () => {
+    const v = folder.trim();
+    if (!v) return;
+    const had = products.find((x) => supLibNorm(x.name) === supLibNorm(v));
+    if (had) { setDocsFor(had.id); setFolder(""); return; }
+    const id = `p-${Date.now().toString(36)}`;
+    put({ products: products.concat([{ id, name: v, files: [] }]) });
+    setFolder(""); setDocsFor(id);
+  };
+  const docsP = docsFor ? products.find((x) => x.id === docsFor) : null;
+  const docsOf = (p) => sbH(SupProductDocs, { p, upFor, onUpload: upload, onRemoveFile: removeFile });
   return sbH("div", { className: `dlSup ${open ? "open" : ""}`.trim() },
     sbH("button", { type: "button", className: "dlSupHead", onClick: onToggle },
       sbH(ChevronDown2, { size: 15, strokeWidth: 2.2, style: { transform: open ? "rotate(180deg)" : "none" } }),
       sbH("b", null, s.name),
-      sbH("span", { className: "dlMeta" }, `${products.length} תיקיות · ${fileCount} קבצים`),
+      sbH("span", { className: "dlMeta" }, `${products.length} מוצרים · ${fileCount} מסמכים`),
       supLibHasService(s) ? sbH("span", { className: "dlTag ok" }, "פרטי מחלקת בדק ✓") : sbH("span", { className: "dlTag" }, "חסרים פרטי מחלקת בדק")),
     open ? sbH("div", { className: "dlSupBody" },
       sbH("div", { className: "dlField" }, sbH("span", null, "שם הספק"), sbH("input", { className: "contactsInput", value: name, onChange: (e) => setName(e.target.value) })),
-      sbH("h4", { className: "dlH" }, "פרטי מחלקת בדק ושירות"),
-      sbH("div", { className: "dlSvc" }, [["name", "שם איש קשר"], ["phone", "טלפון"], ["mobile", "נייד"], ["email", "מייל"]].map(([k, l]) =>
-        sbH("label", { key: k }, l, sbH("input", { className: "contactsInput", dir: k === "name" ? "rtl" : "ltr", value: svc[k] || "", onChange: (e) => setSvc({ ...svc, [k]: e.target.value }) })))),
+      sbH("div", { className: "dlBoxes" },
+        sbH("div", { className: "dlBox" },
+          sbH("h4", { className: "dlBoxH" }, "פרטי מחלקת בדק ושירות"),
+          sbH("div", { className: "dlSvc2" }, [["name", "שם איש קשר"], ["phone", "טלפון"], ["mobile", "נייד"], ["email", "מייל"]].map(([k, l]) =>
+            sbH("label", { key: k }, sbH("span", null, l), sbH("input", { className: "contactsInput", dir: k === "name" ? "rtl" : "ltr", value: svc[k] || "", onChange: (e) => setSvc({ ...svc, [k]: e.target.value }) }))))),
+        sbH("div", { className: "dlBox" },
+          sbH("h4", { className: "dlBoxH" }, "תעודות ומפרטים"),
+          sbH("div", { className: "dlAddProd" },
+            sbH("input", { className: "contactsInput", value: folder, placeholder: "הוספת מוצר — למשל תקרות LP", onChange: (e) => setFolder(e.target.value), onKeyDown: (e) => { if (e.key === "Enter") addProduct(); } }),
+            sbH("button", { type: "button", className: "dlFootBtn", disabled: !folder.trim(), onClick: addProduct }, "אישור")),
+          sbH("button", { type: "button", className: "dlProdsBtn", disabled: !products.length, onClick: () => setListOpen(true) },
+            sbH(FolderOpen2, { size: 15, strokeWidth: 2 }), `מוצרים (${products.length})`))),
       sbH("div", { className: "dlBtns" },
-        sbH("button", { type: "button", className: "functionEditBtn", disabled: busy, onClick: () => put({}) }, busy ? "שומר…" : "שמירה"),
-        sbH("button", { type: "button", className: "ghostBtn small", onClick: onRemove }, "מחיקת הספק מהמאגר")),
-      sbH("h4", { className: "dlH" }, "תיקיות מוצרים ומפרטים"),
-      sbH("div", { className: "dlAdd" },
-        sbH("input", { className: "contactsInput", value: folder, placeholder: "שם מוצר / תיקייה", onChange: (e) => setFolder(e.target.value), onKeyDown: (e) => { if (e.key === "Enter" && folder.trim()) { put({ products: products.concat([{ id: `p-${Date.now().toString(36)}`, name: folder.trim(), files: [] }]) }); setFolder(""); } } }),
-        sbH("button", { type: "button", className: "functionEditBtn", onClick: () => { if (!folder.trim()) return; put({ products: products.concat([{ id: `p-${Date.now().toString(36)}`, name: folder.trim(), files: [] }]) }); setFolder(""); } }, "+ תיקייה")),
-      products.map((p) => sbH("div", { key: p.id, className: "dlFolder" },
-        sbH("div", { className: "dlFolderHead" },
-          sbH(FolderOpen2, { size: 15, strokeWidth: 2 }),
+        sbH("button", { type: "button", className: "dlFootBtn", disabled: busy, onClick: () => put({}) }, busy ? "שומר…" : "שמירה"),
+        sbH("button", { type: "button", className: "dlFootBtn", onClick: onRemove }, "מחיקת הספק מהמאגר"))
+    ) : null,
+    docsP ? sbH(SupModal, { title: `${s.name} · ${docsP.name}`, onClose: () => setDocsFor(null) }, docsOf(docsP),
+      sbH("div", { className: "printAskBtns" }, sbH("button", { type: "button", className: "sgBtn", onClick: () => setDocsFor(null) }, "סיום"))) : null,
+    listOpen && !docsP ? sbH(SupModal, { title: `${s.name} · מוצרים`, onClose: () => setListOpen(false) },
+      products.map((p) => sbH("div", { key: p.id, className: `dlProd ${openP[p.id] ? "open" : ""}`.trim() },
+        sbH("div", { className: "dlProdHead" },
+          sbH("button", { type: "button", className: "dlProdTgl", onClick: () => setOpenP((o) => ({ ...o, [p.id]: !o[p.id] })) },
+            sbH(ChevronDown2, { size: 15, strokeWidth: 2.2, style: { transform: openP[p.id] ? "rotate(180deg)" : "none" } })),
           sbH("input", { key: `${p.id}:${p.name}`, className: "contactsInput dlFolderName", defaultValue: p.name, onBlur: (e) => { const v = e.target.value.trim(); if (v && v !== p.name) put({ products: products.map((x) => x.id === p.id ? { ...x, name: v } : x) }); } }),
-          sbH("label", { className: "functionEditBtn dlUp" }, upFor === p.id ? "מעלה…" : "+ מפרט",
-            sbH("input", { type: "file", multiple: true, accept: "application/pdf,image/*", style: { display: "none" }, onChange: (e) => { const fs = Array.from(e.target.files || []); e.target.value = ""; if (fs.length) upload(p.id, fs); } })),
-          sbH("button", { type: "button", className: "contactsRowDel", title: "מחיקת התיקייה", onClick: () => { if (confirm(`למחוק את התיקייה "${p.name}"?`)) put({ products: products.filter((x) => x.id !== p.id) }); } }, "×")),
-        (p.files || []).length ? (p.files || []).map((f) => sbH("div", { key: f.id, className: "dlFile" },
-          sbH("button", { type: "button", className: "dlFileName", onClick: async () => { try { const u = await supLibFileUrl(f.path); if (u) window.open(u, "_blank", "noopener"); } catch (e) { alert("לא הצלחתי לפתוח את הקובץ"); } } }, f.name),
-          sbH("span", { className: "dlMeta" }, `${f.addedAt || ""} · ${Math.max(1, Math.round((f.size || 0) / 1024))}KB`),
-          f.ai ? sbH("span", { className: "dlTag ok", title: "ה-AI כבר קרא את הקובץ — בחירה שלו בסבמיטל לא תפעיל AI שוב" }, "נותח ✓") : sbH("span", { className: "dlTag" }, "עוד לא נותח"),
-          sbH("button", { type: "button", className: "contactsRowDel", title: "מחיקת הקובץ", onClick: () => { if (confirm(`למחוק את ${f.name}?`)) put({ products: products.map((x) => x.id === p.id ? { ...x, files: (x.files || []).filter((y) => y.id !== f.id) } : x) }); } }, "×")))
-          : sbH("p", { className: "panelSub dlEmpty" }, "אין עדיין מפרטים בתיקייה.")))
-    ) : null);
+          sbH("span", { className: "dlMeta" }, `${(p.files || []).length} מסמכים`),
+          sbH("button", { type: "button", className: "contactsRowDel", title: "מחיקת המוצר", onClick: () => { if (confirm(`למחוק את "${p.name}" עם המסמכים שלו?`)) put({ products: products.filter((x) => x.id !== p.id) }); } }, "×")),
+        openP[p.id] ? docsOf(p) : null))) : null);
 }
 // 06.11.26 — the spec upload asks where from: the computer, or the
 // suppliers' library (a supplier, a product folder, its files).
@@ -10627,7 +10733,7 @@ function SpecSourceAsk({ isHe, view, setView, onComputer, onLibrary }) {
                   sbH("label", null,
                     sbH("input", { type: "checkbox", checked: !!pick[x.file.id], onChange: () => setPick({ ...pick, [x.file.id]: !pick[x.file.id] }) }),
                     sbH("span", { className: "rsCode" }, x.supplier.name),
-                    sbH("span", { className: "rsLabel" }, `${x.product.name} · ${x.file.name}`),
+                    sbH("span", { className: "rsLabel" }, `${x.product.name} · ${supDocLabel(x.file)} · ${x.file.name}`),
                     x.file.ai ? sbH("span", { className: "dlTag ok" }, isHe ? "נותח ✓" : "Read ✓") : null)))),
             sbH("div", { className: "printAskBtns" },
               sbH("button", { type: "button", className: "sgBtn", disabled: !all.some((x) => pick[x.file.id]),

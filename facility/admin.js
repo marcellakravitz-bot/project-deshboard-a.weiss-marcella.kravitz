@@ -1,5 +1,8 @@
 // =============================================================================
 //  facility/admin.js — תיק מתקן (Facility File). A. Weiss dashboard
+//  facility build 7 · 01.12.2026 (site: build 340) — the project contact of a
+//    supplier is found by the company picked for it in the contacts, not by the
+//    old company name left written on the contact.
 //  facility build 6 · 01.12.2026 (site: build 339) — the service department's
 //    contact line has its title, "איש קשר", like the three lines under it.
 //  facility build 1 · 28.10.2026 (site: build 224)
@@ -41,7 +44,7 @@ import { supabase, printSheetCss, printedStampText, supLibLoad, supLibFind, supL
 
 const html = htm.bind(React.createElement);
 const F = React.Fragment;   // a template with more than one root returns an array without keys
-export const FACILITY_BUILD = "facility build 6 · 01.12.2026";
+export const FACILITY_BUILD = "facility build 7 · 01.12.2026";
 if (typeof console !== "undefined") console.info(FACILITY_BUILD);
 
 // ----------------------------------------------------------------------------- the chapters
@@ -178,6 +181,18 @@ function progressOf(data, ch, floors, lib) {
 
 // The suppliers of the service-department list: every supplier of the
 // finishes list, then the ones she added by hand, less the ones she took off.
+// 01.12.26 — the company a contact belongs to is the one picked for it in the
+// contacts (its companyId, as the contacts card shows it). The company name
+// written on the contact is only a fallback: picking another company changes
+// the id and leaves that name behind, so reading the name first put people
+// under a supplier that was no longer theirs.
+function contactCoNames(c, catalog) {
+  const co = c && c.companyId ? ((catalog && catalog.companies) || []).find((x) => x.id === c.companyId) : null;
+  const src = co || (c && c.company) || {};
+  return [src.he, src.en].map(coKey).filter(Boolean);
+}
+// "גומטכניקה" and "גומטכניקה בע״מ" are the same supplier.
+function coKey(x) { return supLibNorm(x).replace(/[\s,.]*(בעמ|בע\.מ|ltd|ltd\.|inc)$/i, "").trim(); }
 function serviceSuppliers(data) {
   const out = [], seen = new Set();
   const hidden = new Set((data.serviceHidden || []).map(supLibNorm));
@@ -720,10 +735,10 @@ function FinishesChapter({ data, edit, bar, projectName, print, flash, lliItems,
   const addSuppliersToContacts = (names) => {
     if (!onAddContacts) return 0;
     const inContacts = new Set((contacts || []).filter((c) => c.group === "suppliers")
-      .map((c) => supLibNorm((c.company && (c.company.he || c.company.en)) || ((catalog.companies || []).find((x) => x.id === c.companyId) || {}).he || "")));
+      .flatMap((c) => contactCoNames(c, catalog)));
     const add = [];
     Array.from(new Set(names.map((n) => String(n || "").trim()).filter(Boolean))).forEach((name) => {
-      if (inContacts.has(supLibNorm(name))) return;
+      if (inContacts.has(coKey(name))) return;
       const co = (catalog.companies || []).find((x) => supLibNorm(x.he) === supLibNorm(name) || supLibNorm(x.en) === supLibNorm(name));
       const pp = co ? (catalog.people || []).find((x) => x.companyId === co.id) : null;
       add.push({
@@ -984,8 +999,7 @@ function ServiceChapter({ data, edit, bar, print, flash, contacts, catalog, lib,
   const [nm, setNm] = useState("");
   const names = serviceSuppliers(data);
   const rows = data.finishes || [];
-  const peopleOf = (name) => (contacts || []).filter((c) => c.group === "suppliers" && supLibNorm(
-    (c.company && (c.company.he || c.company.en)) || ((catalog.companies || []).find((x) => x.id === c.companyId) || {}).he || "") === supLibNorm(name))
+  const peopleOf = (name) => (contacts || []).filter((c) => c.group === "suppliers" && contactCoNames(c, catalog).includes(coKey(name)))
     .map((c) => ({ name: (c.person && (c.person.he || c.person.en)) || "", phone: c.phone || "", email: c.email || "" }))
     .filter((p) => p.name || p.phone || p.email);
   const mine = (name) => rows.filter((r) => supLibNorm(r.supplier) === supLibNorm(name));
