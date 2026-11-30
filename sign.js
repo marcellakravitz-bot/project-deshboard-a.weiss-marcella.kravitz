@@ -1489,7 +1489,7 @@ function sbPagesOf(att, numPages) {
 // extract, so the pages themselves are sent and the model reads them by eye.
 // Deliberately smaller and fewer than the print render: legible is enough.
 
-function PrintLangAsk({ onPick, onClose, withAudience, titles, startLang, orders, filters, tones, asks }) {
+function PrintLangAsk({ onPick, onClose, withAudience, titles, startLang, orders, filters, tones, asks, choices }) {
   // Two questions on the boards, one everywhere else. The audience decides
   // which columns are printed: a client's copy carries what a client sees on
   // the screen, and hers carries everything (29.8.26).
@@ -1548,6 +1548,21 @@ function PrintLangAsk({ onPick, onClose, withAudience, titles, startLang, orders
           field("title", he ? "כותרת" : "Title"),
           field("subtitle", he ? "כותרת משנה" : "Subtitle"),
           field("date", he ? "שורת תאריך" : "Date line"),
+          // 01.12.26 — a choice between several, above the order (the Item
+          // Tracker: which report, and then open or closed lines). A choice can
+          // appear only once another is made (showIf).
+          (choices || []).filter((ch) => !ch.showIf || ch.showIf((k) => {
+            const c0 = (choices || []).find((x) => x.key === k);
+            return (step.choices || {})[k] != null ? step.choices[k] : (c0 ? c0.dflt : null);
+          })).map((ch) => {
+            const val = (step.choices || {})[ch.key] != null ? step.choices[ch.key] : ch.dflt;
+            return sbH("div", { key: ch.key, className: "printAskField" },
+              sbH("span", null, he ? ch.he : (ch.en || ch.he)),
+              sbH("div", { className: "printAskSeg" }, ch.options.map((o) => sbH("button", {
+                key: o[0], type: "button", className: val === o[0] ? "on" : "",
+                onClick: () => setStep({ ...step, choices: { ...(step.choices || {}), [ch.key]: o[0] } })
+              }, he ? o[1] : (o[2] || o[1])))));
+          }),
           // 05.11.26 — how the report is ordered: each category (or each
           // chapter of the bill of quantities) starts its own page.
           orders && orders.length > 1
@@ -1569,7 +1584,10 @@ function PrintLangAsk({ onPick, onClose, withAudience, titles, startLang, orders
             : null,
           // 30.11.26 — yes / no questions a board asks of its own (LLI: "הצגת
           // פרטי הזמנה"), each starting on its own default.
-          (asks || []).map((a) => {
+          (asks || []).filter((a) => !a.showIf || a.showIf((k) => {
+            const c0 = (choices || []).find((x) => x.key === k);
+            return (step.choices || {})[k] != null ? step.choices[k] : (c0 ? c0.dflt : null);
+          })).map((a) => {
             const val = (step.asks || {})[a.key] != null ? !!step.asks[a.key] : !!a.dflt;
             const set = (x) => setStep({ ...step, asks: { ...(step.asks || {}), [a.key]: x } });
             return sbH("div", { key: a.key, className: "printAskField" },
@@ -1892,6 +1910,8 @@ function SubmittalReview({ rec, lang, isRTL, langSwitch, canSign, printBrand, us
 //  Moved here 15.9.2026 (build 168) from index.html.
 //  sign.js — 20.10.2026, with site build 189: the printed form shows the
 //  discipline written on the submittal (disciplineText) when there is one.
+//  sign.js — 01.12.2026, with site build 336: PrintLangAsk takes `choices`
+//  (one of several, optionally shown only after another choice), titles centred.
 //  sign.js — 30.11.2026, with site build 318: PrintLangAsk takes `asks`,
 //  yes / no questions of a board's own (LLI: "הצגת פרטי הזמנה", default no).
 //
@@ -2975,6 +2995,8 @@ var signCss = `
         .printAskDetails { max-width: 440px; text-align: start; }
         .printAskDetails h3 { padding-right: 28px; }
         .printAskField { display: flex; flex-direction: column; gap: 4px; margin-top: 12px; font-size: 12.5px; font-weight: 700; color: var(--ink); }
+        /* 01.12.26 — the titles in the pop-up stand in the middle. */
+        .printAskField > span { text-align: center; }
         .printAskField input {
           padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; font-size: 14px;
           font-family: inherit; color: var(--ink); background: #fff;
@@ -2982,7 +3004,7 @@ var signCss = `
         .printAskSel { padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; font-size: 14px; font-family: inherit; background: #fff; color: var(--ink); }
         .printAskCenter { text-align: center; }
         h3.printAskCenter { padding-left: 28px; }
-        .printAskSeg { display: inline-flex; align-self: flex-start; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+        .printAskSeg { display: inline-flex; align-self: center; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
         .printAskSeg button { flex: none; min-width: 92px; border: 0; background: #fff; padding: 8px 10px; font-family: inherit; font-size: 13px; font-weight: 700; color: var(--steel); cursor: pointer; }
         .printAskSeg button + button { border-inline-start: 1px solid var(--line); }
         .printAskSeg button.on { background: var(--accent, #1A559E); color: #fff; }

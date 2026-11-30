@@ -173,7 +173,7 @@ import {
   Download as DownloadSd,
   PenLine as PenLineSd
 } from "lucide-react";
-import { Settings as SettingsIcon, LayoutDashboard as DashIcon, Heart as Heart3, Phone as PhoneIcon, Archive as ArchiveIcon, ClipboardX as RejectsIcon, ListTodo as TasksIcon, History as HistoryIcon, Smartphone as SmartphoneIcon, FolderOpen as FolderOpen2, Database as DatabaseIcon } from "lucide-react";
+import { Settings as SettingsIcon, LayoutDashboard as DashIcon, Heart as Heart3, Phone as PhoneIcon, Archive as ArchiveIcon, ClipboardX as RejectsIcon, ListTodo as TasksIcon, History as HistoryIcon, FileText as FileText9, MessageSquareText as NoteIcon9, BellRing as BellIcon9, Smartphone as SmartphoneIcon, FolderOpen as FolderOpen2, Database as DatabaseIcon } from "lucide-react";
 import {
   PanelTop as PanelTop2, Grid3x3 as Grid3x32, Building2 as Building23, Layers as Layers2,
   Zap as Zap2, Lightbulb as Lightbulb2, AirVent as AirVent2, Droplets as Droplets2, Cctv as Cctv2,
@@ -579,7 +579,7 @@ var CLIENT_CARDS = ["schedule", "rooms", "sd", "submittal", "lli"];
 // which they read and never edit (build 57). LEED is the administrator's.
 // (7.9.26)
 var CONTRACTOR_CARDS = CLIENT_CARDS.concat(["contacts", "rfi", "changeInstructions"]);
-var APP_BUILD = "30.11.2026 · build 331";
+var APP_BUILD = "01.12.2026 · build 339";
 // 28.8.26 — the frame does not move. Switching the language used to mirror the
 // whole site: the logo crossed to the other side, the menu button jumped, the
 // nine cards re-ordered themselves. Nothing about that is information — it is
@@ -1863,15 +1863,16 @@ var pdfViewer = `
         .lliTable tbody tr.lliHere { outline: 1.5px solid #0F3460; outline-offset: -1.5px; }
         /* 30.11.26 — the Item Tracker frames the product with its three lines. */
         .lliTable tbody tr.lliHere.trkHere { outline: none; }
-        .lliTable tbody tr.trkHereTop > * { box-shadow: inset 0 2px 0 #0F3460; }
-        .lliTable tbody tr.trkHereBot > * { box-shadow: inset 0 -2px 0 #0F3460; }
-        .lliTable tbody tr.trkHereTop.trkHereBot > * { box-shadow: inset 0 2px 0 #0F3460, inset 0 -2px 0 #0F3460; }
-        .lliCard[dir="rtl"] .lliTable tbody tr.trkHere > :first-child, .lliCard[dir="ltr"] .lliTable tbody tr.trkHere > :last-child { box-shadow: inset -2px 0 0 #0F3460; }
-        .lliCard[dir="rtl"] .lliTable tbody tr.trkHere > :last-child, .lliCard[dir="ltr"] .lliTable tbody tr.trkHere > :first-child { box-shadow: inset 2px 0 0 #0F3460; }
-        .lliCard[dir="rtl"] .lliTable tbody tr.trkHereTop > :first-child, .lliCard[dir="ltr"] .lliTable tbody tr.trkHereTop > :last-child { box-shadow: inset -2px 0 0 #0F3460, inset 0 2px 0 #0F3460; }
-        .lliCard[dir="rtl"] .lliTable tbody tr.trkHereTop > :last-child, .lliCard[dir="ltr"] .lliTable tbody tr.trkHereTop > :first-child { box-shadow: inset 2px 0 0 #0F3460, inset 0 2px 0 #0F3460; }
-        .lliCard[dir="rtl"] .lliTable tbody tr.trkHereBot > :first-child, .lliCard[dir="ltr"] .lliTable tbody tr.trkHereBot > :last-child { box-shadow: inset -2px 0 0 #0F3460, inset 0 -2px 0 #0F3460; }
-        .lliCard[dir="rtl"] .lliTable tbody tr.trkHereBot > :last-child, .lliCard[dir="ltr"] .lliTable tbody tr.trkHereBot > :first-child { box-shadow: inset 2px 0 0 #0F3460, inset 0 -2px 0 #0F3460; }
+        /* 01.12.26 — !important: a frozen or ruled cell's own shadow must not cut the frame. */
+        .lliTable tbody tr.trkHereTop > * { box-shadow: inset 0 2px 0 #0F3460 !important; }
+        .lliTable tbody tr.trkHereBot > * { box-shadow: inset 0 -2px 0 #0F3460 !important; }
+        .lliTable tbody tr.trkHereTop.trkHereBot > * { box-shadow: inset 0 2px 0 #0F3460, inset 0 -2px 0 #0F3460 !important; }
+        .lliCard[dir="rtl"] .lliTable tbody tr.trkHere > :first-child, .lliCard[dir="ltr"] .lliTable tbody tr.trkHere > :last-child { box-shadow: inset -2px 0 0 #0F3460 !important; }
+        .lliCard[dir="rtl"] .lliTable tbody tr.trkHere > :last-child, .lliCard[dir="ltr"] .lliTable tbody tr.trkHere > :first-child { box-shadow: inset 2px 0 0 #0F3460 !important; }
+        .lliCard[dir="rtl"] .lliTable tbody tr.trkHereTop > :first-child, .lliCard[dir="ltr"] .lliTable tbody tr.trkHereTop > :last-child { box-shadow: inset -2px 0 0 #0F3460, inset 0 2px 0 #0F3460 !important; }
+        .lliCard[dir="rtl"] .lliTable tbody tr.trkHereTop > :last-child, .lliCard[dir="ltr"] .lliTable tbody tr.trkHereTop > :first-child { box-shadow: inset 2px 0 0 #0F3460, inset 0 2px 0 #0F3460 !important; }
+        .lliCard[dir="rtl"] .lliTable tbody tr.trkHereBot > :first-child, .lliCard[dir="ltr"] .lliTable tbody tr.trkHereBot > :last-child { box-shadow: inset -2px 0 0 #0F3460, inset 0 -2px 0 #0F3460 !important; }
+        .lliCard[dir="rtl"] .lliTable tbody tr.trkHereBot > :last-child, .lliCard[dir="ltr"] .lliTable tbody tr.trkHereBot > :first-child { box-shadow: inset 2px 0 0 #0F3460, inset 0 -2px 0 #0F3460 !important; }
         /* A date, its calendar, and the two small ways to move it about. */
         .lliDateCell { display: flex; align-items: center; gap: 2px; }
         .lliDateCell .lliIn { flex: 1; min-width: 0; }
@@ -2262,11 +2263,57 @@ var pdfViewer = `
         .lliTracker > thead > tr > th:nth-child(1), .lliTracker > thead > tr > th:nth-child(2) { width: 44px; }
         .lliTracker td.cTrash, .lliTracker th.cTrash { text-align: center; }
         .lliTracker td.cTrash > button { margin-inline: auto; }
-        .lliCard[dir="rtl"] .lliTracker td.cMark, .lliCard[dir="rtl"] .lliTracker th.cMark { box-shadow: inset 1px 0 0 var(--line); }
-        .lliCard[dir="ltr"] .lliTracker td.cMark, .lliCard[dir="ltr"] .lliTracker th.cMark { box-shadow: inset -1px 0 0 var(--line); }
+        .lliCard[dir="rtl"] .lliTracker tr:not(.lliSub) > td.cMark, .lliCard[dir="rtl"] .lliTracker thead th.cMark { box-shadow: inset 1px 0 0 var(--line); }
+        .lliCard[dir="ltr"] .lliTracker tr:not(.lliSub) > td.cMark, .lliCard[dir="ltr"] .lliTracker thead th.cMark { box-shadow: inset -1px 0 0 var(--line); }
+        /* 01.12.26 — closed, the LLI / SUB / SD lines are grey; each takes its own
+           tint when opened, and green when done. */
+        .lliTable tr.lliSubBar:not(.trkOpen):not(.lliSubDone) > td, .lliTable tr.lliSubBar:not(.trkOpen):not(.lliSubDone) > th { background: #f1f2f4; border-bottom-color: #e3e6ea; }
         /* The filter funnel always at the same place: the left end of the title. */
         .lliTracker thead th:has(> .lcfBtn) { padding-inline-end: 26px; }
         .lliTracker thead th > .lcfBtn { position: absolute; inset-inline-end: 5px; top: 50%; transform: translateY(-50%); margin: 0; }
+        .sbLineActs .sdFileUp { display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
+        .sbLineActs .sdFileUp.busy { opacity: .5; pointer-events: none; }
+        .sbLineActs .sdFileOn { color: #0F3460; border-color: #0F3460; }
+        /* 01.12.26 — notes on a line, and the reminders. */
+        .trkNoteBtn { position: relative; display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 26px; margin-inline: auto;
+          border: none; background: none; color: #b9c0ca; cursor: pointer; padding: 0; }
+        .trkNoteBtn:hover { color: #1A559E; }
+        .trkNoteBtn.has { color: #1A559E; }
+        .trkNoteBtn.due { color: #b45309; }
+        .trkNoteN, .trkBellN { position: absolute; top: -3px; inset-inline-end: -4px; min-width: 15px; height: 15px; padding: 0 3px; border-radius: 999px;
+          background: #1A559E; color: #fff; font-size: 9.5px; font-weight: 800; line-height: 15px; text-align: center; }
+        .trkNoteBtn.due .trkNoteN { background: #b45309; }
+        .trkBellBtn { position: relative; }
+        .trkBellN { background: #b45309; top: -5px; inset-inline-end: -5px; }
+        .trkNotes { width: min(640px, 94vw) !important; max-width: none !important; max-height: 86vh; overflow-y: auto; }
+        .trkRem { width: min(980px, 96vw) !important; }
+        .trkNotes h3 { text-align: center; font-size: 15px; }
+        .trkNoteForm { display: flex; flex-direction: column; gap: 8px; border: 1px solid #e3e6ea; border-radius: 10px; padding: 10px; background: #f8fafc; }
+        .trkNoteRow { display: flex; gap: 16px; justify-content: space-between; flex-wrap: wrap; }
+        .trkNoteForm label { display: flex; flex-direction: column; gap: 3px; font-size: 12px; font-weight: 700; color: var(--steel); }
+        .trkNoteForm label b { font-size: 13px; color: #0F3460; padding: 5px 0; }
+        .trkNoteForm input, .trkNoteForm textarea { border: 1px solid #d5d9df; border-radius: 7px; padding: 6px 8px; font-family: inherit; font-size: 13px; }
+        .trkNoteWide { width: 100%; }
+        .trkNoteBtns { display: flex; justify-content: center; }
+        .trkNoteList { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; }
+        .trkNote { border: 1px solid #e3e6ea; border-radius: 10px; padding: 8px 10px; }
+        .trkNote.done { opacity: .55; }
+        .trkNoteHead { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; font-size: 13px; }
+        .trkNoteAt { color: var(--steel); font-size: 12px; }
+        .trkNoteDue { color: #b45309; font-weight: 700; font-size: 12px; }
+        .trkNoteDone { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; font-weight: 700; color: #1a7f4b; cursor: pointer; }
+        .trkNoteDel { margin-inline-start: auto; border: none; background: none; color: #9aa1ab; font-size: 18px; cursor: pointer; line-height: 1; }
+        .trkNoteDel:hover { color: #b3261e; }
+        .trkNoteText { margin-top: 5px; font-size: 13px; white-space: pre-wrap; color: #2b3440; }
+        .trkNoteEmpty { text-align: center; color: var(--steel); font-size: 13px; margin: 14px 0 4px; }
+        .trkRemShowDone { display: flex; justify-content: center; gap: 6px; font-size: 12.5px; font-weight: 700; color: var(--steel); margin-bottom: 8px; }
+        .trkRemTable { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+        .trkRemTable th { background: #f3f6fa; color: var(--steel); font-weight: 800; padding: 6px; border-bottom: 1px solid #e3e6ea; text-align: start; }
+        .trkRemTable td { padding: 6px; border-bottom: 1px solid #eef0f3; vertical-align: top; }
+        .trkRemTable tr.late td { color: #b3261e; }
+        .trkRemTable tr.done td { opacity: .5; text-decoration: line-through; }
+        .trkRemTable tr.done td:first-child { text-decoration: none; }
+        .trkRemText { white-space: pre-wrap; max-width: 280px; }
         .sdW.ok { color: #1a7f4b; } .sdW.sent { color: #1A559E; } .sdW.back { color: #b3261e; }
         .trkPrint { display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 28px; border: none; background: none;
           color: #c3c9d2; cursor: pointer; padding: 0; }
@@ -13031,6 +13078,75 @@ function lliItemsFor(boqData, boqFlags, lliRows, contacts, catalog, lang) {
   Object.keys(data).filter((k) => k.indexOf("m-") === 0).forEach((k) => push(k, (data[k] || {}).category, (data[k] || {}).desc));
   return out;
 }
+// 01.12.26 — Item Tracker: notes on a line (LLI, SUB or SD of one product).
+// Each note: the day it was written (set by itself), a subject, a
+// description and, if wanted, a due date. A note with a due date is also a
+// reminder: it appears in "תזכורות", by date, with a V to tick it off.
+const TRK_KIND = { lli: "LLI", sub: "SUB", sd: "SD" };
+function trkTodayISO() { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; }
+function TrkNotesPop({ title, notes, onChange, onClose, isRTL }) {
+  const [subject, setSubject] = React15.useState("");
+  const [text, setText] = React15.useState("");
+  const [due, setDue] = React15.useState("");
+  const T = (he, en) => (isRTL ? he : en);
+  const list = (notes || []).slice().sort((a, b) => String(b.at || "").localeCompare(String(a.at || "")));
+  const add = () => {
+    if (!subject.trim() && !text.trim()) return;
+    onChange((notes || []).concat([{ id: `n${Date.now().toString(36)}`, at: trkTodayISO(), subject: subject.trim(), text: text.trim(), due: due || "", done: false }]));
+    setSubject(""); setText(""); setDue("");
+  };
+  const setOne = (id, next) => onChange((notes || []).map((n) => (n.id === id ? { ...n, ...next } : n)));
+  return createPortal(
+    sbH("div", { className: "printAskScrim", onClick: onClose },
+      sbH("div", { className: "printAskBox trkNotes", dir: isRTL ? "rtl" : "ltr", onClick: (e) => e.stopPropagation() },
+        sbH("button", { type: "button", className: "printAskX", "aria-label": "Close", onClick: onClose }, "×"),
+        sbH("h3", null, title),
+        sbH("div", { className: "trkNoteForm" },
+          sbH("div", { className: "trkNoteRow" },
+            sbH("label", null, sbH("span", null, T("תאריך הרישום", "Entered")), sbH("b", { dir: "ltr" }, sbFmtDate(trkTodayISO()))),
+            sbH("label", null, sbH("span", null, T("תאריך יעד", "Due date")), sbH("input", { type: "date", dir: "ltr", value: due, onChange: (e) => setDue(e.target.value) }))),
+          sbH("label", { className: "trkNoteWide" }, sbH("span", null, T("נושא הרישום", "Subject")), sbH("input", { type: "text", value: subject, autoFocus: true, onChange: (e) => setSubject(e.target.value) })),
+          sbH("label", { className: "trkNoteWide" }, sbH("span", null, T("תיאור הרישום", "Description")), sbH("textarea", { rows: 3, value: text, onChange: (e) => setText(e.target.value) })),
+          sbH("div", { className: "trkNoteBtns" }, sbH("button", { type: "button", className: "sgBtn", disabled: !subject.trim() && !text.trim(), onClick: add }, T("הוספת רישום", "Add the note")))),
+        list.length
+          ? sbH("div", { className: "trkNoteList" }, list.map((n) => sbH("div", { key: n.id, className: `trkNote ${n.done ? "done" : ""}`.trim() },
+              sbH("div", { className: "trkNoteHead" },
+                sbH("span", { className: "trkNoteAt", dir: "ltr" }, sbFmtDate(n.at)),
+                sbH("b", null, n.subject || T("(ללא נושא)", "(no subject)")),
+                n.due ? sbH("span", { className: "trkNoteDue", dir: "ltr" }, `${T("יעד", "Due")} ${sbFmtDate(n.due)}`) : null,
+                n.due ? sbH("label", { className: "trkNoteDone", title: T("בוצע", "Done") }, sbH("input", { type: "checkbox", checked: !!n.done, onChange: () => setOne(n.id, { done: !n.done }) }), T("בוצע", "Done")) : null,
+                sbH("button", { type: "button", className: "trkNoteDel", title: T("מחיקת הרישום", "Delete the note"), onClick: () => { if (window.confirm(T("למחוק את הרישום?", "Delete this note?"))) onChange((notes || []).filter((x) => x.id !== n.id)); } }, "×")),
+              n.text ? sbH("div", { className: "trkNoteText", dir: "auto" }, n.text) : null)))
+          : sbH("p", { className: "trkNoteEmpty" }, T("אין עדיין רישומים בנושא הזה.", "No notes on this yet.")))),
+    document.body);
+}
+function TrkReminders({ items, onToggle, onOpen, onClose, isRTL }) {
+  const [showDone, setShowDone] = React15.useState(false);
+  const T = (he, en) => (isRTL ? he : en);
+  const today = trkTodayISO();
+  const shown = items.filter((x) => showDone || !x.note.done).sort((a, b) => String(a.note.due).localeCompare(String(b.note.due)));
+  return createPortal(
+    sbH("div", { className: "printAskScrim", onClick: onClose },
+      sbH("div", { className: "printAskBox trkNotes trkRem", dir: isRTL ? "rtl" : "ltr", onClick: (e) => e.stopPropagation() },
+        sbH("button", { type: "button", className: "printAskX", "aria-label": "Close", onClick: onClose }, "×"),
+        sbH("h3", null, T("תזכורות", "Reminders")),
+        sbH("label", { className: "trkRemShowDone" }, sbH("input", { type: "checkbox", checked: showDone, onChange: () => setShowDone(!showDone) }), T("הצגת מה שבוצע", "Show what is done")),
+        shown.length
+          ? sbH("table", { className: "trkRemTable" },
+              sbH("thead", null, sbH("tr", null,
+                sbH("th", null, ""), sbH("th", null, T("תאריך יעד", "Due")), sbH("th", null, T("סעיף", "Item")), sbH("th", null, T("שורה", "Line")),
+                sbH("th", null, T("נושא", "Subject")), sbH("th", null, T("תיאור", "Description")), sbH("th", null, T("נרשם", "Entered")))),
+              sbH("tbody", null, shown.map((x) => sbH("tr", { key: `${x.code}-${x.note.id}`, className: `${x.note.done ? "done" : ""} ${!x.note.done && x.note.due < today ? "late" : ""}`.trim() },
+                sbH("td", null, sbH("input", { type: "checkbox", checked: !!x.note.done, title: T("בוצע", "Done"), onChange: () => onToggle(x) })),
+                sbH("td", { dir: "ltr" }, sbFmtDate(x.note.due)),
+                sbH("td", null, sbH("button", { type: "button", className: "sbLinkBtn", onClick: () => onOpen(x) }, sbH("span", { dir: "ltr" }, x.label), x.desc ? ` · ${x.desc}` : "")),
+                sbH("td", null, TRK_KIND[x.kind] || ""),
+                sbH("td", null, x.note.subject || ""),
+                sbH("td", { className: "trkRemText", dir: "auto" }, x.note.text || ""),
+                sbH("td", { dir: "ltr" }, sbFmtDate(x.note.at))))))
+          : sbH("p", { className: "trkNoteEmpty" }, T("אין תזכורות פתוחות.", "No open reminders.")))),
+    document.body);
+}
 // 30.11.26 — the print V of the Item Tracker as a printer: dark blue lines
 // when the row prints, faded when it does not.
 function PrintTick({ checked, disabled, onChange, title }) {
@@ -13122,6 +13238,9 @@ function LliCard({ appIsRTL, boqData, boqFlags, onChangeBoqFlags, rows, onChange
   const [colFlt, setColFlt] = useState6({});
   // 30.11.26 — the status grid opens in a pop-up from the toolbar.
   const [sumOpen, setSumOpen] = useState6(false);
+  // 01.12.26 — the notes window of one line, and the reminders list.
+  const [notesFor, setNotesFor] = useState6(null);
+  const [remOpen, setRemOpen] = useState6(false);
   const [sbEditing, setSbEditing] = useState6(false);
   const [sbPrintOffLocal, setSbPrintOffLocal] = useState6(() => ({ ...sbPrintOffMap }));
   const sbBridge = useRef5({});
@@ -13186,6 +13305,16 @@ function LliCard({ appIsRTL, boqData, boqFlags, onChangeBoqFlags, rows, onChange
     } catch (e) { console.warn("[awdash] submittal rows", e); }
   }
   const sbOfRow = (r) => {
+    if (r.source === "sbfree") {
+      const hits = sbList.filter((x) => x.category === r.sbCat && x.seq === r.sbSeq);
+      if (!hits.length) return null;
+      const lead = hits.slice().sort((x, y) => (Number(y.rev) || 0) - (Number(x.rev) || 0))[0];
+      const approved = hits.filter((x) => { const st = sbStatusOf(x); return st === "approved" || st === "approvedNoted"; })
+        .sort((x, y) => String(sbSignedAt(y) || "").localeCompare(String(sbSignedAt(x) || "")))[0] || null;
+      return { key: `${lead.category}:#${lead.seq}`, cat: { key: lead.category }, hits, lead, approved,
+        status: approved ? sbStatusOf(approved) : sbStatusOf(lead), signed: approved ? sbSignedAt(approved) : sbSignedAt(lead),
+        due: String(lead.requiredApprovalDate || "").slice(0, 10), model: String(lead.modelCode || "").trim() };
+    }
     const b = sbBoardByCode[r.code];
     if (b && b.hits.length) return b;
     const codes = [r.code].concat(((r.product && r.product.items) || []).map((it) => it.code));
@@ -13309,8 +13438,11 @@ function LliCard({ appIsRTL, boqData, boqFlags, onChangeBoqFlags, rows, onChange
   // keeps them on itself; a BOQ line keeps them in the routing, which is the
   // one place that decides — so ticking here IS ticking there (15.10.26).
   // ---------------------------------------------------------------------------
+  // What stands in the BOQ column: the number, or what kind of row it is.
+  const secLabel = (r) => (r.source === "boq" ? r.code : r.source === "sbfree" ? (lang === "he" ? "ללא סעיף" : "No BOQ item") : L("manual"));
   const flagOf = (r, key) => {
     if (r.source === "boq") return !!(r.product && r.product.flags && r.product.flags[key]);
+    if (r.source === "sbfree") return key === "submittal";
     const v = lliRowOf(data, r.code);
     return key === "sd" ? !!v.alsoSd : key === "submittal" ? !!v.alsoSubmittal : false;
   };
@@ -13341,7 +13473,23 @@ function LliCard({ appIsRTL, boqData, boqFlags, onChangeBoqFlags, rows, onChange
     });
     onChangeBoqFlags(next);
   };
+  // 01.12.26 — whether a row shows its LLI line: an LLI product unless she
+  // switched it off; a product routed only to SUB / SD once she switches it on.
+  const lliShown = (r) => {
+    const v = lliRowOf(data, r.code);
+    if (r.source === "manual") return !v.lliLineOff;
+    if (r.source === "boq") return flagOf(r, "lli") ? !v.lliLineOff : !!v.lliLineOn;
+    return !!v.lliLineOn;
+  };
+  const toggleLliLine = (r) => {
+    const v = lliRowOf(data, r.code);
+    const on = lliShown(r);
+    if (r.source === "manual" || (r.source === "boq" && flagOf(r, "lli"))) patch(r.code, { lliLineOff: on });
+    else patch(r.code, { lliLineOn: !on });
+    if (on) setLliOpen({ ...lliOpen, [r.code]: false });
+  };
   const toggleFlag = (r, key) => {
+    if (r.source === "sbfree") return;
     const now = flagOf(r, key);
     if (r.source !== "boq") {
       if (key !== "sd" && key !== "submittal") return;
@@ -13371,31 +13519,44 @@ function LliCard({ appIsRTL, boqData, boqFlags, onChangeBoqFlags, rows, onChange
   // required delivery and the supplier's date often enough that typing it three
   // times is work the table should be doing (15.10.26).
   // ---------------------------------------------------------------------------
+  // 01.12.26 — no copy / paste buttons: Ctrl+C in a date box copies its date,
+  // Ctrl+V in another puts it there — from this board, from Excel, from a mail
+  // (25/12/2026, 25.12.26 or 2026-12-25 all read). A date box in Chrome does
+  // neither by itself, so the keys are taken here. The last date copied is also
+  // kept on the board, for when the browser will not hand the clipboard over.
+  const lliReadDate = (t) => {
+    const x = String(t || "").trim();
+    const pad = (n) => String(n).padStart(2, "0");
+    let m = x.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
+    if (m) return `${m[1]}-${pad(m[2])}-${pad(m[3])}`;
+    m = x.match(/^(\d{1,2})[./-](\d{1,2})[./-](\d{2}|\d{4})$/);
+    if (m) return `${m[3].length === 2 ? "20" + m[3] : m[3]}-${pad(m[2])}-${pad(m[1])}`;
+    return null;
+  };
+  const dateKeys = (code, field, value) => (e) => {
+    if (!(e.ctrlKey || e.metaKey)) return;
+    const k = String(e.key || "").toLowerCase();
+    if ((k === "c" || e.code === "KeyC") && value) {
+      e.preventDefault();
+      setDateClip(value);
+      try { navigator.clipboard.writeText(sbFmtDate(value)); } catch (_) {}
+    } else if ((k === "v" || e.code === "KeyV") && canEdit) {
+      e.preventDefault();
+      const put = (d) => { if (d) patch(code, { [field]: d }); };
+      try {
+        navigator.clipboard.readText().then((t) => put(lliReadDate(t) || dateClip), () => put(dateClip));
+      } catch (_) { put(dateClip); }
+    }
+  };
   const dateCell = (code, field, value) => sbH(
     "div",
     { className: "lliDateCell" },
     sbH("input", {
       type: "date", className: "lliIn", dir: "ltr", value: value || "", readOnly: !canEdit,
+      title: canEdit ? (isRTL ? "Ctrl+C להעתקה · Ctrl+V להדבקה" : "Ctrl+C to copy · Ctrl+V to paste") : void 0,
+      onKeyDown: dateKeys(code, field, value),
       onChange: (e) => patch(code, { [field]: e.target.value })
-    }),
-    canEdit && value
-      ? sbH("button", {
-          type: "button",
-          className: `lliDateCopy ${dateClip && dateClip === value ? "on" : ""}`,
-          title: L("copyDate"),
-          "aria-label": L("copyDate"),
-          onClick: () => setDateClip(value)
-        }, sbH(CopyDate, { size: 12, strokeWidth: 2.2 }))
-      : null,
-    canEdit && dateClip && dateClip !== value
-      ? sbH("button", {
-          type: "button",
-          className: "lliDatePaste",
-          title: `${L("pasteDate")} · ${sbFmtDate(dateClip)}`,
-          "aria-label": L("pasteDate"),
-          onClick: () => patch(code, { [field]: dateClip })
-        }, sbH(PasteDate, { size: 12, strokeWidth: 2.2 }))
-      : null
+    })
   );
 
 
@@ -13403,7 +13564,10 @@ function LliCard({ appIsRTL, boqData, boqFlags, onChangeBoqFlags, rows, onChange
   // parent product — a door, a panel, a lighting type — and its number is the
   // number of its representative BOQ line.
   const auto = (boqData || {}).flags || {};
-  const boqRows = boqProducts(boqData, auto, boqFlags, "lli").map((p) => ({
+  // 01.12.26 — Item Tracker: the board is every product routed to LLI, to the
+  // submittals or to SD — not LLI alone — so a pipe that only ever had a
+  // submittal is on it too.
+  const toRow = (p) => ({
     code: p.code,
     chapter: p.chapter,
     sub: p.sub,
@@ -13418,7 +13582,22 @@ function LliCard({ appIsRTL, boqData, boqFlags, onChangeBoqFlags, rows, onChange
     review: p.flags.review,
     routed: true,
     defaultHidden: false
-  }));
+  });
+  const boqRows = [];
+  const seenCodes = new Set();
+  ["lli", "submittal", "sd"].forEach((fk) => {
+    boqProducts(boqData, auto, boqFlags, fk).forEach((p) => {
+      if (seenCodes.has(p.code)) return;
+      seenCodes.add(p.code);
+      boqRows.push(toRow(p));
+    });
+  });
+  // In the bill's own order, whichever board brought the product in.
+  const codeKey = (x) => String(x).split(".").map((n) => String(Number(n) || 0).padStart(5, "0")).join(".");
+  boqRows.sort((x, y) => codeKey(x.code).localeCompare(codeKey(y.code)));
+  // Every BOQ line a product on the board covers.
+  const coveredCodes = new Set();
+  boqRows.forEach((r) => { coveredCodes.add(r.code); ((r.product && r.product.items) || []).forEach((it) => coveredCodes.add(it.code)); });
   const manualRows = Object.keys(data)
     .filter((k) => k.indexOf("m-") === 0)
     .map((k) => ({
@@ -13432,7 +13611,26 @@ function LliCard({ appIsRTL, boqData, boqFlags, onChangeBoqFlags, rows, onChange
       qty: null,
       defaultHidden: false
     }));
-  const all = boqRows.concat(manualRows);
+  // A submittal filed on no line of the board (made straight in its folder):
+  // a row of its own, so every submittal that went out is on the list.
+  const sbFreeRows = [];
+  if (sbOn) {
+    const seenFree = new Set();
+    sbList.forEach((x) => {
+      if (x.lliKey && data[x.lliKey]) return;
+      if (x.boqCode && coveredCodes.has(x.boqCode)) return;
+      const key = `sbf:${x.category}:${x.seq}`;
+      if (seenFree.has(key)) return;
+      seenFree.add(key);
+      sbFreeRows.push({
+        code: key, chapter: null, sub: null, source: "sbfree", sbCat: x.category, sbSeq: x.seq,
+        category: (data[key] || {}).category || x.category || null,
+        title: String(x.itemDescription || x.typeId || "").trim() || sbNumber(x.category, x.seq),
+        unit: "", qty: null, defaultHidden: false
+      });
+    });
+  }
+  const all = boqRows.concat(manualRows, sbFreeRows);
   // 06.11.26 — once "צפייה אפליקציה" is set on a row, it decides whether the
   // client / supervision sees it; before that, the old show tick does.
   const isHidden = (r) => {
@@ -13490,7 +13688,7 @@ function LliCard({ appIsRTL, boqData, boqFlags, onChangeBoqFlags, rows, onChange
   const colVal = (r, key) => {
     const v = lliRowOf(data, r.code);
     const t = (x) => String(x == null ? "" : x).trim();
-    if (key === "section") return r.source === "boq" ? r.code : L("manual");
+    if (key === "section") return secLabel(r);
     if (key === "category") return t(boardCatLabel(r.category, "", lang));
     if (key === "typeMark") return t(v.typeMark);
     if (key === "desc") return t(String(v.desc || r.title || "").split("\n")[0]);
@@ -13524,7 +13722,7 @@ function LliCard({ appIsRTL, boqData, boqFlags, onChangeBoqFlags, rows, onChange
     const v = lliRowOf(data, r.code);
     const c = boardCategoryOf(r.category);
     return [
-      r.source === "boq" ? r.code : L("manual"),
+      secLabel(r),
       c ? sbText(c, lang) : "",
       v.typeMark, v.desc || r.title, v.supplier || tradeOf(r.category),
       r.qty == null ? "" : String(r.qty),
@@ -13740,25 +13938,75 @@ function LliCard({ appIsRTL, boqData, boqFlags, onChangeBoqFlags, rows, onChange
     ];
   };
   const lliOrderOf = (g, H) => (H.order === "boq" ? [g.chSecs, g.chRank] : H.order === "sup" ? [g.supSecs, g.supRank] : [g.catSecs, g.catRank]);
-  const exportGrid = (audience, printLang, flt) => {
+  const exportGrid = (audience, printLang, flt, rep0) => {
     const F = flt || {};
+    // 01.12.26 — which report: LLI (as before), SUB, SD, or all of them — all
+    // with the lines closed (one status column each) or open (every detail).
+    const REP = rep0 && rep0.kind ? rep0 : { kind: "lli" };
     const lg = printLang === "en" ? "en" : printLang === "he" ? "he" : lang;
     const T = (k) => sbText(LLI_L[k] || { en: k, he: k }, lg);
     const yn = (v) => (v ? T("yes") : T("no"));
-    const head = [
-      T("section"), T("category"), T("typeMark"), T("desc"), T("supplier"),
-      T("qtyBoq"), T("unit"), T("qtySurveyor"), T("ordered"), T("poNo"),
-      T("poDate"), T("eta"), T("etaActual"), T("status")
-    ];
-    const widths = [14, 12, 10, 30, 16, 10, 7, 10, 8, 12, 12, 18, 12, 12, 12];
+    const W = (he, en) => (lg === "he" ? he : en);
+    const BASE = { head: [T("section"), T("category"), T("typeMark"), T("desc"), T("supplier"), T("qtyBoq"), T("unit")],
+      widths: [14, 12, 10, 30, 16, 10, 7], types: ["text", "text", "text", "text", "text", "number", "text"],
+      keys: ["section", "category", "typeMark", "desc", "supplier", "qtyBoq", "unit"] };
+    const COLS = {
+      lli: { head: [T("qtySurveyor"), T("ordered"), T("poNo"), T("poDate"), T("eta"), T("etaActual"), T("status")],
+        widths: [10, 8, 12, 12, 18, 12, 12], types: ["number", "text", "text", "date", "text", "date", "text"],
+        keys: ["qtySurveyor", "ordered", "poNo", "poDate", "eta", "etaActual", "status"] },
+      sub: { head: [W("מס' סבמיטל", "Submittal no."), W("סטטוס סבמיטל", "Submittal status"), W("קומה", "Floor"), W("דגם", "Model"), W("תאריך הגשה", "Submitted"), W("תאריך יעד", "Due"), W("אישור לקוח", "Client approval")],
+        widths: [16, 14, 10, 14, 12, 12, 12], types: ["text", "text", "text", "text", "date", "date", "date"],
+        keys: ["subNo", "subStatus", "subFloor", "subModel", "subSent", "subDue", "subApproved"] },
+      sd: { head: [W("סטטוס SD", "SD status"), W("הוגש ללקוח", "To the client"), W("תאריך יעד SD", "SD due"), W("עדכון אחרון", "Last update")],
+        widths: [13, 12, 12, 26], types: ["text", "date", "date", "text"],
+        keys: ["sdStatus", "sdToClient", "sdDue", "sdLastUp"] },
+      allClosed: { head: ["LLI", "SUB", "SD"], widths: [12, 18, 12], types: ["text", "text", "text"], keys: ["lliState", "subState", "sdState"] }
+    };
+    const parts = REP.kind === "all" ? (REP.lines === "open" ? ["lli", "sub", "sd"] : ["allClosed"]) : [REP.kind];
+    const head = BASE.head.concat(...parts.map((k) => COLS[k].head));
+    const widths = BASE.widths.concat(...parts.map((k) => COLS[k].widths));
+    const gridKeys = BASE.keys.slice(0, 4).concat(["image"], BASE.keys.slice(4), ...parts.map((k) => COLS[k].keys));
     // What each column IS, so the workbook stores it as that. The item number
     // is text on purpose: "08.11.0010" is a name, and Excel would eat the
     // leading zero and the second dot (30.8.26).
-    const types = [
-      "text", "text", "text", "text", "text",
-      "number", "text", "number", "text", "text",
-      "date", "text", "date", "date", "text"
-    ];
+    const types = BASE.types.concat(...parts.map((k) => COLS[k].types));
+    // The SUB and SD of one row, read the way their lines read them.
+    const sdRowsAll = (sdProps && sdProps.rows) || (sdData && sdData.rows) || {};
+    const sdAppAll = (sdProps && sdProps.approvals) || (sdData && sdData.approvals) || {};
+    const subOn = (r) => flagOf(r, "submittal") || !!((sbOn && sbOfRow(r)) || {}).lead;
+    const sdOn = (r) => flagOf(r, "sd") && !sdRowOf(sdRowsAll, r.code).removed;
+    const subCells = (r) => {
+      const sr = sbOn ? sbOfRow(r) : null;
+      const rec = sr && sr.lead;
+      if (!subOn(r)) return ["", "", "", "", "", "", ""];
+      if (!rec) return ["", W("טרם הוגש", "Not submitted"), "", "", "", "", ""];
+      const meta = ((sbProps && sbProps.submittalRowMeta) || {})[r.code] || {};
+      const floors = Array.isArray(rec.floors) ? rec.floors : (meta.floors || []);
+      return [
+        `${sbNumber(rec.category, rec.seq)} Rev.${(Number(rec.rev) || 0) + 1}`,
+        sbStatusLabel(sr.status, lg) + (!rec.sent && !sr.approved ? ` (${W("טיוטה", "draft")})` : ""),
+        floors.length ? floors.join(", ") : W("כל הקומות", "All floors"),
+        sr.model || "",
+        rec.sent ? sbFmtDate(String(rec.sentAt || rec.date || "").slice(0, 10)) : "",
+        sr.due ? sbFmtDate(sr.due) : "",
+        sr.signed ? sbFmtDate(String(sr.signed).slice(0, 10)) : ""
+      ];
+    };
+    const sdWord = (r) => {
+      const sv = sdRowOf(sdRowsAll, r.code);
+      if (sdApprovalOf(sdAppAll, r.code) || SD_DONE.indexOf(sv.status) >= 0) return W("אושר", "Approved");
+      if (sv.status === "revise") return W("לתיקון", "To revise");
+      if (sv.toClient || sv.status === "submitted") return W("הוגש", "Submitted");
+      return W("טרם הוגש", "Not submitted");
+    };
+    const sdCells = (r) => {
+      if (!sdOn(r)) return ["", "", "", ""];
+      const sv = sdRowOf(sdRowsAll, r.code);
+      const ups = Array.isArray(sv.updates) ? sv.updates : [];
+      const last = ups[ups.length - 1];
+      return [sdWord(r), sv.toClient && sv.toClientAt ? sbFmtDate(String(sv.toClientAt).slice(0, 10)) : "", sv.dueAt ? sbFmtDate(sv.dueAt) : "",
+        last ? `${sbFmtDate(String(last.at).slice(0, 10))} · ${last.text || ""}` : ""];
+    };
     const cat = (k) => {
       const c = boardCategoryOf(k);
       return c ? sbText(c, lg) : "";
@@ -13782,14 +14030,12 @@ function LliCard({ appIsRTL, boqData, boqFlags, onChangeBoqFlags, rows, onChange
         }
         if (F.ordered === "yes" && !v.ordered) return;
         if (F.ordered === "no" && v.ordered) return;
-        body.push([
-          r.source === "boq" ? r.code : T("manual"),
-          cat(r.category),
-          v.typeMark,
-          v.desc || (r.product ? boqText(r.product, lg) : r.title),
-          v.supplier || boardTradeCompany(contacts, contactsCatalog, r.category, lg) || "",
-          r.qty == null ? "" : r.qty,
-          r.unit ? boqUnit(r.unit, lg) : "",
+        // A report of one kind carries the rows that have that line; "all"
+        // carries every row.
+        if (REP.kind === "lli" && !lliShown(r)) return;
+        if (REP.kind === "sub" && !subOn(r)) return;
+        if (REP.kind === "sd" && !sdOn(r)) return;
+        const lliCells = !lliShown(r) ? ["", "", "", "", "", "", ""] : [
           lliPrintOff[r.code] ? "" : v.qtyActual,
           yn(v.ordered),
           v.ordered && !lliPrintOff[r.code] ? v.po : "",
@@ -13797,9 +14043,31 @@ function LliCard({ appIsRTL, boqData, boqFlags, onChangeBoqFlags, rows, onChange
           v.ordered && !lliPrintOff[r.code] && v.eta ? sbFmtDate(v.eta) : "",
           v.ordered && !lliPrintOff[r.code] && v.etaActual ? sbFmtDate(v.etaActual) : "",
           v.ordered && !lliPrintOff[r.code] ? lliStatusLabel(v.status, lg) : ""
-        ]);
+        ];
+        const byPart = {
+          lli: () => lliCells,
+          sub: () => subCells(r),
+          sd: () => sdCells(r),
+          allClosed: () => {
+            const sc = subCells(r);
+            return [
+              !lliShown(r) ? "" : (v.ordered ? W("הוזמן", "Ordered") : W("לא הוזמן", "Not ordered")),
+              subOn(r) ? [sc[0], sc[1]].filter(Boolean).join(" · ") : "",
+              sdOn(r) ? sdWord(r) : ""
+            ];
+          }
+        };
+        body.push([
+          r.source === "boq" ? r.code : T("manual"),
+          cat(r.category),
+          v.typeMark,
+          v.desc || (r.product ? boqText(r.product, lg) : r.title),
+          v.supplier || boardTradeCompany(contacts, contactsCatalog, r.category, lg) || "",
+          r.qty == null ? "" : r.qty,
+          r.unit ? boqUnit(r.unit, lg) : ""
+        ].concat(...parts.map((k) => byPart[k]())));
         imgs.push(v.image || null);
-        tone.push(v.ordered ? "ok" : "");
+        tone.push(REP.kind === "sub" ? ((sbOn && (sbOfRow(r) || {}).approved) ? "ok" : "") : REP.kind === "sd" ? (sdWord(r) === W("אושר", "Approved") ? "ok" : "") : (v.ordered ? "ok" : ""));
         catSecs.push(cat(r.category) || T("noCatSection"));
         catRank.push(boardCatRank(r.category));
         chSecs.push(g.ch ? `${g.ch.code} \u00b7 ${boqText(g.ch, lg)}` : T("manual"));
@@ -13810,7 +14078,12 @@ function LliCard({ appIsRTL, boqData, boqFlags, onChangeBoqFlags, rows, onChange
         supRank.push(sp ? supList.indexOf(sp) : 99999);
       });
     });
-    return { head, body, widths, types, imgs, tone, catSecs, catRank, chSecs, chRank, supSecs, supRank };
+    return { head, body, widths, types, imgs, tone, catSecs, catRank, chSecs, chRank, supSecs, supRank, keys: gridKeys, rep: REP };
+  };
+  // 01.12.26 — the report she picked in the print window.
+  const lliReportOf = (H) => {
+    const ch = (H && H.choices) || {};
+    return { kind: ch.report || "lli", lines: ch.lines || "closed" };
   };
   const exportTitle = () => `${projectName || ""}`.trim() || L("title");
   const exportSub = () => `${L("title")} · ${sbFmtDate(new Date().toISOString().slice(0, 10))}`;
@@ -13830,7 +14103,7 @@ function LliCard({ appIsRTL, boqData, boqFlags, onChangeBoqFlags, rows, onChange
     const lg = printLang === "en" ? "en" : "he";
     const T = (k) => sbText(LLI_L[k] || { en: k, he: k }, lg);
     const H = hdr || lliTitles(lg);
-    const g0 = exportGrid(audience, lg, H.filters);
+    const g0 = exportGrid(audience, lg, H.filters, lliReportOf(H));
     if (!g0.body.length) { setPoNote(T("nothingToExport")); return; }
     setPoNote(T("translating"));
     // The description and the supplier are the only two columns holding free
@@ -13854,7 +14127,7 @@ function LliCard({ appIsRTL, boqData, boqFlags, onChangeBoqFlags, rows, onChange
     let colTypes = g.types.slice(0, 4).concat(["text"], g.types.slice(4));
     let imgs = g.imgs;
     let imgCol = 4;
-    let keys = LLI_EXPORT_KEYS.slice();
+    let keys = g.keys.slice();
     // The workbook carries the same columns the person taking it can see —
     // the supplier and the purchase order stay on her board (7.9.26).
     if (audience === "client" || audience === "contractor") {
@@ -13870,7 +14143,7 @@ function LliCard({ appIsRTL, boqData, boqFlags, onChangeBoqFlags, rows, onChange
     // Then the columns she unticked in the table's titles (21.10.26).
     ({ head, widths, types: colTypes, body, imgCol, keys } = sbDropCols({ head, widths, types: colTypes, body, keys, imgCol }, lliHide));
     // 30.11.26 — the order details print only when she says so (default: no).
-    if (!(H.asks && H.asks.orderDetails)) ({ head, widths, types: colTypes, body, imgCol } = sbDropCols({ head, widths, types: colTypes, body, keys, imgCol }, LLI_ORDER_DETAIL_KEYS));
+    if (g.rep.kind === "lli" && !(H.asks && H.asks.orderDetails)) ({ head, widths, types: colTypes, body, imgCol } = sbDropCols({ head, widths, types: colTypes, body, keys, imgCol }, LLI_ORDER_DETAIL_KEYS));
     if (imgCol < 0) imgCol = null;
     const O = boardOrderBy({ body, imgs, tone: g.tone }, ...lliOrderOf(g, H));
     const res = await boardExportXlsx({
@@ -13903,7 +14176,7 @@ var LLI_CONTRACTOR_KEYS = ["section", "category", "typeMark", "desc", "image", "
     const lg = printLang === "en" ? "en" : "he";
     const T = (k) => sbText(LLI_L[k] || { en: k, he: k }, lg);
     const H = hdr || lliTitles(lg);
-    const g0 = exportGrid(audience, lg, H.filters);
+    const g0 = exportGrid(audience, lg, H.filters, lliReportOf(H));
     if (!g0.body.length) { setPoNote(T("nothingToExport")); return; }
     // The window is opened HERE, inside the click, and told what it is waiting
     // for. Opening it after the translation comes back is what a pop-up blocker
@@ -13930,7 +14203,7 @@ var LLI_CONTRACTOR_KEYS = ["section", "category", "typeMark", "desc", "image", "
       let body = g.body.map((r) => r.slice(0, 4).concat([""], r.slice(4)));
       let imgCol = 4;
       let imgs = g.imgs;
-      let keys = LLI_EXPORT_KEYS.slice();
+      let keys = g.keys.slice();
       if (audience === "client" || audience === "contractor") {
         const want = (audience === "client" ? LLI_CLIENT_KEYS : LLI_CONTRACTOR_KEYS).map((k) => T(k));
         const keep = want.map((name) => head.indexOf(name)).filter((i) => i >= 0);
@@ -13943,7 +14216,7 @@ var LLI_CONTRACTOR_KEYS = ["section", "category", "typeMark", "desc", "image", "
       // Then the columns she unticked in the table's titles (21.10.26).
       ({ head, widths, body, imgCol, keys } = sbDropCols({ head, widths, types: head.map(() => "text"), body, keys, imgCol }, lliHide));
       // 30.11.26 — the order details print only when she says so (default: no).
-      if (!(H.asks && H.asks.orderDetails)) ({ head, widths, body, imgCol } = sbDropCols({ head, widths, types: head.map(() => "text"), body, keys, imgCol }, LLI_ORDER_DETAIL_KEYS));
+      if (g.rep.kind === "lli" && !(H.asks && H.asks.orderDetails)) ({ head, widths, body, imgCol } = sbDropCols({ head, widths, types: head.map(() => "text"), body, keys, imgCol }, LLI_ORDER_DETAIL_KEYS));
       if (imgCol < 0) imgCol = null;
       const O = boardOrderBy({ body, imgs, tone: g.tone }, ...lliOrderOf(g, H));
       boardExportPdf({
@@ -14022,7 +14295,7 @@ var LLI_CONTRACTOR_KEYS = ["section", "category", "typeMark", "desc", "image", "
           // The row's real key, for the one thing the main contractor may
           // change from this board: the two delivery dates.
           key: r.code,
-          code: r.source === "boq" ? r.code : L("manual"),
+          code: secLabel(r),
           category: c ? sbText(c, lang) : "",
           typeMark: v.typeMark,
           desc: v.desc || r.title,
@@ -14064,6 +14337,32 @@ var LLI_CONTRACTOR_KEYS = ["section", "category", "typeMark", "desc", "image", "
   return sbH(React15.Fragment, null, sbCardEl, sdCardEl, sbEditing ? null : sbH(
     "div",
     { className: "lliCard", dir: isRTL ? "rtl" : "ltr" },
+    // 01.12.26 — the notes of one line, and the reminders of the whole board.
+    notesFor
+      ? (() => {
+          const row = all.find((x) => x.code === notesFor.code);
+          const v0 = lliRowOf(data, notesFor.code);
+          const own = (v0.trkNotes || []).filter((n) => n.kind === notesFor.kind);
+          const head = row ? `${secLabel(row)} · ${String(v0.desc || row.title || "").split("\n")[0]}` : notesFor.code;
+          return sbH(TrkNotesPop, {
+            isRTL, title: `${isRTL ? "רישומים" : "Notes"} · ${TRK_KIND[notesFor.kind]} · ${head}`, notes: own,
+            onClose: () => setNotesFor(null),
+            onChange: (next) => patch(notesFor.code, { trkNotes: (v0.trkNotes || []).filter((n) => n.kind !== notesFor.kind).concat(next.map((n) => ({ ...n, kind: notesFor.kind }))) })
+          });
+        })()
+      : null,
+    remOpen
+      ? sbH(TrkReminders, {
+          isRTL,
+          items: all.flatMap((r) => {
+            const v0 = lliRowOf(data, r.code);
+            return (v0.trkNotes || []).filter((n) => n.due).map((n) => ({ code: r.code, kind: n.kind, note: n, label: secLabel(r), desc: String(v0.desc || r.title || "").split("\n")[0] }));
+          }),
+          onToggle: (x) => { const v0 = lliRowOf(data, x.code); patch(x.code, { trkNotes: (v0.trkNotes || []).map((n) => (n.id === x.note.id ? { ...n, done: !n.done } : n)) }); },
+          onOpen: (x) => { setRemOpen(false); setNotesFor({ code: x.code, kind: x.kind }); },
+          onClose: () => setRemOpen(false)
+        })
+      : null,
     // 30.11.26 — Item Tracker: no category buttons (the column titles filter,
     // as in Excel) and no "rows · ordered" line. Instead three status bars,
     // counted off the rows on screen: LLI, Submittal, SD.
@@ -14071,7 +14370,9 @@ var LLI_CONTRACTOR_KEYS = ["section", "category", "typeMark", "desc", "image", "
       const tile = (x) => sbH("div", { key: x.key, className: `sbSumBox ${x.key}`, style: { background: x.bg, color: x.ink } }, sbH("b", null, x.n), sbH("span", null, x.label));
       const T = (he, en) => (lang === "he" ? he : en);
       const lc = { supplied: 0, ordered: 0, notOrdered: 0 };
-      visible.forEach((r) => {
+      // 01.12.26 — each line is counted over the rows that have it.
+      const lliVis = visible.filter(lliShown);
+      lliVis.forEach((r) => {
         const v = lliRowOf(data, r.code);
         if (v.ordered && v.status === "supplied") lc.supplied++;
         else if (v.ordered) lc.ordered++;
@@ -14088,7 +14389,7 @@ var LLI_CONTRACTOR_KEYS = ["section", "category", "typeMark", "desc", "image", "
         tileOf("approved", lc.supplied, T("סופקו", "Supplied")),
         tileOf("waiting", lc.ordered, T("הוזמנו", "Ordered")),
         tileOf("missing", lc.notOrdered, T("לא הוזמנו", "Not ordered")),
-        tileOf("total", visible.length),
+        tileOf("total", lliVis.length),
         null
       ];
       const gridOf = (keys) => {
@@ -14096,7 +14397,7 @@ var LLI_CONTRACTOR_KEYS = ["section", "category", "typeMark", "desc", "image", "
         keys.forEach((k) => { cc[k === "draft" ? "missing" : k]++; });
         return GRID.map((k) => tileOf(k, k === "total" ? keys.length : cc[k]));
       };
-      const sbTiles = sbOn ? gridOf(visible.map((r) => {
+      const sbTiles = sbOn ? gridOf(visible.filter((r) => flagOf(r, "submittal") || !!(sbOfRow(r) || {}).lead).map((r) => {
         const x = sbOfRow(r);
         const lead = x && x.lead;
         if (x && x.approved) return "approved";
@@ -14107,7 +14408,7 @@ var LLI_CONTRACTOR_KEYS = ["section", "category", "typeMark", "desc", "image", "
       })) : null;
       const sdTiles = (() => {
         if (!sdData) return null;
-        const keys = visible.filter((r) => flagOf(r, "sd")).map((r) => {
+        const keys = visible.filter((r) => flagOf(r, "sd") && !sdRowOf(sdData.rows || {}, r.code).removed).map((r) => {
           const sv = sdRowOf(sdData.rows || {}, r.code);
           if (sdApprovalOf(sdData.approvals, r.code) || SD_DONE.indexOf(sv.status) >= 0) return "approved";
           if (sv.status === "revise") return "returned";
@@ -14142,16 +14443,6 @@ var LLI_CONTRACTOR_KEYS = ["section", "category", "typeMark", "desc", "image", "
       "div",
       { className: "lliBar" },
       poNote ? sbH("span", { className: "lliPoNote" }, poNote) : null,
-      // What is on the board's clipboard, in words, with a way to put it down.
-      dateClip
-        ? sbH(
-            "span",
-            { className: "lliDateHeld" },
-            sbH(CopyDate, { size: 12, strokeWidth: 2.2 }),
-            ` ${L("dateHeld")}: ${sbFmtDate(dateClip)} `,
-            sbH("button", { type: "button", className: "sbLinkBtn", onClick: () => setDateClip(null) }, L("dateDrop"))
-          )
-        : null,
       // A client and the main contractor look at the board; they do not take it
       // away with them. Export, and the way behind the ticks, belong to the
       // system administrator (29.8.26).
@@ -14162,7 +14453,13 @@ var LLI_CONTRACTOR_KEYS = ["section", "category", "typeMark", "desc", "image", "
             orders: BOARD_ORDERS.concat([["sup", "ספק", "Supplier"]]),
             filters: lliFilters(),
             tones: true,
-            asks: [{ key: "orderDetails", he: "הצגת פרטי הזמנה", en: "Order details", dflt: false }],
+            // 01.12.26 — above the order: which report, and with "הכל" whether
+            // the lines print closed (a status each) or open (every detail).
+            choices: [
+              { key: "report", he: "הדפסת דוח", en: "Report", dflt: "lli", options: [["lli", "LLI", "LLI"], ["sub", "SUB", "SUB"], ["sd", "SD", "SD"], ["all", "הכל", "All"]] },
+              { key: "lines", he: "שורות סטטוס", en: "Status lines", dflt: "closed", options: [["closed", "סגורות", "Closed"], ["open", "פתוחות", "Open"]], showIf: (get) => get("report") === "all" }
+            ],
+            asks: [{ key: "orderDetails", he: "הצגת פרטי הזמנה", en: "Order details", dflt: false, showIf: (get) => get("report") === "lli" }],
             onPick: (lg, who, hdr) => { setPrintAsk(null); printAsk(lg, "admin", hdr); },
             onClose: () => setPrintAsk(null)
           })
@@ -14180,7 +14477,12 @@ var LLI_CONTRACTOR_KEYS = ["section", "category", "typeMark", "desc", "image", "
         }, sbH(Plus2, { size: 16, strokeWidth: 2.6 }), " ", L("addRow")) : null,
         sbH("button", { type: "button", className: "trkIconBtn", title: lang === "he" ? "סטטוס" : "Status", "aria-label": lang === "he" ? "סטטוס" : "Status", onClick: () => setSumOpen(true) },
           sbH("svg", { width: 18, height: 18, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 2, strokeLinecap: "round" },
-            sbH("path", { d: "M4 20V10M10 20V4M16 20v-7M22 20H2" })))),
+            sbH("path", { d: "M4 20V10M10 20V4M16 20v-7M22 20H2" }))),
+        (() => {
+          const open = all.reduce((n, r) => n + ((lliRowOf(data, r.code).trkNotes || []).filter((x) => x.due && !x.done).length), 0);
+          return sbH("button", { type: "button", className: "trkIconBtn trkBellBtn", title: lang === "he" ? "תזכורות" : "Reminders", "aria-label": lang === "he" ? "תזכורות" : "Reminders", onClick: () => setRemOpen(true) },
+            sbH(BellIcon9, { size: 18, strokeWidth: 2 }), open ? sbH("b", { className: "trkBellN" }, open) : null);
+        })()),
     sbH(
       "div",
       { className: "lliMarkFind trkFind" },
@@ -14419,8 +14721,8 @@ var LLI_CONTRACTOR_KEYS = ["section", "category", "typeMark", "desc", "image", "
                       : null,
                     sbH(
                       "td",
-                      { className: `cSec${cellHit(r.source === "boq" ? r.code : L("manual"))}` },
-                      sbH("span", { className: "lliCode", dir: "ltr" }, r.source === "boq" ? r.code : L("manual")),
+                      { className: `cSec${cellHit(secLabel(r))}` },
+                      sbH("span", { className: "lliCode", dir: "ltr" }, secLabel(r)),
                       r.review ? sbH("span", { className: "lliReviewTag", title: L("reviewTitle") }, L("review")) : null,
                       // Under the number: the item in the bill of quantities
                       // this hand-made row answers. Typing a number fills the
@@ -14457,10 +14759,10 @@ var LLI_CONTRACTOR_KEYS = ["section", "category", "typeMark", "desc", "image", "
                             // 30.11.26 — LLI too: the LLI line under the product
                             // comes and goes with it.
                             sbH("button", {
-                              type: "button", className: `lliAlsoBtn ${!v.lliLineOff ? "on" : ""}`.trim(),
-                              "aria-pressed": !v.lliLineOff,
-                              title: isRTL ? "שורת LLI למוצר" : "The product's LLI line",
-                              onClick: () => patch(r.code, { lliLineOff: !v.lliLineOff })
+                              type: "button", className: `lliAlsoBtn ${lliShown(r) ? "on" : ""}`.trim(),
+                              "aria-pressed": lliShown(r),
+                              title: isRTL ? "הדלקה / כיבוי של שורת ה‑LLI" : "Switch the LLI line on / off",
+                              onClick: () => toggleLliLine(r)
                             }, "LLI"),
                             sbH("button", {
                               type: "button", className: `lliAlsoBtn ${flagOf(r, "sd") ? "on" : ""}`.trim(),
@@ -14639,6 +14941,21 @@ var LLI_CONTRACTOR_KEYS = ["section", "category", "typeMark", "desc", "image", "
                     ? [sbH("td", { key: "lp", className: "cRoom" }), sbH("td", { key: "la", className: "cApp" }), sbH("td", { key: "lr", className: "cRoom" })]
                     : [];
                   const tail = () => (canEdit ? sbH("td", { key: "lt", className: "cTrash" }) : null);
+                  // 01.12.26 — the last cell of a line: closed, the notes of that
+                  // line (a speech bubble, with how many); open, its trash.
+                  const notesOf = (kind) => (lliRowOf(data, r.code).trkNotes || []).filter((n) => n.kind === kind);
+                  const endCell = (kind, open, onTrash, trashTitle) => (canEdit
+                    ? sbH("td", { key: "lt", className: "cTrash" },
+                        open
+                          ? (onTrash ? sbH("button", { type: "button", className: "lliRowDel", title: trashTitle, onClick: onTrash }, sbH(Trash2, { size: 15, strokeWidth: 1.9 })) : null)
+                          : (() => {
+                              const ns = notesOf(kind);
+                              const due = ns.some((n) => n.due && !n.done);
+                              return sbH("button", { type: "button", className: `trkNoteBtn ${ns.length ? "has" : ""} ${due ? "due" : ""}`.trim(),
+                                title: isRTL ? `רישומים · ${TRK_KIND[kind]}` : `Notes · ${TRK_KIND[kind]}`, onClick: () => setNotesFor({ code: r.code, kind }) },
+                                sbH(NoteIcon9, { size: 16, strokeWidth: 1.9 }), ns.length ? sbH("b", { className: "trkNoteN" }, ns.length) : null);
+                            })())
+                    : null);
                   const dash = () => sbH("span", { className: "lliDash" }, "—");
                   const sumItem = (k, label, value, color) => value
                     ? sbH("span", { key: k, className: "lliSumItem" }, sbH("b", null, label), sbH("span", { style: color ? { color, fontWeight: 800 } : void 0, dir: "auto" }, value))
@@ -14685,7 +15002,7 @@ var LLI_CONTRACTOR_KEYS = ["section", "category", "typeMark", "desc", "image", "
                   const lliBar = sbH(
                     "tr",
                     {
-                      key: `${r.code}-lli`, className: subCls("lliSubBar", !isOpen && !sbOn),
+                      key: `${r.code}-lli`, className: `${subCls("lliSubBar", !isOpen && !sbOn)}${isOpen ? " trkOpen" : ""}`,
                       onMouseDown: (e) => { standOn(r.code); armDrag(e); },
                       onMouseUp: canEdit ? disarmDrag : void 0,
                       onDragStart: canEdit ? startDrag(r.code, g.key) : void 0,
@@ -14708,11 +15025,8 @@ var LLI_CONTRACTOR_KEYS = ["section", "category", "typeMark", "desc", "image", "
                     ...(isOpen && canEdit
                       ? lliTitles()
                       : [sbH("td", { key: "sum", className: "lliSubSum", colSpan: canEdit ? 7 : 6 })]),
-                    canEdit
-                      ? sbH("td", { key: "lt", className: "cTrash" },
-                          sbH("button", { type: "button", className: "lliRowDel", title: isRTL ? "אין צורך בשורת LLI לסעיף הזה" : "No LLI line for this item",
-                            onClick: () => { patch(r.code, { lliLineOff: true }); setLliOpen({ ...lliOpen, [r.code]: false }); } }, sbH(Trash2, { size: 15, strokeWidth: 1.9 })))
-                      : null
+                    // 01.12.26 — closed: its notes; open: its trash (the LLI switch off).
+                    endCell("lli", isOpen, () => toggleLliLine(r), isRTL ? "הסרת שורת ה‑LLI" : "Remove the LLI line")
                   );
                   const lliHead = isOpen && !canEdit
                     ? sbH(
@@ -14852,7 +15166,7 @@ var LLI_CONTRACTOR_KEYS = ["section", "category", "typeMark", "desc", "image", "
                     const sumItem2 = (k, label, val) => (val ? sbH("span", { key: k, className: "lliSumItem" }, sbH("b", null, label), sbH("span", { dir: "auto" }, val)) : null);
                     const sbBar = sbH(
                       "tr",
-                      { key: `${r.code}-sb`, className: sCls("lliSubBar", !sOpen && !(canEdit && sdProps)), onMouseDown: () => standOn(r.code) },
+                      { key: `${r.code}-sb`, className: `${sCls("lliSubBar", !sOpen && !(canEdit && sdProps))}${sOpen ? " trkOpen" : ""}`, onMouseDown: () => standOn(r.code) },
                       sbH("td", { className: "cRoom prKeep" },
                         sbH(PrintTick, {
                           checked: !printOff[r.code] && !sbPrintOffLocal[pKey], disabled: !!printOff[r.code],
@@ -14890,12 +15204,11 @@ var LLI_CONTRACTOR_KEYS = ["section", "category", "typeMark", "desc", "image", "
                             sbH("th", { key: "t6", className: "cUnit lliSubTh" }, isRTL ? "אישור לקוח" : "Client approval")
                           ]
                         : [sbH("td", { key: "sum", className: "lliSubSum", colSpan: 6 })]),
-                      sbH("td", { className: "cImg sbLineActsCell" }, icons),
-                      sbH("td", { className: "cTrash" },
-                        sbH("button", { type: "button", className: "lliRowDel",
-                          title: rec ? (isRTL ? "מחיקת הסבמיטל" : "Delete the submittal") : (isRTL ? "אין צורך בסבמיטל לסעיף הזה" : "No submittal for this item"),
-                          onClick: () => { if (rec) { if (B.remove) B.remove(rec); } else toggleFlag(r, "submittal"); } },
-                          sbH(Trash2, { size: 15, strokeWidth: 1.9 })))
+                      // 01.12.26 — the submittal's buttons only with the line open, as on SD.
+                      sbH("td", { className: "cImg sbLineActsCell" }, sOpen ? icons : null),
+                      endCell("sub", sOpen,
+                        () => { if (rec) { if (B.remove) B.remove(rec); } else { toggleFlag(r, "submittal"); setSbOpenRows({ ...sbOpenRows, [r.code]: false }); } },
+                        rec ? (isRTL ? "מחיקת הסבמיטל" : "Delete the submittal") : (isRTL ? "הסרת שורת ה‑SUB" : "Remove the SUB line"))
                     );
                     const sbVals = sOpen
                       ? sbH(
@@ -14938,13 +15251,24 @@ var LLI_CONTRACTOR_KEYS = ["section", "category", "typeMark", "desc", "image", "
                     const toCliD = sv.toClient && sv.toClientAt ? sbFmtDate(String(sv.toClientAt).slice(0, 10)) : "";
                     const dueDd = sv.dueAt ? sbFmtDate(sv.dueAt) : "";
                     const sumItem3 = (k, label, val) => (val ? sbH("span", { key: k, className: "lliSumItem" }, sbH("b", null, label), sbH("span", { dir: "auto" }, val)) : null);
+                    // 01.12.26 — the drawing's file on the line: open it when there
+                    // is one (the signed copy once signed), upload it when there is
+                    // not. Updates and the archive appear only with the line open.
+                    const shownFile = (ap && ap.file) || sv.file;
+                    const upBtn = (title) => sbH("label", { className: `sbSq sdFileUp ${D.busyRow === r.code ? "busy" : ""}`.trim(), title, "aria-label": title },
+                      sbH(FileUp2, { size: 13, strokeWidth: 2.1 }),
+                      sbH("input", { type: "file", accept: ".pdf,image/*", style: { display: "none" }, onChange: (e) => D.onFile && D.onFile(r.code, e) }));
                     const sdIcons = sdIn ? sbH("div", { className: "sbLineActs" },
-                      sq2("", isRTL ? "עדכון חדש" : "New update", Plus2, () => D.openUpd && D.openUpd(r.code)),
-                      sq2("", isRTL ? "רשימת עדכונים" : "Updates", HistoryIcon, () => D.openLog && D.openLog(r.code), !ups.length, ups.length ? sbH("b", { className: "sdUpdN" }, ups.length) : null),
-                      sq2("", isRTL ? "ארכיון — היסטוריה" : "Archive — history", ArchiveIcon, () => D.openHist && D.openHist(r.code))) : null;
+                      shownFile
+                        ? sq2("sdFileOn", `${isRTL ? "פתיחת הקובץ" : "Open the file"}: ${shownFile.name || ""}`, FileText9, () => D.openFile && D.openFile(shownFile))
+                        : upBtn(isRTL ? "העלאת קובץ ה‑SD" : "Upload the SD file"),
+                      dOpen && shownFile && !ap ? upBtn(isRTL ? "החלפת הקובץ" : "Replace the file") : null,
+                      dOpen ? sq2("", isRTL ? "עדכון חדש" : "New update", Plus2, () => D.openUpd && D.openUpd(r.code)) : null,
+                      dOpen ? sq2("", isRTL ? "רשימת עדכונים" : "Updates", HistoryIcon, () => D.openLog && D.openLog(r.code), !ups.length, ups.length ? sbH("b", { className: "sdUpdN" }, ups.length) : null) : null,
+                      dOpen ? sq2("", isRTL ? "ארכיון — היסטוריה" : "Archive — history", ArchiveIcon, () => D.openHist && D.openHist(r.code)) : null) : null;
                     const sdBar = sbH(
                       "tr",
-                      { key: `${r.code}-sd`, className: dCls("lliSubBar", !dOpen), onMouseDown: () => standOn(r.code) },
+                      { key: `${r.code}-sd`, className: `${dCls("lliSubBar", !dOpen)}${dOpen ? " trkOpen" : ""}`, onMouseDown: () => standOn(r.code) },
                       sbH("td", { className: "cRoom prKeep" }, sdIn ? sbH(PrintTick, {
                         checked: !printOff[r.code] && !sdPrintOffLocal[r.code], disabled: !!printOff[r.code],
                         title: isRTL ? "להדפסה ולאקסל של ה‑SD" : "SD print / Excel",
@@ -14984,9 +15308,7 @@ var LLI_CONTRACTOR_KEYS = ["section", "category", "typeMark", "desc", "image", "
                           ]
                         : [sbH("td", { key: "sum", className: "lliSubSum", colSpan: 6 })]),
                       sbH("td", { className: "cImg sbLineActsCell" }, sdIcons),
-                      sbH("td", { className: "cTrash" },
-                        sbH("button", { type: "button", className: "lliRowDel", title: isRTL ? "אין צורך ב‑SD לסעיף הזה" : "No SD for this item",
-                          onClick: () => { toggleFlag(r, "sd"); setSdOpenRows({ ...sdOpenRows, [r.code]: false }); } }, sbH(Trash2, { size: 15, strokeWidth: 1.9 })))
+                      endCell("sd", dOpen, () => { toggleFlag(r, "sd"); setSdOpenRows({ ...sdOpenRows, [r.code]: false }); }, isRTL ? "הסרת שורת ה‑SD" : "Remove the SD line")
                     );
                     const sdVals = dOpen
                       ? sbH(
@@ -15010,7 +15332,7 @@ var LLI_CONTRACTOR_KEYS = ["section", "category", "typeMark", "desc", "image", "
                   }
                   // 30.11.26 — the row she stands on is framed together with its
                   // LLI, SUB and SD lines: one frame around the whole product.
-                  let parts = [rowEl].concat(v.lliLineOff ? [] : [lliBar, lliHead, lliVals, clashRow], sbLines, sdLines).filter(Boolean)
+                  let parts = [rowEl].concat(!lliShown(r) ? [] : [lliBar, lliHead, lliVals, clashRow], sbLines, sdLines).filter(Boolean)
                     .map((el) => (/lliSubLast/.test(el.props.className || "") ? React15.cloneElement(el, { className: el.props.className.replace(/\s*lliSubLast/g, "") }) : el));
                   if (parts.length > 1) {
                     const li = parts.length - 1;
@@ -15272,7 +15594,8 @@ function SdCard({ appIsRTL, boqData, boqFlags, rows, onChangeRows, canEdit, proj
     if (SD_DONE.indexOf(next) >= 0) p.approvedAt = today;
     patch(code, p);
   };
-  if (bridge) bridge.current = { patch, toClient: sdToClient, setStatus: sdSetStatus, openUpd: setUpdFor, openLog: setUpdLog, openHist: setHistFor };
+  // The file actions are defined further down; the bridge reads them at click time.
+  if (bridge) bridge.current = { patch, toClient: sdToClient, setStatus: sdSetStatus, openUpd: setUpdFor, openLog: setUpdLog, openHist: setHistFor, onFile: (code, e) => onFile(code, e), openFile: (att) => openFile(att), busyRow };
 
   // One row per parent product that needs a drawing — a staircase priced on six
   // lines is one drawing, not six — numbered by its representative BOQ line.

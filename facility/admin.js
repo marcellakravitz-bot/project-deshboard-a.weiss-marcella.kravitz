@@ -1,5 +1,7 @@
 // =============================================================================
 //  facility/admin.js — תיק מתקן (Facility File). A. Weiss dashboard
+//  facility build 6 · 01.12.2026 (site: build 339) — the service department's
+//    contact line has its title, "איש קשר", like the three lines under it.
 //  facility build 1 · 28.10.2026 (site: build 224)
 //
 //  The dashboard loads this file when the administrator opens the cube that
@@ -39,7 +41,7 @@ import { supabase, printSheetCss, printedStampText, supLibLoad, supLibFind, supL
 
 const html = htm.bind(React.createElement);
 const F = React.Fragment;   // a template with more than one root returns an array without keys
-export const FACILITY_BUILD = "facility build 5 · 06.11.2026";
+export const FACILITY_BUILD = "facility build 6 · 01.12.2026";
 if (typeof console !== "undefined") console.info(FACILITY_BUILD);
 
 // ----------------------------------------------------------------------------- the chapters
@@ -259,7 +261,7 @@ const css = `
 .fac table.svcTbl th.grp{background:#e4e6ea;color:#3f434b}
 .fac table.svcTbl td.svcCell{background:#f6f7f9}
 .fac .svcName2{margin-bottom:5px}
-.fac .svcLine{display:grid;grid-template-columns:42px 1fr;align-items:center;gap:6px;margin-top:4px}
+.fac .svcLine{display:grid;grid-template-columns:54px 1fr;align-items:center;gap:6px;margin-top:4px}
 .fac .svcLine span{font-size:11.5px;font-weight:700;color:#5b5e66;text-align:start}
 .fac td.svcNoteCell{padding:8px 6px}
 .fac textarea.svcNote{display:block;width:100%;min-height:118px;resize:vertical;box-sizing:border-box;text-align:start}
@@ -1098,8 +1100,7 @@ function SvcRow({ i, name, lib, reloadLib, flash, projectId, people, warranty, w
       ${p.email && html`<div dir="ltr" style=${{ textAlign: "center" }}><a href=${"mailto:" + p.email}>${p.email}</a></div>`}</div>`)
       : html`<span style=${{ color: "#a6a9b0" }}>אין איש קשר לספק באנשי הקשר של הפרויקט</span>`}</div></td>
     <td className="svcCell">
-      <div className="svcName2">${inp("name", "איש קשר")}</div>
-      ${[["phone", "טלפון"], ["mobile", "נייד"], ["email", "מייל"]].map(([k, l]) => html`<div key=${k} className="svcLine"><span>${l}</span>${inp(k, l, "ltr")}</div>`)}
+      ${[["name", "איש קשר"], ["phone", "טלפון"], ["mobile", "נייד"], ["email", "מייל"]].map(([k, l]) => html`<div key=${k} className="svcLine"><span>${l}</span>${inp(k, l, k === "name" ? void 0 : "ltr")}</div>`)}
     </td>
     <td className=${warrantyAll ? "svcWarOn" : ""}><div className="svcWar">
       ${warranty.length ? html`${warrantyAll && html`<span className="ok">✓ התקבל כתב אחריות</span>`}${warranty.map((r) => html`<div key=${r.id} className="m" title=${r.desc || ""}>${r.mark || r.desc || "—"}</div>`)}`

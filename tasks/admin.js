@@ -1,5 +1,8 @@
 // =============================================================================
 //  tasks/admin.js — ניהול משימות (task management). A. Weiss dashboard
+//  tasks build 12 · 01.12.2026 (site: build 338) — no category bar; a free
+//    search in the middle that narrows the tasks; "תזכורות" lists the open
+//    tasks (not בוצע, not לידיעה בלבד) by due date.
 //  tasks build 2 · 14.11.2026 (site: build 309) — task-notify carries the task
 //
 //  The dashboard loads this file when the administrator opens the cube.
@@ -23,12 +26,12 @@
 // =============================================================================
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import htm from "https://esm.sh/htm@3.1.1";
-import { Plus, X, Save, FileText, FileSpreadsheet, ChevronDown, ChevronUp, ChevronLeft, Trash2, History, GripVertical } from "lucide-react";
+import { Plus, X, Save, FileText, FileSpreadsheet, ChevronDown, ChevronUp, ChevronLeft, Trash2, History, GripVertical, Search, BellRing } from "lucide-react";
 import { supabase, PrintLangAsk } from "../sign.js";
 
 const html = htm.bind(React.createElement);
 const F = React.Fragment;
-export const TASKS_BUILD = "tasks build 11 · 06.11.2026";
+export const TASKS_BUILD = "tasks build 12 · 01.12.2026";
 if (typeof console !== "undefined") console.info(TASKS_BUILD);
 
 const uid = (p) => `${p}-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
@@ -212,6 +215,24 @@ const css = `
 .tsk .tskBar .sbCatBar.even .sbCatBtn{flex:0 0 calc((100% - (var(--per) - 1) * 5px) / var(--per));box-sizing:border-box;margin:0;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .tsk .tskBar .sbCatBar .sbCatBtn.on{font-weight:600}
 .tsk .tskTools{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-inline-start:auto}
+.tsk .tskFind{position:relative;display:flex;align-items:center;gap:6px;flex:0 1 360px;margin-inline:auto;border:1px solid var(--line,#e6e6e9);border-radius:999px;padding:5px 12px;background:#fff;color:#8a8d94}
+.tsk .tskFind input{border:none;outline:none;flex:1;font:inherit;font-size:13px;text-align:center;background:none;color:#1d2129}
+.tsk .tskFindX{border:none;background:none;color:#8a8d94;cursor:pointer;padding:0;display:inline-flex}
+.tsk .tskFindN{font-size:11.5px;font-weight:700;color:#1A559E}
+.tsk .tskBell{position:relative}
+.tsk .tskBellN{position:absolute;top:-7px;inset-inline-end:-7px;min-width:17px;height:17px;padding:0 4px;border-radius:999px;background:#b45309;color:#fff;font-size:10.5px;line-height:17px;text-align:center}
+.tsk .tskPop.tskRem{width:min(860px,95vw);max-height:84vh;overflow:auto}
+.tsk .tskRem h3{text-align:center;margin:0 0 4px}
+.tsk .tskRemSub{text-align:center;font-size:12px;color:#6b6f77;margin:0 0 12px}
+.tsk .tskRemTbl{width:100%;border-collapse:collapse;font-size:13px}
+.tsk .tskRemTbl th{background:#f3f6fa;color:#5b5e66;font-weight:700;padding:7px 8px;text-align:start;border-bottom:1px solid #e3e6ea}
+.tsk .tskRemTbl td{padding:7px 8px;border-bottom:1px solid #eef0f3;vertical-align:top}
+.tsk .tskRemTbl td.d{white-space:pre-wrap}
+.tsk .tskRemTbl tbody tr{cursor:pointer}
+.tsk .tskRemTbl tbody tr:hover td{background:#f6f9fd}
+.tsk .tskRemTbl tr.late td:first-child{color:#d93a3a;font-weight:700}
+.tsk .tskRemSt{display:inline-block;border-radius:999px;padding:2px 9px;font-size:11.5px;font-weight:700;white-space:nowrap}
+.tsk tr.tskFlash td{background:#fff4d6 !important;transition:background .3s}
 .tsk .tskBtn{display:inline-flex;align-items:center;gap:6px;font:inherit;font-size:13px;font-weight:700;padding:6px 12px;border-radius:9px;border:1px solid var(--line,#e6e6e9);background:#fff;color:var(--ink,#17181c);cursor:pointer;white-space:nowrap}
 .tsk .tskBtn:hover{border-color:var(--accent,#17181c)}
 .tsk .tskBtn.primary{background:var(--accent,#14265e);border-color:var(--accent,#14265e);color:#fff}
@@ -284,6 +305,9 @@ export function TasksBoard({ projectId, projectName, currentEmail, catalog, onCa
   const [saveState, setSaveState] = useState("");
   const [toast, setToast] = useState("");
   const [cat, setCat] = useState("all");
+  // 01.12.26 — the free search, and the reminders window.
+  const [q, setQ] = useState("");
+  const [remOpen, setRemOpen] = useState(false);
   const [openGrp, setOpenGrp] = useState({});        // category key -> open
   const [newAsk, setNewAsk] = useState(false);
   const [updFor, setUpdFor] = useState(null);         // task id: the "+" window
@@ -417,7 +441,15 @@ export function TasksBoard({ projectId, projectName, currentEmail, catalog, onCa
   const withTasks = cats.filter((c) => tasks.some((t) => catOf(t) === c.key)).map((c) => c.key)
     .concat(tasks.some((t) => catOf(t) === NONE) ? [NONE] : []);
   const inUse = cats.map((c) => c.key).concat(tasks.some((t) => catOf(t) === NONE) ? [NONE] : []);
-  const shownGroups = cat === "all" ? inUse : inUse.filter((k) => k === cat);
+  // 01.12.26 — a task matches when every word typed is somewhere in it: the
+  // description, who is responsible, the notes, its updates or its category.
+  const words = String(q || "").trim().toLowerCase().split(/\s+/).filter(Boolean);
+  const hit = (t) => !words.length || (() => {
+    const hay = [t.desc, t.owner, t.notes, catName(catOf(t))].concat((t.updates || []).map((u) => u.text)).join(" ").toLowerCase();
+    return words.every((w) => hay.indexOf(w) >= 0);
+  })();
+  const shownGroups = (cat === "all" ? inUse : inUse.filter((k) => k === cat)).filter((k) => !words.length || tasks.some((t) => catOf(t) === k && hit(t)));
+  const openTasks = tasks.filter((t) => t.due && t.status !== "done" && t.status !== "info");
   const allOpen = inUse.length > 0 && inUse.every((k) => !!openGrp[k]);
   // Even lines in the category bar: one line up to 7, else as few as fit.
   const barN = inUse.length + 1;
@@ -586,14 +618,18 @@ export function TasksBoard({ projectId, projectName, currentEmail, catalog, onCa
   return html`<div className="tsk" dir="rtl"><style>${css}</style>
     ${err && html`<p className="tskErr">${err}</p>`}
     <div className="tskBar">
-      <div className="sbCatBar even" style=${{ "--per": perRow }}>
-        <button type="button" className=${`sbCatBtn all ${cat === "all" ? "on" : ""}`} onClick=${() => setCat("all")}>כל הקטגוריות</button>
-        ${inUse.map((k) => html`<button key=${k} type="button" className=${`sbCatBtn ${cat === k ? "on" : ""}`} onClick=${() => { setCat(k); setOpenGrp((o) => ({ ...o, [k]: true })); }}>${catName(k)}</button>`)}
-      </div>
       <button type="button" className="tskBtn" title=${allOpen ? "לכווץ את כל הקטגוריות" : "לפתוח את כל הקטגוריות"}
         onClick=${() => setOpenGrp(allOpen ? {} : Object.fromEntries(inUse.map((k) => [k, true])))}>
         ${allOpen ? html`<${ChevronUp} size=${15} /> כיווץ הכול` : html`<${ChevronDown} size=${15} /> פתיחת הכול`}</button>
+      <div className="tskFind">
+        <${Search} size=${15} />
+        <input type="text" value=${q} placeholder="חיפוש חופשי במשימות" onChange=${(e) => setQ(e.target.value)} onKeyDown=${(e) => { if (e.key === "Escape") setQ(""); }} />
+        ${q && html`<button type="button" className="tskFindX" title="ניקוי החיפוש" onClick=${() => setQ("")}><${X} size=${14} /></button>`}
+        ${words.length > 0 && html`<span className="tskFindN">${tasks.filter(hit).length}</span>`}
+      </div>
       <div className="tskTools">
+        <button type="button" className="tskBtn tskBell" title="תזכורות — משימות פתוחות לפי תאריך יעד" onClick=${() => setRemOpen(true)}>
+          <${BellRing} size=${15} /> תזכורות${openTasks.length ? html`<b className="tskBellN">${openTasks.length}</b>` : null}</button>
         <button type="button" className="tskBtn primary" title="משימה חדשה" onClick=${() => setNewAsk(true)}><${Plus} size=${16} strokeWidth=${2.6} /> משימה חדשה</button>
         ${onCatalogChange && html`<button type="button" className="tskBtn" title="קטגוריה חדשה (נשמרת במערכת לכל הפרויקטים)" onClick=${() => setNewCat(newCat === null ? "" : null)}><${Plus} size=${15} strokeWidth=${2.4} /> קטגוריה</button>`}
         ${boardExport && html`<${F}>
@@ -613,8 +649,8 @@ export function TasksBoard({ projectId, projectName, currentEmail, catalog, onCa
     <div className="tskWin">
       ${tasks.length === 0 && html`<p className="tskEmpty">אין עדיין משימות — לחצי על "+ משימה חדשה"</p>`}
       ${shownGroups.map((k) => {
-        const list = tasks.filter((t) => catOf(t) === k);
-        const open = !!openGrp[k] || cat === k;
+        const list = tasks.filter((t) => catOf(t) === k && hit(t));
+        const open = !!openGrp[k] || cat === k || words.length > 0;
         return html`<div key=${k} className="tskGrp">
           <div className=${`contactsAdminGroupHead tskHead ${open ? "open" : ""} ${dragK === k ? "dragging" : ""} ${dropAt && dropAt.k === k && dragK !== k ? (dropAt.pos === "after" ? "dropAfter" : "dropBefore") : ""}`.trim()}
             draggable=${k !== NONE && !!onCatalogChange}
@@ -646,7 +682,7 @@ export function TasksBoard({ projectId, projectName, currentEmail, catalog, onCa
               const late = t.due && t.status !== "done" && t.status !== "info" && t.due < nowIso;
               const ups = t.updates || [];
               const last = ups[ups.length - 1];
-              return html`<tr key=${t.id} className=${`${t.status === "done" ? "done" : t.status === "info" ? "info" : ""} ${late ? "late" : ""}`.trim()}>
+              return html`<tr key=${t.id} id=${`tsk-${t.id}`} className=${`${t.status === "done" ? "done" : t.status === "info" ? "info" : ""} ${late ? "late" : ""}`.trim()}>
                 <td><input type="date" className="tskIn" value=${t.created || ""} onChange=${(e) => patch(t.id, { created: e.target.value })} />
                   ${t.createdBy && t.createdBy.name && html`<div className="tskBy" title=${t.createdBy.email || ""}>${t.createdBy.name}</div>`}</td>
                 <td>${isFixed(t)
@@ -688,6 +724,25 @@ export function TasksBoard({ projectId, projectName, currentEmail, catalog, onCa
       onSave=${(u) => { patch(updTask.id, { updates: [...(updTask.updates || []), { id: uid("u"), by: currentEmail || "", ...u }] }); setUpdFor(null); flash("העדכון נשמר"); }} />`}
     ${logTask && html`<${UpdateLog} task=${logTask} onClose=${() => setLogFor(null)}
       onRemove=${(uidv) => { if (confirm("למחוק את העדכון?")) patch(logTask.id, { updates: (logTask.updates || []).filter((u) => u.id !== uidv), updGone: Array.from(new Set((logTask.updGone || []).concat([uidv]))) }); }} />`}
+    ${remOpen && html`<div className="tskScrim" onClick=${() => setRemOpen(false)}>
+      <div className="tskPop tskRem" dir="rtl" onClick=${(e) => e.stopPropagation()}>
+        <button type="button" className="x" title="סגירה" onClick=${() => setRemOpen(false)}><${X} size=${17} /></button>
+        <h3>תזכורות</h3>
+        <p className="tskRemSub">משימות עם תאריך יעד שאינן בסטטוס "בוצע" או "לידיעה בלבד", לפי תאריך היעד</p>
+        ${openTasks.length === 0
+          ? html`<p className="tskEmpty">אין משימות פתוחות עם תאריך יעד</p>`
+          : html`<table className="tskRemTbl"><thead><tr><th>תאריך יעד</th><th>קטגוריה</th><th>תיאור</th><th>אחריות</th><th>סטטוס</th></tr></thead>
+            <tbody>${openTasks.slice().sort((a, b) => String(a.due).localeCompare(String(b.due))).map((t) => {
+              const st = ST[t.status] || ST.open;
+              return html`<tr key=${t.id} className=${t.due < nowIso ? "late" : ""} title="לחיצה מעבירה למשימה"
+                onClick=${() => {
+                  setRemOpen(false); setQ(""); setCat("all"); setOpenGrp((o) => ({ ...o, [catOf(t)]: true }));
+                  setTimeout(() => { const el = document.getElementById(`tsk-${t.id}`); if (el) { el.scrollIntoView({ block: "center", behavior: "smooth" }); el.classList.add("tskFlash"); setTimeout(() => el.classList.remove("tskFlash"), 1800); } }, 120);
+                }}>
+                <td>${fmt(t.due)}</td><td>${catName(catOf(t))}</td><td className="d">${t.desc || ""}</td><td>${t.owner || ""}</td>
+                <td><span className="tskRemSt" style=${{ color: st[2], background: st[3] }}>${st[1]}</span></td></tr>`;
+            })}</tbody></table>`}
+      </div></div>`}
     ${toast && html`<div className="tskToast">${toast}</div>`}
   </div>`;
 }
