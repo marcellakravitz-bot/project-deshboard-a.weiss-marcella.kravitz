@@ -1489,7 +1489,7 @@ function sbPagesOf(att, numPages) {
 // extract, so the pages themselves are sent and the model reads them by eye.
 // Deliberately smaller and fewer than the print render: legible is enough.
 
-function PrintLangAsk({ onPick, onClose, withAudience, titles, startLang, orders, filters, tones }) {
+function PrintLangAsk({ onPick, onClose, withAudience, titles, startLang, orders, filters, tones, asks }) {
   // Two questions on the boards, one everywhere else. The audience decides
   // which columns are printed: a client's copy carries what a client sees on
   // the screen, and hers carries everything (29.8.26).
@@ -1567,6 +1567,17 @@ function PrintLangAsk({ onPick, onClose, withAudience, titles, startLang, orders
                   sbH("button", { type: "button", className: step.tones !== false ? "on" : "", onClick: () => setStep({ ...step, tones: true }) }, he ? "עם גוונים" : "With colours"),
                   sbH("button", { type: "button", className: step.tones === false ? "on" : "", onClick: () => setStep({ ...step, tones: false }) }, he ? "בלי גוונים" : "Without")))
             : null,
+          // 30.11.26 — yes / no questions a board asks of its own (LLI: "הצגת
+          // פרטי הזמנה"), each starting on its own default.
+          (asks || []).map((a) => {
+            const val = (step.asks || {})[a.key] != null ? !!step.asks[a.key] : !!a.dflt;
+            const set = (x) => setStep({ ...step, asks: { ...(step.asks || {}), [a.key]: x } });
+            return sbH("div", { key: a.key, className: "printAskField" },
+              sbH("span", null, he ? a.he : (a.en || a.he)),
+              sbH("div", { className: "printAskSeg" },
+                sbH("button", { type: "button", className: val ? "on" : "", onClick: () => set(true) }, he ? "כן" : "Yes"),
+                sbH("button", { type: "button", className: !val ? "on" : "", onClick: () => set(false) }, he ? "לא" : "No")));
+          }),
           // 05.11.26 — narrowing the report: each filter a list, "all" first.
           (filters || []).filter((f) => f && (f.options || []).length).map((f) => sbH("label", { key: f.key, className: "printAskField" },
             sbH("span", null, he ? f.he : (f.en || f.he)),
@@ -1881,6 +1892,8 @@ function SubmittalReview({ rec, lang, isRTL, langSwitch, canSign, printBrand, us
 //  Moved here 15.9.2026 (build 168) from index.html.
 //  sign.js — 20.10.2026, with site build 189: the printed form shows the
 //  discipline written on the submittal (disciplineText) when there is one.
+//  sign.js — 30.11.2026, with site build 318: PrintLangAsk takes `asks`,
+//  yes / no questions of a board's own (LLI: "הצגת פרטי הזמנה", default no).
 //
 //  The supervision page has to offer a supervisor the same signing the site
 //  offers the client, and for a drawing that means this screen: the marks on

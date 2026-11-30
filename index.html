@@ -579,7 +579,7 @@ var CLIENT_CARDS = ["schedule", "rooms", "sd", "submittal", "lli"];
 // which they read and never edit (build 57). LEED is the administrator's.
 // (7.9.26)
 var CONTRACTOR_CARDS = CLIENT_CARDS.concat(["contacts", "rfi", "changeInstructions"]);
-var APP_BUILD = "15.11.2026 · build 312";
+var APP_BUILD = "30.11.2026 · build 329";
 // 28.8.26 — the frame does not move. Switching the language used to mirror the
 // whole site: the logo crossed to the other side, the menu button jumped, the
 // nine cards re-ordered themselves. Nothing about that is information — it is
@@ -925,8 +925,6 @@ var cards = `
           border-color: var(--accent);
           box-shadow: 0 4px 14px color-mix(in srgb, var(--accent) 22%, transparent);
         }
-        .dashCard .cardIcon.cardIconNew { cursor: alias; transition: transform .12s, box-shadow .12s; }
-        .dashCard .cardIcon.cardIconNew:hover { transform: scale(1.12); box-shadow: 0 0 0 2px #1A559E33; }
         .dashCard:hover .cardIcon {
           background: var(--accent);
           border-color: var(--accent);
@@ -1863,6 +1861,17 @@ var pdfViewer = `
         /* 05.11.26 — the row she is working in: a thin dark-blue outline round
            the whole row (the chapter bands' colour), not two bars at its ends. */
         .lliTable tbody tr.lliHere { outline: 1.5px solid #0F3460; outline-offset: -1.5px; }
+        /* 30.11.26 — the Item Tracker frames the product with its three lines. */
+        .lliTable tbody tr.lliHere.trkHere { outline: none; }
+        .lliTable tbody tr.trkHereTop > * { box-shadow: inset 0 2px 0 #0F3460; }
+        .lliTable tbody tr.trkHereBot > * { box-shadow: inset 0 -2px 0 #0F3460; }
+        .lliTable tbody tr.trkHereTop.trkHereBot > * { box-shadow: inset 0 2px 0 #0F3460, inset 0 -2px 0 #0F3460; }
+        .lliCard[dir="rtl"] .lliTable tbody tr.trkHere > :first-child, .lliCard[dir="ltr"] .lliTable tbody tr.trkHere > :last-child { box-shadow: inset -2px 0 0 #0F3460; }
+        .lliCard[dir="rtl"] .lliTable tbody tr.trkHere > :last-child, .lliCard[dir="ltr"] .lliTable tbody tr.trkHere > :first-child { box-shadow: inset 2px 0 0 #0F3460; }
+        .lliCard[dir="rtl"] .lliTable tbody tr.trkHereTop > :first-child, .lliCard[dir="ltr"] .lliTable tbody tr.trkHereTop > :last-child { box-shadow: inset -2px 0 0 #0F3460, inset 0 2px 0 #0F3460; }
+        .lliCard[dir="rtl"] .lliTable tbody tr.trkHereTop > :last-child, .lliCard[dir="ltr"] .lliTable tbody tr.trkHereTop > :first-child { box-shadow: inset 2px 0 0 #0F3460, inset 0 2px 0 #0F3460; }
+        .lliCard[dir="rtl"] .lliTable tbody tr.trkHereBot > :first-child, .lliCard[dir="ltr"] .lliTable tbody tr.trkHereBot > :last-child { box-shadow: inset -2px 0 0 #0F3460, inset 0 -2px 0 #0F3460; }
+        .lliCard[dir="rtl"] .lliTable tbody tr.trkHereBot > :last-child, .lliCard[dir="ltr"] .lliTable tbody tr.trkHereBot > :first-child { box-shadow: inset 2px 0 0 #0F3460, inset 0 -2px 0 #0F3460; }
         /* A date, its calendar, and the two small ways to move it about. */
         .lliDateCell { display: flex; align-items: center; gap: 2px; }
         .lliDateCell .lliIn { flex: 1; min-width: 0; }
@@ -2136,6 +2145,127 @@ var pdfViewer = `
         .lliTable .cPo { width: 100px; }
         .lliTable .cPoD { width: 112px; }
         .lliTable .cEta { width: 112px; }
+        /* 30.11.26 — Item Tracker. The photo is no longer beside the description,
+           so it no longer stays put while the board scrolls sideways. */
+        .lliFreeze td.cImg { position: static; box-shadow: none; }
+        .lliFreeze th.cImg { left: auto !important; right: auto !important; box-shadow: none; }
+        .lliTable.lliTracker { min-width: 1280px; }
+        /* The LLI line under every product, and the order's columns it opens. */
+        .lliTable tr.lliSub > td, .lliTable tr.lliSub > th { background: #f6f8fb; border-bottom: 1px solid #e6ebf2; }
+        .lliTable tr.lliSub.lliSubDone > td, .lliTable tr.lliSub.lliSubDone > th { background: #e3f3e6; border-bottom-color: #cfe6d5; }
+        /* The LLI line reads as a heading: a tint of its own, green once ordered. */
+        .lliTable tr.lliSubBar > td { background: #e3ebf6; border-bottom-color: #cdd9ea; }
+        .lliTable tr.lliSubBar.lliSubDone > td { background: #d3ecda; border-bottom-color: #b9dcc3; }
+        .lliTable tr.lliSubHead > th, .lliTable tr.lliSubHead > td { background: #eef3fa; }
+        .lliTable tr.lliSubBar > th.lliSubTh {
+          background: #e3ebf6; font-size: 10.5px; font-weight: 800; color: var(--steel);
+          text-align: center; padding: 3px 6px; z-index: 3; border-bottom: 1px solid #cdd9ea;
+        }
+        .lliTable tr.lliSubBar.lliSubDone > th.lliSubTh { background: #d3ecda; border-bottom-color: #b9dcc3; }
+        .lliTable tr.lliSubHead.lliSubDone > th, .lliTable tr.lliSubHead.lliSubDone > td { background: #e3f3e6; }
+        .lliTable tr.lliSubVals > td { background: #fbfcfe; }
+        .lliTable tr.lliSubVals.lliSubDone > td { background: #f1f9f3; }
+        /* The row is the handle. */
+        .lliTracker tbody tr:not(.lliChapter):not(.lliClashRow):not(.lliDropTail) > td { cursor: grab; }
+        .lliTracker tbody tr > td input, .lliTracker tbody tr > td textarea { cursor: text; }
+        .lliTracker tbody tr > td select, .lliTracker tbody tr > td button, .lliTracker tbody tr > td label { cursor: pointer; }
+        .lliTable tr.lliChapter.lliChapterDrop > td { box-shadow: inset 0 -3px 0 var(--accent); }
+        /* 30.11.26 — the Submittal line: the same heading tint as LLI, its own
+           number under BOQ, its buttons in a row on the line. */
+        .lliTable tr.sbLine.lliSubBar > td, .lliTable tr.sbLine.lliSubBar > th.lliSubTh { background: #ece7f6; border-bottom-color: #d8d0ea; }
+        .lliTable tr.sbLine.lliSubBar.lliSubDone > td, .lliTable tr.sbLine.lliSubBar.lliSubDone > th.lliSubTh { background: #d3ecda; border-bottom-color: #b9dcc3; }
+        .lliTable tr.sbLine.lliSubVals > td { background: #fbfaff; }
+        .sbLineNo { font-size: 12px; white-space: nowrap; }
+        .sbLineNo b { color: #0F3460; font-weight: 800; }
+        .sbLineRev { font-size: 10.5px; color: var(--steel); font-weight: 700; }
+        .sbLineNew {
+          display: inline-flex; align-items: center; gap: 3px; cursor: pointer;
+          border: 1px dashed #8a7bb8; background: #fff; color: #4b3d84;
+          border-radius: 999px; padding: 2px 10px; font-family: inherit; font-size: 11px; font-weight: 800;
+        }
+        .sbLineNew:hover { background: #f3effc; border-style: solid; }
+        .lliTable td.sbLineActsCell { padding: 2px 4px; }
+        .sbLineActs { display: flex; gap: 4px; justify-content: center; flex-wrap: nowrap; }
+        .sbLineActs .sbSq { width: 26px; height: 24px; }
+        .lliTable tr.sbLine .sbStatusWrap { display: inline-flex; gap: 5px; align-items: center; }
+        /* 30.11.26 — the SD line: its own tint, green once approved. */
+        .lliTable tr.sdLine.lliSubBar > td, .lliTable tr.sdLine.lliSubBar > th.lliSubTh { background: #e2f2f1; border-bottom-color: #c9e3e1; }
+        .lliTable tr.sdLine.lliSubBar.lliSubDone > td, .lliTable tr.sdLine.lliSubBar.lliSubDone > th.lliSubTh { background: #d3ecda; border-bottom-color: #b9dcc3; }
+        .lliTable tr.sdLine.lliSubVals > td { background: #f8fcfc; }
+        .sdLineNew { border-color: #4f9a95; color: #2f6f6a; }
+        .sdLineNew:hover { background: #ecf7f6; }
+        .lliTable td.sdLastUp { text-align: start; font-size: 12px; white-space: pre-wrap; }
+        .sbLineActs .sbSq { position: relative; }
+        /* 30.11.26 — the three status bars, and the Excel-style filter. */
+        .trkSums { display: flex; flex-direction: column; align-items: center; gap: 8px; margin: 6px auto 14px; }
+        .trkSumGrid { display: grid; grid-template-columns: 96px repeat(6, 156px); gap: 8px; align-items: stretch; }
+        .trkSumGrid .sbSumBox { margin: 0; min-width: 0; width: 100%; box-sizing: border-box; white-space: nowrap;
+          display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 2px; padding: 8px 6px; }
+        .trkSumGrid .sbSumBox b { font-size: 22px; line-height: 1.1; }
+        .trkSumName { display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 14px; color: #1A559E; }
+        .trkSumGap { display: block; }
+        .trkTools { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 12px; margin: 10px 0 8px; }
+        .trkToolsStart { display: flex; align-items: center; gap: 8px; justify-self: start; }
+        .trkToolsEnd { display: flex; align-items: center; gap: 8px; justify-self: end; }
+        .trkFind { margin: 0; }
+        .trkAddBtn { display: inline-flex; align-items: center; gap: 4px; cursor: pointer; border: none; border-radius: 999px;
+          background: #1A559E; color: #fff; padding: 8px 18px; font-family: inherit; font-size: 13.5px; font-weight: 800; box-shadow: 0 2px 6px rgba(26,85,158,.28); }
+        .trkAddBtn:hover { background: #0F3460; }
+        .trkIconBtn { display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; cursor: pointer;
+          border: 1px solid #c9d3e0; border-radius: 10px; background: #fff; color: #1A559E; }
+        .trkIconBtn:hover { border-color: #1A559E; background: #f3f6fb; }
+        .trkSumPop { max-width: none !important; width: auto !important; }
+        .trkSumPop h3 { text-align: center; }
+        .trkSumNote { text-align: center; font-size: 12px; color: #9a5b0c; font-weight: 700; margin: 10px 0 0; }
+        .trkFltNote { display: flex; justify-content: center; align-items: center; gap: 10px; font-size: 12.5px; font-weight: 700; color: #9a5b0c; }
+        .lcfBtn { display: inline-flex; align-items: center; justify-content: center; width: 18px; height: 18px; margin-inline-start: 5px; vertical-align: middle;
+          border: 1px solid #c9d3e0; border-radius: 4px; background: #fff; color: #5b6472; cursor: pointer; padding: 0; }
+        .lcfBtn:hover { border-color: #0F3460; color: #0F3460; }
+        .lcfBtn.on { background: #0F3460; border-color: #0F3460; color: #fff; }
+        .lcfScrim { position: fixed; inset: 0; z-index: 950; }
+        .lcfBox { position: fixed; background: #fff; border: 1px solid #c9d3e0; border-radius: 10px; box-shadow: 0 12px 32px rgba(15,52,96,.18);
+          padding: 8px; display: flex; flex-direction: column; gap: 6px; font-size: 12.5px; }
+        .lcfFind { border: 1px solid #d5d9df; border-radius: 7px; padding: 5px 8px; font-family: inherit; font-size: 12.5px; }
+        .lcfList { max-height: 260px; overflow-y: auto; display: flex; flex-direction: column; gap: 2px; border-top: 1px solid #eef0f3; padding-top: 4px; }
+        .lcfItem { display: flex; align-items: center; gap: 7px; padding: 3px 4px; border-radius: 5px; cursor: pointer; font-weight: 600; color: #2b3440; }
+        .lcfItem:hover { background: #f3f6fa; }
+        .lcfAll { font-weight: 800; }
+        .lcfBtns { display: flex; gap: 6px; justify-content: center; border-top: 1px solid #eef0f3; padding-top: 6px; }
+        .lliTable tr.lliSub.lliSubLast > td { border-bottom: 2px solid #c9d4e3; }
+        .lliTable tr.lliSubBar > td { padding-top: 3px; padding-bottom: 3px; }
+        .lliTable tr.lliSubHead > th.lliSubTh {
+          font-size: 10.5px; font-weight: 800; color: var(--steel); text-align: center;
+          padding: 4px 6px; z-index: 3;
+        }
+        .lliTable tr.lliSubHead > td { padding-top: 3px; padding-bottom: 3px; }
+        .lliTable td.lliSubDate { text-align: center; }
+        /* 30.11.26 — the line titles: big letters, no frame; the arrow at the
+           start of the cell, so the arrows stand one under the other. */
+        .lliSubToggle { display: grid; grid-template-columns: 16px 1fr; align-items: center; width: 100%; cursor: pointer;
+          border: none; background: none; padding: 0 2px; font-family: inherit; color: #0F3460; }
+        .lliSubToggle:disabled { cursor: default; opacity: .45; }
+        .trkTglArrow { display: inline-flex; color: #1A559E; }
+        .lliSubToggle:hover .trkTglArrow { color: #0F3460; }
+        .trkLineName { text-align: center; font-size: 15px; font-weight: 900; letter-spacing: .04em; }
+        /* The app eye and the printer: no frame — faded off, dark blue lines on. */
+        .lliTracker .lliEye { width: 30px; height: 28px; border: none; background: none; color: #c3c9d2; opacity: 1; }
+        .lliTracker .lliEye.on { color: #0F3460; background: none; }
+        .lliTracker .lliEye svg circle { fill: none; }
+        .lliTracker .lliEye:hover { color: #1A559E; }
+        /* 30.11.26 — "הוזמן" on the LLI line is a word, green when ordered; no pill. */
+        .trkOrdTxt { border: none; background: none; padding: 2px 4px; cursor: pointer; font-family: inherit; font-size: 13px; font-weight: 800; color: #8a929e; }
+        .trkOrdTxt.on { color: #1a7f4b; }
+        .trkOrdTxt:hover:not(:disabled) { text-decoration: underline; }
+        .trkOrdTxt:disabled { cursor: default; }
+        .trkPrint { display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 28px; border: none; background: none;
+          color: #c3c9d2; cursor: pointer; padding: 0; }
+        .trkPrint.on { color: #0F3460; }
+        .trkPrint:hover:not(:disabled) { color: #1A559E; }
+        .trkPrint:disabled { cursor: default; opacity: .5; }
+        .lliTable td.lliSubSum { text-align: start; font-size: 11.5px; color: var(--steel); }
+        .lliSumItem { display: inline-flex; gap: 5px; align-items: center; margin-inline-end: 18px; white-space: nowrap; }
+        .lliSumItem > b { color: #0F3460; font-weight: 800; }
+        .lliSubSum .lliClashBtn { vertical-align: middle; }
 
         /* The supplier's own delivery date, and the warning when it lands after
            the programme needed the material on site. (3.9.26) */
@@ -5496,7 +5626,6 @@ function Dashboard({
   cards: cards2,
   isAuthenticated,
   onOpenCard,
-  onOpenCardNew,
   onLockedCard,
   showBack,
   onBack,
@@ -5532,11 +5661,11 @@ function Dashboard({
         onClick: () => isLocked ? onLockedCard() : onOpenCard(c.key)
       },
       isLocked && /* @__PURE__ */ React9.createElement("span", { className: "lockBadge" }, /* @__PURE__ */ React9.createElement(Lock2, { size: 11, strokeWidth: 2.4 })),
-      // 12.11.26 — the icon opens the folder in a new window (to have two side
-      // by side); the rest of the cube opens it here, as always.
-      /* @__PURE__ */ React9.createElement("div", { className: "cardIcon" + (onOpenCardNew && !isLocked ? " cardIconNew" : ""), style: c.iconColor ? { color: c.iconColor } : void 0,
-        title: onOpenCardNew && !isLocked ? "\u05e4\u05ea\u05d9\u05d7\u05d4 \u05d1\u05d7\u05dc\u05d5\u05df \u05d7\u05d3\u05e9" : void 0,
-        onClick: onOpenCardNew && !isLocked ? (e) => { e.stopPropagation(); e.preventDefault(); onOpenCardNew(c.key); } : void 0 },
+      // 30.11.26 — the whole cube, icon included, opens the folder in this
+      // window. The icon no longer opens a second window: two windows of the
+      // same project each kept their own copy, and saving from one undid the
+      // other's updates.
+      /* @__PURE__ */ React9.createElement("div", { className: "cardIcon", style: c.iconColor ? { color: c.iconColor } : void 0 },
         /* @__PURE__ */ React9.createElement(c.icon, { size: 20, strokeWidth: 1.7 })),
       /* @__PURE__ */ React9.createElement("div", null, /* @__PURE__ */ React9.createElement("p", { className: "cardTitle" }, c.title))
     );
@@ -9201,7 +9330,13 @@ function CardView({
       projectName: project.name,
       allowDownload: false
     }
-  ), isSubmittal && /* @__PURE__ */ React14.createElement(SubmittalCard, { onChangeBoqFlags: appRole === "admin" ? onChangeBoqFlags : null, appIsRTL: isRTL, projectName: project.name, project, submittals, onChangeSubmittals, submittalQueue, onChangeQueue, viewerRole, submittalPerms, currentEmail, userSignatures, brandName, contacts, contactsCatalog, printBrand, boqData, boqFlags, lliRows, onChangeLliRows, userPerms, submittalChkOff, onChangeChkOff, submittalRowMeta, onChangeRowMeta, onRestoreEverywhere: appRole === "admin" ? onRestoreEverywhere : null, submittalClientOff, onChangeClientOff, submittalReview, onChangeReview, submittalApprovals, onChangeApprovals, onCategoryEverywhere: catEverywhere ? (code, category, subCategory) => catEverywhere(code, category, subCategory, "submittal") : null }), isLli && /* @__PURE__ */ React14.createElement(LliCard, { appIsRTL: isRTL, boqData, boqFlags, onChangeBoqFlags, rows: lliRows, onChangeRows: onChangeLliRows, canEdit, projectId: project.id, projectName: project.name, printBrand, contacts, contactsCatalog, scheduleData, viewerRole, onChangeBoardCats, onRestoreEverywhere: appRole === "admin" ? onRestoreEverywhere : null,
+  ), isSubmittal && /* @__PURE__ */ React14.createElement(SubmittalCard, { onChangeBoqFlags: appRole === "admin" ? onChangeBoqFlags : null, appIsRTL: isRTL, projectName: project.name, project, submittals, onChangeSubmittals, submittalQueue, onChangeQueue, viewerRole, submittalPerms, currentEmail, userSignatures, brandName, contacts, contactsCatalog, printBrand, boqData, boqFlags, lliRows, onChangeLliRows, userPerms, submittalChkOff, onChangeChkOff, submittalRowMeta, onChangeRowMeta, onRestoreEverywhere: appRole === "admin" ? onRestoreEverywhere : null, submittalClientOff, onChangeClientOff, submittalReview, onChangeReview, submittalApprovals, onChangeApprovals, onCategoryEverywhere: catEverywhere ? (code, category, subCategory) => catEverywhere(code, category, subCategory, "submittal") : null }), isLli && /* @__PURE__ */ React14.createElement(LliCard, {
+    // 30.11.26 — Item Tracker: the Submittal line under every product runs on
+    // the submittal card itself, so it gets everything that card gets.
+    sdData: { rows: sdRows, approvals: sdApprovals },
+    sdProps: appRole === "admin" ? { appIsRTL: isRTL, boqData, boqFlags, rows: sdRows, onChangeRows: onChangeSdRows, canEdit, projectId: project.id, projectName: project.name, printBrand, lliRows, contacts, contactsCatalog, viewerRole, approvals: sdApprovals, onChangeApprovals: onChangeSdApprovals, currentEmail, userPerms, onChangeBoardCats, onRestoreEverywhere, onCategoryEverywhere: catEverywhere ? (code, category, subCategory) => catEverywhere(code, category, subCategory, "sd") : null } : null,
+    sbProps: appRole === "admin" ? { onChangeBoqFlags, appIsRTL: isRTL, projectName: project.name, project, submittals, onChangeSubmittals, submittalQueue, onChangeQueue, viewerRole, submittalPerms, currentEmail, userSignatures, brandName, contacts, contactsCatalog, printBrand, boqData, boqFlags, lliRows, onChangeLliRows, userPerms, submittalChkOff, onChangeChkOff, submittalRowMeta, onChangeRowMeta, onRestoreEverywhere, submittalClientOff, onChangeClientOff, submittalReview, onChangeReview, submittalApprovals, onChangeApprovals, onCategoryEverywhere: catEverywhere ? (code, category, subCategory) => catEverywhere(code, category, subCategory, "submittal") : null } : null,
+    appIsRTL: isRTL, boqData, boqFlags, onChangeBoqFlags, rows: lliRows, onChangeRows: onChangeLliRows, canEdit, projectId: project.id, projectName: project.name, printBrand, contacts, contactsCatalog, scheduleData, viewerRole, onChangeBoardCats, onRestoreEverywhere: appRole === "admin" ? onRestoreEverywhere : null,
     // 06.11.26 — a category changed on LLI is changed on SD and on a submittal
     // draft of the same line too. A submittal already sent keeps its folder:
     // its number was issued in it.
@@ -12770,7 +12905,7 @@ var LLI_L = {
   ordered: { en: "Ordered", he: "הוזמן" },
   notOrdered: { en: "Not ordered", he: "לא הוזמן" },
   po: { en: "Purchase order", he: "הזמנת רכש" },
-  eta: { en: "Required delivery", he: "מועד אספקה נדרש" },
+  eta: { en: "Delivery date on order", he: "מועד אספקה בהזמנה" },
   etaActual: { en: "Actual delivery (supplier)", he: "מועד אספקה בפועל (ספק)" },
   clashTitle: { en: "Later than the programme", he: "מאוחר מלוח הזמנים" },
   clashNote: {
@@ -12885,7 +13020,77 @@ function lliItemsFor(boqData, boqFlags, lliRows, contacts, catalog, lang) {
   Object.keys(data).filter((k) => k.indexOf("m-") === 0).forEach((k) => push(k, (data[k] || {}).category, (data[k] || {}).desc));
   return out;
 }
-function LliCard({ appIsRTL, boqData, boqFlags, onChangeBoqFlags, rows, onChangeRows, canEdit, projectId, projectName, printBrand, contacts, contactsCatalog, scheduleData, viewerRole, onChangeBoardCats, onRestoreEverywhere, onCategoryEverywhere, sentCodes }) {
+// 30.11.26 — the print V of the Item Tracker as a printer: dark blue lines
+// when the row prints, faded when it does not.
+function PrintTick({ checked, disabled, onChange, title }) {
+  return sbH("button", {
+    type: "button", className: `trkPrint ${checked ? "on" : ""}`.trim(), "aria-pressed": !!checked,
+    disabled: !!disabled, title, onClick: () => onChange && onChange()
+  }, sbH(Printer, { size: 18, strokeWidth: 1.9 }));
+}
+// 30.11.26 — Item Tracker: a filter on a column title, the way Excel has
+// one: a small arrow, a list of every value in the column with a tick beside
+// each, a search box over the list, "select all", OK and clear.
+function LliColFilter({ values, selected, onChange, isRTL }) {
+  const [open, setOpen] = React15.useState(false);
+  const [q, setQ] = React15.useState("");
+  const [pick, setPick] = React15.useState(null);
+  const [pos, setPos] = React15.useState(null);
+  const btnRef = React15.useRef(null);
+  const active = Array.isArray(selected);
+  const show = (v) => (v === "" ? (isRTL ? "(ריק)" : "(Blank)") : v);
+  const openIt = (e) => {
+    e.stopPropagation();
+    const b = btnRef.current ? btnRef.current.getBoundingClientRect() : { left: 0, right: 0, bottom: 0 };
+    const w = 240;
+    let left = isRTL ? b.right - w : b.left;
+    left = Math.max(8, Math.min(left, window.innerWidth - w - 8));
+    setPos({ left, top: b.bottom + 4, w });
+    setPick(new Set(active ? selected : values));
+    setQ("");
+    setOpen(true);
+  };
+  React15.useEffect(() => {
+    if (!open) return;
+    const close = (e) => { if (e.key === "Escape") setOpen(false); };
+    window.addEventListener("keydown", close);
+    return () => window.removeEventListener("keydown", close);
+  }, [open]);
+  const shown = values.filter((v) => !q.trim() || show(v).toLowerCase().indexOf(q.trim().toLowerCase()) >= 0);
+  const allOn = pick && shown.every((v) => pick.has(v));
+  const box = open && pos
+    ? createPortal(
+        sbH("div", { className: "lcfScrim", onMouseDown: () => setOpen(false), onClick: (e) => e.stopPropagation() },
+          sbH("div", { className: "lcfBox", dir: isRTL ? "rtl" : "ltr", style: { left: pos.left, top: pos.top, width: pos.w }, onMouseDown: (e) => e.stopPropagation() },
+            sbH("input", { type: "text", className: "lcfFind", autoFocus: true, placeholder: isRTL ? "חיפוש" : "Search", value: q, onChange: (e) => setQ(e.target.value) }),
+            sbH("label", { className: "lcfItem lcfAll" },
+              sbH("input", { type: "checkbox", checked: !!allOn, onChange: () => {
+                const n = new Set(pick);
+                shown.forEach((v) => { if (allOn) n.delete(v); else n.add(v); });
+                setPick(n);
+              } }),
+              sbH("span", null, isRTL ? "(בחירת הכול)" : "(Select all)")),
+            sbH("div", { className: "lcfList" }, shown.map((v) => sbH("label", { key: v, className: "lcfItem" },
+              sbH("input", { type: "checkbox", checked: pick.has(v), onChange: () => { const n = new Set(pick); if (n.has(v)) n.delete(v); else n.add(v); setPick(n); } }),
+              sbH("span", { dir: "auto" }, show(v))))),
+            sbH("div", { className: "lcfBtns" },
+              sbH("button", { type: "button", className: "sgBtn", onClick: () => {
+                setOpen(false);
+                onChange(values.every((v) => pick.has(v)) ? null : values.filter((v) => pick.has(v)));
+              } }, isRTL ? "אישור" : "OK"),
+              sbH("button", { type: "button", className: "sgBtn ghost", disabled: !active, onClick: () => { setOpen(false); onChange(null); } }, isRTL ? "ניקוי סינון" : "Clear filter")))),
+        document.body)
+    : null;
+  return sbH(React15.Fragment, null,
+    sbH("button", {
+      ref: btnRef, type: "button", className: `lcfBtn ${active ? "on" : ""}`.trim(),
+      title: isRTL ? (active ? "מסונן — לחיצה לשינוי" : "סינון") : (active ? "Filtered — click to change" : "Filter"),
+      onClick: openIt, onMouseDown: (e) => e.stopPropagation()
+    }, sbH("svg", { width: 11, height: 11, viewBox: "0 0 24 24", fill: active ? "currentColor" : "none", stroke: "currentColor", strokeWidth: 2.4, strokeLinejoin: "round" },
+      sbH("path", { d: "M3 4h18l-7 8.5V19l-4 2v-8.5z" }))),
+    box);
+}
+function LliCard({ appIsRTL, boqData, boqFlags, onChangeBoqFlags, rows, onChangeRows, canEdit, projectId, projectName, printBrand, contacts, contactsCatalog, scheduleData, viewerRole, onChangeBoardCats, onRestoreEverywhere, onCategoryEverywhere, sentCodes, sbProps, sdData, sdProps }) {
   // 28.8.26 — no local override. The language button in the top bar is the only
   // one, and every screen follows it.
   const lang = appIsRTL ? "he" : "en";
@@ -12896,6 +13101,22 @@ function LliCard({ appIsRTL, boqData, boqFlags, onChangeBoqFlags, rows, onChange
   // 05.11.26 — every row prints until its V is taken off; a row without its V
   // stays editable but is greyed.
   const [printOff, setPrintOff] = useState6({});
+  // 30.11.26 — the print V on the LLI line: off, the product still prints
+  // (with הוזמן / לא הוזמן) but its order details are left blank.
+  const [lliPrintOff, setLliPrintOff] = useState6({});
+  // 30.11.26 — the Submittal line: which are open, and whether the submittal
+  // form (the submittal card's own) is on screen instead of the board.
+  const [sbOpenRows, setSbOpenRows] = useState6({});
+  // 30.11.26 — the Excel-style filters on the column titles: column → the values kept.
+  const [colFlt, setColFlt] = useState6({});
+  // 30.11.26 — the status grid opens in a pop-up from the toolbar.
+  const [sumOpen, setSumOpen] = useState6(false);
+  const [sbEditing, setSbEditing] = useState6(false);
+  const [sbPrintOffLocal, setSbPrintOffLocal] = useState6(() => ({ ...sbPrintOffMap }));
+  const sbBridge = useRef5({});
+  const sdBridge = useRef5({});
+  const [sdOpenRows, setSdOpenRows] = useState6({});
+  const [sdPrintOffLocal, setSdPrintOffLocal] = useState6(() => ({ ...sdPrintOffMap }));
   const [busyRow, setBusyRow] = useState6(null);
   const [poNote, setPoNote] = useState6(null);
   const [printAsk, setPrintAsk] = useState6(null);
@@ -12912,7 +13133,7 @@ function LliCard({ appIsRTL, boqData, boqFlags, onChangeBoqFlags, rows, onChange
   };
   // 05.11.26 — a column title is its own switch: dark, it prints; a click
   // greys it and strikes it through, and it is left out of the PDF and Excel.
-  const thT = (key, cls, label, title) => sbH(
+  const thT = (key, cls, label, title, extra) => sbH(
     "th",
     canEdit
       ? {
@@ -12921,7 +13142,8 @@ function LliCard({ appIsRTL, boqData, boqFlags, onChangeBoqFlags, rows, onChange
           onClick: () => toggleLliCol(key)
         }
       : { className: cls, title },
-    label
+    label,
+    extra || null
   );
   // A date she copied off one cell, waiting to be dropped into others. It is
   // held in the board, not in the system clipboard: the dates in this table go
@@ -12935,6 +13157,40 @@ function LliCard({ appIsRTL, boqData, boqFlags, onChangeBoqFlags, rows, onChange
   // Which row has its schedule warning open. One at a time: the note is a
   // sentence, not a column, and two of them at once is a mess.
   const [clashAt, setClashAt] = useState6(null);
+  // 30.11.26 — Item Tracker: which products have their LLI line opened (+).
+  // Kept on screen only; every product starts closed.
+  const [lliOpen, setLliOpen] = useState6({});
+  const COLS = canEdit ? 12 : 8;
+  // 30.11.26 — the submittals of every product, read the way the submittal
+  // board reads them: its rows by BOQ code, or the records filed on the code.
+  const sbOn = !!(canEdit && sbProps);
+  const sbList = sbOn ? (sbProps.submittals || []).map((x) => sbMergeApproval(x, sbProps.submittalApprovals)) : [];
+  const sbRowMeta = sbOn ? (sbProps.submittalRowMeta || {}) : {};
+  const sbBoardByCode = {};
+  if (sbOn) {
+    try {
+      sbBoardRows({ list: sbList, boqData, boqFlags, chkOff: sbProps.submittalChkOff || {}, lliRows: rows || {},
+        categories: sbFoldersFor(boqData, boqFlags, rows || {}, sbList), lang, rowMeta: sbRowMeta })
+        .forEach((x) => { if (x.kind === "line" && x.code && !sbBoardByCode[x.code]) sbBoardByCode[x.code] = x; });
+    } catch (e) { console.warn("[awdash] submittal rows", e); }
+  }
+  const sbOfRow = (r) => {
+    const b = sbBoardByCode[r.code];
+    if (b && b.hits.length) return b;
+    const codes = [r.code].concat(((r.product && r.product.items) || []).map((it) => it.code));
+    const hits = sbList.filter((x) => (x.lliKey ? x.lliKey === r.code : codes.indexOf(x.boqCode) >= 0));
+    if (!hits.length) return b || null;
+    const lead = hits.slice().sort((x, y) => (Number(y.rev) || 0) - (Number(x.rev) || 0))[0];
+    const approved = hits.filter((x) => { const st = sbStatusOf(x); return st === "approved" || st === "approvedNoted"; })
+      .sort((x, y) => String(sbSignedAt(y) || "").localeCompare(String(sbSignedAt(x) || "")))[0] || null;
+    return {
+      key: `${lead.category}:${r.code}`, cat: { key: lead.category }, hits, lead, approved,
+      status: approved ? sbStatusOf(approved) : sbStatusOf(lead),
+      signed: approved ? sbSignedAt(approved) : sbSignedAt(lead),
+      due: String(lead.requiredApprovalDate || "").slice(0, 10),
+      model: String(lead.modelCode || "").trim()
+    };
+  };
   // Searching the board by the mark she gave a row.
   // Ctrl-F, in the board. She types a word and the table walks her to every row
   // it appears in, one at a time, marking the cell it was found in — the way a
@@ -12982,7 +13238,7 @@ function LliCard({ appIsRTL, boqData, boqFlags, onChangeBoqFlags, rows, onChange
     if (!tbl) return;
     const measure = () => {
       let acc = 0;
-      ["cCat", "cMark", "cDesc", "cImg"].forEach((c, i) => {
+      ["cCat", "cMark", "cDesc"].forEach((c, i) => {
         tbl.style.setProperty(`--fz${i}`, `${acc}px`);
         const th = tbl.querySelector(`thead th.${c}`);
         // offsetWidth, not the on-screen box: the board sits inside a scaled
@@ -13220,8 +13476,26 @@ function LliCard({ appIsRTL, boqData, boqFlags, onChangeBoqFlags, rows, onChange
         onClose: () => setRestoreAsk(false)
       })
     : null;
+  const colVal = (r, key) => {
+    const v = lliRowOf(data, r.code);
+    const t = (x) => String(x == null ? "" : x).trim();
+    if (key === "section") return r.source === "boq" ? r.code : L("manual");
+    if (key === "category") return t(boardCatLabel(r.category, "", lang));
+    if (key === "typeMark") return t(v.typeMark);
+    if (key === "desc") return t(String(v.desc || r.title || "").split("\n")[0]);
+    if (key === "supplier") return t(v.supplier || boardTradeCompany(contacts, contactsCatalog, r.category, lang));
+    if (key === "qtyBoq") return t(r.qty);
+    if (key === "unit") return t(r.unit ? boqUnit(r.unit, lang) : "");
+    return "";
+  };
+  const passCols = (r) => Object.keys(colFlt).every((k) => !Array.isArray(colFlt[k]) || colFlt[k].indexOf(colVal(r, k)) >= 0);
+  const colValues = (key) => Array.from(new Set(all.filter((r) => !isRemoved(r)).map((r) => colVal(r, key))))
+    .sort((a, b) => (key === "section" || key === "qtyBoq" ? a.localeCompare(b, "en", { numeric: true }) : a.localeCompare(b, lang === "he" ? "he" : "en")));
+  const fBtn = (key) => sbH(LliColFilter, { values: colValues(key), selected: colFlt[key], isRTL, onChange: (arr) => { const n = { ...colFlt }; if (arr) n[key] = arr; else delete n[key]; setColFlt(n); } });
+  const fltOn = Object.keys(colFlt).length > 0;
   const visible = all.filter((r) =>
     !isRemoved(r) &&
+    passCols(r) &&
     (cat === "all" || catKeyOfRow(r) === cat) &&
     // The administrator sees the whole board — the "הצגה" tick tells her which
     // rows are on it. A client sees only the rows that are on (29.8.26).
@@ -13294,24 +13568,33 @@ function LliCard({ appIsRTL, boqData, boqFlags, onChangeBoqFlags, rows, onChange
   // where it stays. The discipline is only the fallback, for rows made before
   // this and for a row created with nothing to stand on.
   // ---------------------------------------------------------------------------
+  // 30.11.26 — a row can be carried into another chapter. It is shown there,
+  // and its category stays what the BOQ says; carried back home, the mark goes.
   const homeOf = (r) => {
-    if (r.chapter) return r.chapter;
     const home = (data[r.code] || {}).homeChapter;
+    if (home === "manual") return null;
     if (home && chapterByCode[home]) return chapterByCode[home];
+    if (r.chapter) return r.chapter;
     return (r.category && chapterOfCategory[r.category]) || null;
   };
   // Grouped under their chapter, in BOQ order; anything with no home comes last.
-  const groups = [];
-  visible.forEach((r) => {
-    const ch = homeOf(r);
+  // 30.11.26 — every row's own BOQ chapter is listed even when she carried all
+  // its rows elsewhere, so while a row is being dragged it can be carried back.
+  const allGroups = [];
+  const groupOf = (ch) => {
     const key = ch ? ch.code : "manual";
-    let g = groups.find((x) => x.key === key);
+    let g = allGroups.find((x) => x.key === key);
     if (!g) {
       g = { key, ch, title: ch ? `${ch.code} · ${boqText(ch, lang)}` : L("manual"), rows: [] };
-      groups.push(g);
+      allGroups.push(g);
     }
-    g.rows.push(r);
+    return g;
+  };
+  visible.forEach((r) => {
+    if (r.chapter) groupOf(r.chapter);
+    groupOf(homeOf(r)).rows.push(r);
   });
+  const groups = allGroups.filter((g) => g.rows.length);
   // The order she put them in. A row she has not moved keeps its BOQ position;
   // moving one gives it a number of its own, and the arrows shuffle those.
   groups.forEach((g) => {
@@ -13337,14 +13620,34 @@ function LliCard({ appIsRTL, boqData, boqFlags, onChangeBoqFlags, rows, onChange
   // the next render puts it back where the BOQ had it (29.8.26).
   const dropRow = (g, code, beforeCode) => {
     if (!onChangeRows || code === beforeCode) return;
-    const list = g.rows.filter((x) => x.code !== code);
-    const moved = g.rows.find((x) => x.code === code);
+    const from = groups.find((x) => x.rows.some((y) => y.code === code));
+    const moved = from && from.rows.find((x) => x.code === code);
     if (!moved) return;
+    const list = g.rows.filter((x) => x.code !== code);
     const at = beforeCode == null ? list.length : list.findIndex((x) => x.code === beforeCode);
     list.splice(at < 0 ? list.length : at, 0, moved);
     const next = { ...data };
     list.forEach((x, k) => { next[x.code] = { ...lliRowOf(data, x.code), order: k }; });
+    if (from !== g) {
+      const cur = { ...next[code] };
+      if (g.key === "manual") cur.homeChapter = "manual";
+      else if (moved.chapter && moved.chapter.code === g.key) delete cur.homeChapter;
+      else cur.homeChapter = g.key;
+      next[code] = cur;
+    }
     onChangeRows(next);
+  };
+  // 30.11.26 — the row itself is the handle: grabbing its background carries
+  // it. Grabbing a box, a button or the picture does what it always did, so
+  // selecting words in a cell never picks the row up.
+  const lliGrabbable = (el) => !(el && el.closest && el.closest("input, textarea, select, button, a, label, img, [contenteditable], .lliImgCell"));
+  const armDrag = (e) => { if (canEdit) e.currentTarget.draggable = lliGrabbable(e.target); };
+  const disarmDrag = (e) => { e.currentTarget.draggable = false; };
+  const startDrag = (code, groupKey) => (e) => {
+    if (e.target !== e.currentTarget) return;
+    e.dataTransfer.effectAllowed = "move";
+    try { e.dataTransfer.setData("text/plain", code); } catch (_) {}
+    setDrag({ code, group: groupKey, over: code, overGroup: groupKey });
   };
 
   // Ctrl+V anywhere on the page goes to the picture cell she selected. Without
@@ -13476,13 +13779,13 @@ function LliCard({ appIsRTL, boqData, boqFlags, onChangeBoqFlags, rows, onChange
           v.supplier || boardTradeCompany(contacts, contactsCatalog, r.category, lg) || "",
           r.qty == null ? "" : r.qty,
           r.unit ? boqUnit(r.unit, lg) : "",
-          v.qtyActual,
+          lliPrintOff[r.code] ? "" : v.qtyActual,
           yn(v.ordered),
-          v.ordered ? v.po : "",
-          v.ordered && v.poDate ? sbFmtDate(v.poDate) : "",
-          v.ordered && v.eta ? sbFmtDate(v.eta) : "",
-          v.ordered && v.etaActual ? sbFmtDate(v.etaActual) : "",
-          v.ordered ? lliStatusLabel(v.status, lg) : ""
+          v.ordered && !lliPrintOff[r.code] ? v.po : "",
+          v.ordered && !lliPrintOff[r.code] && v.poDate ? sbFmtDate(v.poDate) : "",
+          v.ordered && !lliPrintOff[r.code] && v.eta ? sbFmtDate(v.eta) : "",
+          v.ordered && !lliPrintOff[r.code] && v.etaActual ? sbFmtDate(v.etaActual) : "",
+          v.ordered && !lliPrintOff[r.code] ? lliStatusLabel(v.status, lg) : ""
         ]);
         imgs.push(v.image || null);
         tone.push(v.ordered ? "ok" : "");
@@ -13554,7 +13857,9 @@ function LliCard({ appIsRTL, boqData, boqFlags, onChangeBoqFlags, rows, onChange
       body = body.map((row) => keep.map((i) => row[i]));
     }
     // Then the columns she unticked in the table's titles (21.10.26).
-    ({ head, widths, types: colTypes, body, imgCol } = sbDropCols({ head, widths, types: colTypes, body, keys, imgCol }, lliHide));
+    ({ head, widths, types: colTypes, body, imgCol, keys } = sbDropCols({ head, widths, types: colTypes, body, keys, imgCol }, lliHide));
+    // 30.11.26 — the order details print only when she says so (default: no).
+    if (!(H.asks && H.asks.orderDetails)) ({ head, widths, types: colTypes, body, imgCol } = sbDropCols({ head, widths, types: colTypes, body, keys, imgCol }, LLI_ORDER_DETAIL_KEYS));
     if (imgCol < 0) imgCol = null;
     const O = boardOrderBy({ body, imgs, tone: g.tone }, ...lliOrderOf(g, H));
     const res = await boardExportXlsx({
@@ -13580,6 +13885,7 @@ function LliCard({ appIsRTL, boqData, boqFlags, onChangeBoqFlags, rows, onChange
 // Every column the LLI sheets can carry, in their order (21.10.26).
 var LLI_EXPORT_KEYS = ["section", "category", "typeMark", "desc", "image", "supplier", "qtyBoq", "unit", "qtySurveyor",
   "ordered", "poNo", "poDate", "eta", "etaActual", "status"];
+var LLI_ORDER_DETAIL_KEYS = ["qtySurveyor", "poNo", "poDate", "eta", "etaActual", "status"];
 var LLI_CLIENT_KEYS = ["section", "category", "typeMark", "desc", "image", "status"];
 var LLI_CONTRACTOR_KEYS = ["section", "category", "typeMark", "desc", "image", "supplier", "eta", "etaActual", "status"];
   const onPdf = (printLang, audience, hdr) => {
@@ -13624,7 +13930,9 @@ var LLI_CONTRACTOR_KEYS = ["section", "category", "typeMark", "desc", "image", "
         body = body.map((row) => keep.map((i) => row[i]));
       }
       // Then the columns she unticked in the table's titles (21.10.26).
-      ({ head, widths, body, imgCol } = sbDropCols({ head, widths, types: head.map(() => "text"), body, keys, imgCol }, lliHide));
+      ({ head, widths, body, imgCol, keys } = sbDropCols({ head, widths, types: head.map(() => "text"), body, keys, imgCol }, lliHide));
+      // 30.11.26 — the order details print only when she says so (default: no).
+      if (!(H.asks && H.asks.orderDetails)) ({ head, widths, body, imgCol } = sbDropCols({ head, widths, types: head.map(() => "text"), body, keys, imgCol }, LLI_ORDER_DETAIL_KEYS));
       if (imgCol < 0) imgCol = null;
       const O = boardOrderBy({ body, imgs, tone: g.tone }, ...lliOrderOf(g, H));
       boardExportPdf({
@@ -13738,52 +14046,133 @@ var LLI_CONTRACTOR_KEYS = ["section", "category", "typeMark", "desc", "image", "
     });
   }
 
-  return sbH(
+  const sbCardEl = sbOn
+    ? sbH(SubmittalCard, { ...sbProps, headless: true, bridge: sbBridge, onEditing: setSbEditing })
+    : null;
+  const sdCardEl = canEdit && sdProps ? sbH(SdCard, { ...sdProps, headless: true, bridge: sdBridge }) : null;
+  return sbH(React15.Fragment, null, sbCardEl, sdCardEl, sbEditing ? null : sbH(
     "div",
     { className: "lliCard", dir: isRTL ? "rtl" : "ltr" },
-    // 05.11.26 — no second title: the screen's own heading already says it.
-    // The category filter is the first thing on the page, on purpose.
-    sbH(
-      "div",
-      { className: "lliFilter sbCatBar" },
-      catChip("all", L("allCats")),
-      // Only the disciplines that are actually on this board, so the row of
-      // chips is a summary and not a wall of buttons. It follows the rows as
-      // they are edited — nothing waits for a refresh (29.8.26).
-      inUseCats.map((c) => catChip(c.key, c.label))
-    ),
-    // The tally stands on its own line, centred, with the search for a mark
-    // beside it: the marks already on the board are offered as a list, so she
-    // does not have to remember how one was spelled (29.8.26).
-    sbH(
-      "div",
-      { className: "lliTally" },
-      sbH("span", { className: "lliCount" }, `${visible.length} ${L("rowsOf")} · ${orderedCount} ${L("ordersOf")}`)
-    ),
+    // 30.11.26 — Item Tracker: no category buttons (the column titles filter,
+    // as in Excel) and no "rows · ordered" line. Instead three status bars,
+    // counted off the rows on screen: LLI, Submittal, SD.
+    (() => {
+      const tile = (x) => sbH("div", { key: x.key, className: `sbSumBox ${x.key}`, style: { background: x.bg, color: x.ink } }, sbH("b", null, x.n), sbH("span", null, x.label));
+      const T = (he, en) => (lang === "he" ? he : en);
+      const lc = { supplied: 0, ordered: 0, notOrdered: 0 };
+      visible.forEach((r) => {
+        const v = lliRowOf(data, r.code);
+        if (v.ordered && v.status === "supplied") lc.supplied++;
+        else if (v.ordered) lc.ordered++;
+        else lc.notOrdered++;
+      });
+      // A grid: the same six columns on every line, so like stands under like
+      // (approved / supplied, waiting / ordered, … not yet, total).
+      // 30.11.26 — "הוחזרו לתיקון" stands last, after the total, and only
+      // when something was actually returned.
+      // 30.11.26 — no "בהכנה": a draft has not been submitted, so it counts as "טרם הוגשו".
+      let GRID = ["approved", "waiting", "missing", "total", "returned"];
+      const tileOf = (k, n, label) => ({ key: k, n, label: label || sbText(SB_SUM_L[k], lang), bg: SB_SUM_BG[k], ink: SB_SUM_INK[k] });
+      const lliTiles = [
+        tileOf("approved", lc.supplied, T("סופקו", "Supplied")),
+        tileOf("waiting", lc.ordered, T("הוזמנו", "Ordered")),
+        tileOf("missing", lc.notOrdered, T("לא הוזמנו", "Not ordered")),
+        tileOf("total", visible.length),
+        null
+      ];
+      const gridOf = (keys) => {
+        const cc = { approved: 0, waiting: 0, returned: 0, draft: 0, missing: 0 };
+        keys.forEach((k) => { cc[k === "draft" ? "missing" : k]++; });
+        return GRID.map((k) => tileOf(k, k === "total" ? keys.length : cc[k]));
+      };
+      const sbTiles = sbOn ? gridOf(visible.map((r) => {
+        const x = sbOfRow(r);
+        const lead = x && x.lead;
+        if (x && x.approved) return "approved";
+        if (!lead) return "missing";
+        if (!lead.sent) return "draft";
+        if (x.status === "revise" || x.status === "rejected") return "returned";
+        return "waiting";
+      })) : null;
+      const sdTiles = (() => {
+        if (!sdData) return null;
+        const keys = visible.filter((r) => flagOf(r, "sd")).map((r) => {
+          const sv = sdRowOf(sdData.rows || {}, r.code);
+          if (sdApprovalOf(sdData.approvals, r.code) || SD_DONE.indexOf(sv.status) >= 0) return "approved";
+          if (sv.status === "revise") return "returned";
+          if (sv.status === "submitted" || sv.toClient) return "waiting";
+          if (sv.status === "drafting") return "draft";
+          return "missing";
+        });
+        return gridOf(keys);
+      })();
+      const anyBack = [sbTiles, sdTiles].some((t) => t && t[4] && t[4].n > 0);
+      if (!anyBack) [lliTiles, sbTiles, sdTiles].forEach((t) => { if (t) t.length = 4; });
+      const bar = (name, tiles) => (tiles
+        ? [sbH("span", { key: name, className: "trkSumName" }, name)].concat(tiles.map((x, i) => (x ? tile(x) : sbH("span", { key: `${name}-${i}`, className: "trkSumGap" }))))
+        : []);
+      return sbH(React15.Fragment, null,
+        sumOpen
+          ? createPortal(
+              sbH("div", { className: "printAskScrim", onClick: () => setSumOpen(false) },
+                sbH("div", { className: "printAskBox trkSumPop", dir: isRTL ? "rtl" : "ltr", onClick: (e) => e.stopPropagation() },
+                  sbH("button", { type: "button", className: "printAskX", "aria-label": "Close", onClick: () => setSumOpen(false) }, "\u00d7"),
+                  sbH("h3", null, T("סטטוס", "Status")),
+                  sbH("div", { className: "trkSumGrid", role: "status", style: { gridTemplateColumns: `96px repeat(${anyBack ? 5 : 4}, 150px)` } }, ...bar("LLI", lliTiles), ...bar("Submittal", sbTiles), ...bar("SD", sdTiles)),
+                  fltOn ? sbH("p", { className: "trkSumNote" }, T("הספירה היא של השורות המסוננות בלבד", "Counted over the filtered rows only")) : null)),
+              document.body)
+          : null,
+        fltOn ? sbH("div", { className: "trkFltNote" },
+          sbH("span", null, T("הטבלה מסוננת", "The table is filtered")),
+          sbH("button", { type: "button", className: "sgBtn", onClick: () => setColFlt({}) }, T("ניקוי כל הסינונים", "Clear every filter"))) : null);
+    })(),
     restoreDialog,
-    // Nothing is thrown away: what she removed is counted here and comes back
-    // — every line, or the ones she picks (05.11.26).
-    canEdit && removedCount
-      ? sbH(
-          "div",
-          { className: "lliOffBar" },
-          sbH("span", null, `${removedCount} ${L("removedSome")}`),
-          sbH(
-            "button",
-            {
-              type: "button",
-              className: "lliOffRestore",
-              onClick: () => setRestoreAsk(true)
-            },
-            sbH(RotateCcw, { size: 12, strokeWidth: 2.4 }),
-            " ",
-            L("restoreAll")
-          )
-        )
-      : null,
     sbH(
       "div",
-      { className: "lliMarkFind" },
+      { className: "lliBar" },
+      poNote ? sbH("span", { className: "lliPoNote" }, poNote) : null,
+      // What is on the board's clipboard, in words, with a way to put it down.
+      dateClip
+        ? sbH(
+            "span",
+            { className: "lliDateHeld" },
+            sbH(CopyDate, { size: 12, strokeWidth: 2.2 }),
+            ` ${L("dateHeld")}: ${sbFmtDate(dateClip)} `,
+            sbH("button", { type: "button", className: "sbLinkBtn", onClick: () => setDateClip(null) }, L("dateDrop"))
+          )
+        : null,
+      // A client and the main contractor look at the board; they do not take it
+      // away with them. Export, and the way behind the ticks, belong to the
+      // system administrator (29.8.26).
+      // 21.10.26 — only the language is asked; the columns are the ticks.
+      printAsk
+        ? sbH(PrintLangAsk, {
+            titles: lliTitles,
+            orders: BOARD_ORDERS.concat([["sup", "ספק", "Supplier"]]),
+            filters: lliFilters(),
+            tones: true,
+            asks: [{ key: "orderDetails", he: "הצגת פרטי הזמנה", en: "Order details", dflt: false }],
+            onPick: (lg, who, hdr) => { setPrintAsk(null); printAsk(lg, "admin", hdr); },
+            onClose: () => setPrintAsk(null)
+          })
+        : null
+
+    ),
+    // 30.11.26 — one toolbar right above the table: on the right "הוספת
+    // שורה" and the status pop-up, the free search in the middle, the PDF and
+    // the workbook on the left.
+    sbH("div", { className: "trkTools" },
+      sbH("div", { className: "trkToolsStart" },
+        canEdit ? sbH("button", {
+          type: "button", className: "trkAddBtn", onClick: addManual,
+          title: anchorRow ? L("addUnder") : L("addRow")
+        }, sbH(Plus2, { size: 16, strokeWidth: 2.6 }), " ", L("addRow")) : null,
+        sbH("button", { type: "button", className: "trkIconBtn", title: lang === "he" ? "סטטוס" : "Status", "aria-label": lang === "he" ? "סטטוס" : "Status", onClick: () => setSumOpen(true) },
+          sbH("svg", { width: 18, height: 18, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 2, strokeLinecap: "round" },
+            sbH("path", { d: "M4 20V10M10 20V4M16 20v-7M22 20H2" })))),
+    sbH(
+      "div",
+      { className: "lliMarkFind trkFind" },
       sbH("input", {
         type: "search",
         className: "lliMarkInput",
@@ -13835,42 +14224,13 @@ var LLI_CONTRACTOR_KEYS = ["section", "category", "typeMark", "desc", "image", "
         ? sbH("button", { type: "button", className: "sbLinkBtn", onClick: () => { setMarkQuery(""); setHitIx(0); } }, L("clearFind"))
         : null
     ),
-    sbH(
-      "div",
-      { className: "lliBar" },
-      poNote ? sbH("span", { className: "lliPoNote" }, poNote) : null,
-      // What is on the board's clipboard, in words, with a way to put it down.
-      dateClip
-        ? sbH(
-            "span",
-            { className: "lliDateHeld" },
-            sbH(CopyDate, { size: 12, strokeWidth: 2.2 }),
-            ` ${L("dateHeld")}: ${sbFmtDate(dateClip)} `,
-            sbH("button", { type: "button", className: "sbLinkBtn", onClick: () => setDateClip(null) }, L("dateDrop"))
-          )
-        : null,
-      // A client and the main contractor look at the board; they do not take it
-      // away with them. Export, and the way behind the ticks, belong to the
-      // system administrator (29.8.26).
-      canEdit ? sbH("button", {
-        type: "button", className: "ghostBtn small", onClick: addManual,
-        title: anchorRow ? L("addUnder") : L("addRow")
-      }, sbH(Plus2, { size: 14, strokeWidth: 2.2 }), " ", L("addRow")) : null,
-      canEdit ? sbH("button", { type: "button", className: "ghostBtn small", onClick: () => setPrintAsk(() => onExcel) }, sbH(Download2, { size: 14, strokeWidth: 2 }), " Excel") : null,
-      canEdit ? sbH("button", { type: "button", className: "ghostBtn small", onClick: () => setPrintAsk(() => onPdf) }, sbH(Download2, { size: 14, strokeWidth: 2 }), " PDF") : null,
-      // 21.10.26 — only the language is asked; the columns are the ticks.
-      printAsk
-        ? sbH(PrintLangAsk, {
-            titles: lliTitles,
-            orders: BOARD_ORDERS.concat([["sup", "ספק", "Supplier"]]),
-            filters: lliFilters(),
-            tones: true,
-            onPick: (lg, who, hdr) => { setPrintAsk(null); printAsk(lg, "admin", hdr); },
-            onClose: () => setPrintAsk(null)
-          })
-        : null
-
-    ),
+      sbH("div", { className: "trkToolsEnd" },
+        // 30.11.26 — lines she removed come back from here; no count on the page.
+        canEdit ? sbH("button", { type: "button", className: "ghostBtn small", disabled: !removedCount, onClick: () => setRestoreAsk(true),
+          title: removedCount ? `${removedCount} ${L("removedSome")}` : (lang === "he" ? "אין סעיפים שהוסרו" : "Nothing removed") },
+          sbH(RotateCcw, { size: 13, strokeWidth: 2.2 }), " ", L("restoreAll")) : null,
+        canEdit ? sbH("button", { type: "button", className: "ghostBtn small", onClick: () => setPrintAsk(() => onPdf) }, sbH(Download2, { size: 14, strokeWidth: 2 }), " PDF") : null,
+        canEdit ? sbH("button", { type: "button", className: "ghostBtn small", onClick: () => setPrintAsk(() => onExcel) }, sbH(Download2, { size: 14, strokeWidth: 2 }), " Excel") : null)),
     !boqData ? sbH("p", { className: "lliNote" }, L("noBoq")) : null,
     // The bill of quantities, offered to any row that wants to name the item it
     // answers. One list for the whole table (15.10.26).
@@ -13890,7 +14250,7 @@ var LLI_CONTRACTOR_KEYS = ["section", "category", "typeMark", "desc", "image", "
           { className: "lliTableWrap", ref: wrapRef },
           sbH(
             "table",
-            { className: "lliTable lliFreeze" },
+            { className: "lliTable lliFreeze lliTracker" },
             sbH(
               "thead",
               null,
@@ -13910,22 +14270,6 @@ var LLI_CONTRACTOR_KEYS = ["section", "category", "typeMark", "desc", "image", "
                 // 06.11.26 — who sees the row in the apps ("רשימת חומרי גמר"):
                 // the trades, the project manager, client / supervision.
                 canEdit ? sbH("th", { className: "cApp" }, isRTL ? "אפליקציה" : "App") : null,
-                canEdit ? sbH("th", { className: "cGrip" }, "") : null,
-                thT("section", "cSec", L("section")),
-                thT("category", "cCat", L("category")),
-                thT("typeMark", "cMark", L("typeMark")),
-                thT("desc", "cDesc", L("desc")),
-                thT("supplier", "cSup", L("supplier")),
-                thT("qtyBoq", "cQty", L("qtyBoq")),
-                thT("unit", "cUnit", L("unit")),
-                thT("qtySurveyor", "cQty", L("qtySurveyor")),
-                thT("image", "cImg", L("image")),
-                thT("ordered", "cOrd", L("ordered")),
-                thT("poNo", "cPo", L("poNo")),
-                thT("poDate", "cPoD", L("poDate")),
-                thT("eta", "cEta", L("eta")),
-                thT("etaActual", "cEta", L("etaActual")),
-                thT("status", "cSt", L("status")),
                 // 05.11.26 — a click on the title ticks every row on screen, or
                 // clears every one.
                 canEdit ? sbH("th", {
@@ -13940,19 +14284,37 @@ var LLI_CONTRACTOR_KEYS = ["section", "category", "typeMark", "desc", "image", "
                     onChangeRows(next);
                   }
                 }, L("byRoomCol")) : null,
+                thT("section", "cSec", L("section"), void 0, fBtn("section")),
+                thT("category", "cCat", L("category"), void 0, fBtn("category")),
+                thT("typeMark", "cMark", L("typeMark"), void 0, fBtn("typeMark")),
+                thT("desc", "cDesc", L("desc"), void 0, fBtn("desc")),
+                thT("supplier", "cSup", L("supplier"), void 0, fBtn("supplier")),
+                thT("qtyBoq", "cQty", L("qtyBoq"), void 0, fBtn("qtyBoq")),
+                thT("unit", "cUnit", L("unit"), void 0, fBtn("unit")),
+                thT("image", "cImg", L("image")),
                 canEdit ? sbH("th", { className: "cTrash" }, "") : null
               )
             ),
-            groups.map((g) =>
+            (drag ? allGroups : groups).map((g) =>
               sbH(
                 "tbody",
                 { key: g.key },
-                sbH("tr", { className: "lliChapter" }, sbH("td", { colSpan: canEdit ? 20 : 15 }, g.title)),
+                sbH("tr", {
+                  className: `lliChapter ${drag && drag.overGroup === g.key && g.rows.length && drag.over === g.rows[0].code ? "lliChapterDrop" : ""}`.trim(),
+                  onDragOver: canEdit ? (e) => {
+                    if (!drag) return;
+                    e.preventDefault();
+                    const target = g.rows.length ? g.rows[0].code : null;
+                    if (drag.over !== target || drag.overGroup !== g.key) setDrag({ ...drag, over: target, overGroup: g.key });
+                    autoScrollTick(e.clientY);
+                  } : void 0,
+                  onDrop: canEdit ? (e) => { e.preventDefault(); if (drag) dropRow(g, drag.code, drag.over); setDrag(null); autoScrollStop(); } : void 0
+                }, sbH("td", { colSpan: COLS }, g.title)),
                 g.rows.map((r) => {
                   const v = lliRowOf(data, r.code);
                   const hidden = isHidden(r);
                   const dragging = drag && drag.code === r.code;
-                  const lineAbove = drag && drag.over === r.code && drag.code !== r.code;
+                  const lineAbove = drag && drag.over === r.code && drag.overGroup === g.key && drag.code !== r.code;
                   const rowEl = sbH(
                     "tr",
                     {
@@ -13960,14 +14322,16 @@ var LLI_CONTRACTOR_KEYS = ["section", "category", "typeMark", "desc", "image", "
                       // The row the find is standing on carries the reference,
                       // so the board can bring it into view (30.8.26).
                       ref: hitNow === r.code ? hitRef : void 0,
-                      className: `${anchorRow === r.code && canEdit ? "lliHere" : ""} ${v.ordered ? "lliDone" : ""} ${dragging ? "lliDragging" : ""} ${lineAbove ? "lliDropHere" : ""} ${isHit(r.code) ? "lliHit" : ""} ${hitNow === r.code ? "lliHitNow" : ""} ${printOff[r.code] ? "prOff" : ""}`.trim(),
+                      className: `${anchorRow === r.code && canEdit ? "lliHere" : ""} ${dragging ? "lliDragging" : ""} ${lineAbove ? "lliDropHere" : ""} ${isHit(r.code) ? "lliHit" : ""} ${hitNow === r.code ? "lliHitNow" : ""} ${printOff[r.code] ? "prOff" : ""}`.trim(),
                       // Wherever she puts the cursor in this row, this is now
                       // the row a new one is added under.
                       onFocusCapture: () => standOn(r.code),
-                      onMouseDown: () => standOn(r.code),
+                      onMouseDown: (e) => { standOn(r.code); armDrag(e); },
+                      onMouseUp: canEdit ? disarmDrag : void 0,
+                      onDragStart: canEdit ? startDrag(r.code, g.key) : void 0,
                       onDragOver: canEdit
                         ? (e) => {
-                            if (!drag || drag.group !== g.key) return;
+                            if (!drag) return;
                             e.preventDefault();
                             e.dataTransfer.dropEffect = "move";
                             // The line is drawn above the row the cursor is on,
@@ -13978,7 +14342,7 @@ var LLI_CONTRACTOR_KEYS = ["section", "category", "typeMark", "desc", "image", "
                             const list = g.rows;
                             const i = list.findIndex((x) => x.code === r.code);
                             const target = past ? (list[i + 1] ? list[i + 1].code : null) : r.code;
-                            if (drag.over !== target) setDrag({ ...drag, over: target });
+                            if (drag.over !== target || drag.overGroup !== g.key) setDrag({ ...drag, over: target, overGroup: g.key });
                             // Near the top or the bottom edge of the box, the
                             // list scrolls itself, so a row can be carried past
                             // what happens to be on screen (29.8.26).
@@ -13988,12 +14352,12 @@ var LLI_CONTRACTOR_KEYS = ["section", "category", "typeMark", "desc", "image", "
                       onDrop: canEdit
                         ? (e) => {
                             e.preventDefault();
-                            if (drag && drag.group === g.key) dropRow(g, drag.code, drag.over);
+                            if (drag) dropRow(g, drag.code, drag.over);
                             setDrag(null);
                             autoScrollStop();
                           }
                         : void 0,
-                      onDragEnd: canEdit ? () => { setDrag(null); autoScrollStop(); } : void 0
+                      onDragEnd: canEdit ? (e) => { disarmDrag(e); setDrag(null); autoScrollStop(); } : void 0
                     },
                     // The grip is a column of its own at the very edge of the
                     // table, so it is a straight line down the side instead of
@@ -14002,9 +14366,7 @@ var LLI_CONTRACTOR_KEYS = ["section", "category", "typeMark", "desc", "image", "
                       ? sbH(
                           "td",
                           { className: "cRoom prKeep" },
-                          sbH("input", {
-                            type: "checkbox",
-                            className: "lliShowTick",
+                          sbH(PrintTick, {
                             checked: !printOff[r.code],
                             title: isRTL ? "להדפסה ולאקסל" : "Print / Excel",
                             onChange: () => setPrintOff({ ...printOff, [r.code]: !printOff[r.code] })
@@ -14025,29 +14387,23 @@ var LLI_CONTRACTOR_KEYS = ["section", "category", "typeMark", "desc", "image", "
                             sbH("circle", { cx: 12, cy: 12, r: 3, fill: on ? "currentColor" : "none" })));
                         })())
                       : null,
+                    // BY ROOM: this row is also part of the room search. What
+                    // travels there is the four things a room screen needs —
+                    // the category, the mark, the description and the photo —
+                    // and it travels live, so editing the row here changes what
+                    // the room screen shows (29.8.26).
                     canEdit
                       ? sbH(
                           "td",
-                          { className: "cGrip" },
-                          sbH(
-                            "span",
-                            {
-                              className: "lliDragHandle",
-                              title: L("dragHint"),
-                              // ONLY the grip drags. When the whole row was
-                              // draggable, selecting a few words inside a cell
-                              // picked the row up instead (29.8.26).
-                              draggable: true,
-                              onDragStart: (e) => {
-                                e.stopPropagation();
-                                e.dataTransfer.effectAllowed = "move";
-                                try { e.dataTransfer.setData("text/plain", r.code); } catch (_) {}
-                                setDrag({ code: r.code, group: g.key, over: r.code });
-                              },
-                              onDragEnd: () => { setDrag(null); autoScrollStop(); }
-                            },
-                            sbH(GripIcon, { size: 13 })
-                          )
+                          { className: "cRoom" },
+                          sbH("input", {
+                            type: "checkbox",
+                            className: "lliShowTick",
+                            checked: !!v.byRoom,
+                            title: L("byRoomHint"),
+                            "aria-label": L("byRoomCol"),
+                            onChange: () => patch(r.code, { byRoom: !v.byRoom })
+                          })
                         )
                       : null,
                     sbH(
@@ -14171,11 +14527,6 @@ var LLI_CONTRACTOR_KEYS = ["section", "category", "typeMark", "desc", "image", "
                     sbH("td", { className: "cUnit", dir: "ltr" }, r.unit ? boqUnit(r.unit, lang) : "—"),
                     sbH(
                       "td",
-                      { className: "cQty" },
-                      sbH("input", { type: "text", className: "lliIn lliNum", dir: "ltr", value: v.qtyActual, readOnly: !canEdit, onChange: (e) => patch(r.code, { qtyActual: e.target.value }) })
-                    ),
-                    sbH(
-                      "td",
                       { className: "cImg" },
                       // A cell, the way a spreadsheet has cells: one click
                       // selects it and Ctrl+V drops the picture in. It used to
@@ -14221,104 +14572,6 @@ var LLI_CONTRACTOR_KEYS = ["section", "category", "typeMark", "desc", "image", "
                         ? sbH("button", { type: "button", className: "lliImgClear", onClick: () => patch(r.code, { image: null }) }, "×")
                         : null
                     ),
-                    sbH(
-                      "td",
-                      { className: "cOrd" },
-                      sbH(
-                        "button",
-                        {
-                          type: "button",
-                          className: `lliOrd ${v.ordered ? "on" : ""}`,
-                          disabled: !canEdit,
-                          onClick: () => patch(r.code, { ordered: !v.ordered })
-                        },
-                        v.ordered ? L("ordered") : L("notOrdered")
-                      )
-                    ),
-                    // 7.9.26 — the purchase order used to be uploaded here, and
-                    // the number, the date, the supplier and the delivery date
-                    // read out of it. It has gone, at her instruction: a
-                    // purchase order carries prices, and there are no prices on
-                    // this site. The four facts that matter are typed.
-                    sbH(
-                      "td",
-                      { className: "cPo" },
-                      // The order number only makes sense once it was ordered.
-                      v.ordered
-                        ? sbH("input", { type: "text", className: "lliIn", dir: "ltr", value: v.po, readOnly: !canEdit, onChange: (e) => patch(r.code, { po: e.target.value }) })
-                        : sbH("span", { className: "lliDash" }, "—")
-                    ),
-                    sbH(
-                      "td",
-                      { className: "cPoD" },
-                      v.ordered
-                        ? dateCell(r.code, "poDate", v.poDate)
-                        : sbH("span", { className: "lliDash" }, "—")
-                    ),
-                    sbH(
-                      "td",
-                      { className: "cEta" },
-                      v.ordered
-                        ? dateCell(r.code, "eta", v.eta)
-                        : sbH("span", { className: "lliDash" }, "—")
-                    ),
-                    sbH(
-                      "td",
-                      { className: "cEta" },
-                      v.ordered
-                        ? sbH(
-                            "div",
-                            { className: "lliEtaCell" },
-                            dateCell(r.code, "etaActual", v.etaActual),
-                            (() => {
-                              const clash = lliScheduleClash(v, scheduleData);
-                              if (!clash) return null;
-                              return sbH("button", {
-                                type: "button",
-                                className: "lliClashBtn",
-                                title: L("clashTitle"),
-                                onClick: () => setClashAt(clashAt === r.code ? null : r.code)
-                              }, sbH(AlertTriangle, { size: 15, strokeWidth: 2.4 }));
-                            })()
-                          )
-                        : sbH("span", { className: "lliDash" }, "—")
-                    ),
-                    sbH(
-                      "td",
-                      { className: "cSt" },
-                      v.ordered
-                        ? sbH(
-                            "select",
-                            {
-                              className: "lliIn lliSel",
-                              value: v.status,
-                              disabled: !canEdit,
-                              style: { color: lliStatusColor(v.status, v.ordered) },
-                              onChange: (e) => patch(r.code, { status: e.target.value })
-                            },
-                            LLI_STATUSES.map((st) => sbH("option", { key: st.key, value: st.key }, lang === "he" ? st.he : st.en))
-                          )
-                        : sbH("span", { className: "lliDash" }, "—")
-                    ),
-                    // BY ROOM: this row is also part of the room search. What
-                    // travels there is the four things a room screen needs —
-                    // the category, the mark, the description and the photo —
-                    // and it travels live, so editing the row here changes what
-                    // the room screen shows (29.8.26).
-                    canEdit
-                      ? sbH(
-                          "td",
-                          { className: "cRoom" },
-                          sbH("input", {
-                            type: "checkbox",
-                            className: "lliShowTick",
-                            checked: !!v.byRoom,
-                            title: L("byRoomHint"),
-                            "aria-label": L("byRoomCol"),
-                            onChange: () => patch(r.code, { byRoom: !v.byRoom })
-                          })
-                        )
-                      : null,
                     // Off the list altogether — the leftmost cell. It comes
                     // back from the bar at the top of the board (30.8.26).
                     canEdit
@@ -14329,42 +14582,422 @@ var LLI_CONTRACTOR_KEYS = ["section", "category", "typeMark", "desc", "image", "
                           }, sbH(Trash2, { size: 13, strokeWidth: 2 })))
                       : null
                   );
-                  // The warning itself, in words, on its own line under the row.
-                  // A tooltip would have hidden it the moment she moved the
-                  // mouse to read the activity names. (3.9.26)
-                  const clashOpen = clashAt === r.code ? lliScheduleClash(v, scheduleData) : null;
-                  if (!clashOpen) return rowEl;
-                  return sbH(
-                    React15.Fragment,
-                    { key: `${r.code}-w` },
-                    rowEl,
-                    sbH(
-                      "tr",
-                      { className: "lliClashRow" },
-                      sbH(
-                        "td",
-                        { colSpan: canEdit ? 20 : 15 },
+                  // 30.11.26 — Item Tracker. Under every product, a line of its own
+                  // for LLI. Closed, it shows the order's state and the "הוזמן"
+                  // switch (the LLI line — and only it — turns green). The + opens
+                  // the order's columns beneath, titled, in the same columns as the
+                  // product above them: they begin under "קטגוריה".
+                  const isOpen = !!lliOpen[r.code];
+                  const clash = v.ordered ? lliScheduleClash(v, scheduleData) : null;
+                  const subDrag = canEdit
+                    ? {
+                        onDragOver: (e) => {
+                          if (!drag) return;
+                          e.preventDefault();
+                          e.dataTransfer.dropEffect = "move";
+                          const i = g.rows.findIndex((x) => x.code === r.code);
+                          const target = g.rows[i + 1] ? g.rows[i + 1].code : null;
+                          if (drag.over !== target || drag.overGroup !== g.key) setDrag({ ...drag, over: target, overGroup: g.key });
+                          autoScrollTick(e.clientY);
+                        },
+                        onDrop: (e) => {
+                          e.preventDefault();
+                          if (drag) dropRow(g, drag.code, drag.over);
+                          setDrag(null);
+                          autoScrollStop();
+                        },
+                        onDragEnd: (e) => { disarmDrag(e); setDrag(null); autoScrollStop(); }
+                      }
+                    : {};
+                  const subCls = (kind, last) => `lliSub ${kind} ${v.ordered ? "lliSubDone" : ""} ${last ? "lliSubLast" : ""} ${dragging ? "lliDragging" : ""} ${printOff[r.code] ? "prOff" : ""}`.trim();
+                  // The print, app, BY ROOM and grip columns carry on down the
+                  // opened lines, so the columns never break.
+                  const lead = () => canEdit
+                    ? [sbH("td", { key: "lp", className: "cRoom" }), sbH("td", { key: "la", className: "cApp" }), sbH("td", { key: "lr", className: "cRoom" })]
+                    : [];
+                  const tail = () => (canEdit ? sbH("td", { key: "lt", className: "cTrash" }) : null);
+                  const dash = () => sbH("span", { className: "lliDash" }, "—");
+                  const sumItem = (k, label, value, color) => value
+                    ? sbH("span", { key: k, className: "lliSumItem" }, sbH("b", null, label), sbH("span", { style: color ? { color, fontWeight: 800 } : void 0, dir: "auto" }, value))
+                    : null;
+                  const summary = v.ordered
+                    ? [
+                        sumItem("st", L("status"), lliStatusLabel(v.status, lang), lliStatusColor(v.status, v.ordered)),
+                        sumItem("po", L("poNo"), v.po),
+                        sumItem("eta", L("eta"), v.eta ? sbFmtDate(v.eta) : ""),
+                        sumItem("eta2", L("etaActual"), v.etaActual ? sbFmtDate(v.etaActual) : ""),
+                        clash
+                          ? sbH("button", {
+                              key: "cl", type: "button", className: "lliClashBtn", title: L("clashTitle"),
+                              onClick: () => { setLliOpen({ ...lliOpen, [r.code]: true }); setClashAt(r.code); }
+                            }, sbH(AlertTriangle, { size: 14, strokeWidth: 2.4 }))
+                          : null
+                      ]
+                    : null;
+                  const subTh = (key, cls, label, span) => {
+                    const el = thT(key, `${cls} lliSubTh`, label);
+                    return React15.cloneElement(el, span ? { key, colSpan: span } : { key });
+                  };
+                  // 30.11.26 — opened, the LLI line itself carries the titles, so the
+                  // order takes two lines: titles, then the boxes to fill.
+                  const lliTitles = () => [
+                    subTh("poNo", "cCat", L("poNo")),
+                    subTh("poDate", "cMark", L("poDate")),
+                    subTh("eta", "cDesc", L("eta")),
+                    subTh("etaActual", "cSup", L("etaActual")),
+                    subTh("qtySurveyor", "cQty", L("qtySurveyor")),
+                    subTh("status", "cSt", L("status"), 2)
+                  ];
+                  const lliToggle = sbH("button", {
+                    type: "button", className: `lliSubToggle ${isOpen ? "open" : ""}`.trim(), "aria-expanded": isOpen,
+                    title: isOpen ? (isRTL ? "סגירה" : "Close") : (isRTL ? "פתיחת פרטי ההזמנה" : "Open the order details"),
+                    onClick: () => setLliOpen({ ...lliOpen, [r.code]: !isOpen })
+                  }, sbH("span", { className: "trkTglArrow" }, sbH("svg", { width: 14, height: 14, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 2.6, strokeLinecap: "round", strokeLinejoin: "round" }, sbH("path", { d: isOpen ? "M6 15l6-6 6 6" : "M6 9l6 6 6-6" }))), sbH("span", { className: "trkLineName" }, "LLI"));
+                  const lliOrdered = sbH("button", {
+                    type: "button", className: `trkOrdTxt ${v.ordered ? "on" : ""}`.trim(), disabled: !canEdit,
+                    onClick: () => patch(r.code, { ordered: !v.ordered })
+                  }, v.ordered ? L("ordered") : L("notOrdered"));
+                  // With the editing columns: "+ LLI" under BY ROOM and the
+                  // switch under BOQ. Without them, both start at BOQ.
+                  const lliBar = sbH(
+                    "tr",
+                    {
+                      key: `${r.code}-lli`, className: subCls("lliSubBar", !isOpen && !sbOn),
+                      onMouseDown: (e) => { standOn(r.code); armDrag(e); },
+                      onMouseUp: canEdit ? disarmDrag : void 0,
+                      onDragStart: canEdit ? startDrag(r.code, g.key) : void 0,
+                      ...subDrag
+                    },
+                    ...(canEdit
+                      ? [
+                          sbH("td", { key: "lp", className: "cRoom prKeep" },
+                            sbH(PrintTick, {
+                              checked: !printOff[r.code] && !lliPrintOff[r.code], disabled: !!printOff[r.code],
+                              title: isRTL ? "פרטי ההזמנה בהדפסה ובאקסל" : "Order details in print / Excel",
+                              onChange: () => setLliPrintOff({ ...lliPrintOff, [r.code]: !lliPrintOff[r.code] })
+                            })),
+                          // The apps show only הוזמן / לא הוזמן — nothing to choose here.
+                          sbH("td", { key: "la", className: "cApp" }),
+                          sbH("td", { key: "lr", className: "cRoom" }, lliToggle),
+                          sbH("td", { key: "ls", className: "cSec" }, lliOrdered)
+                        ]
+                      : [sbH("td", { key: "ls", className: "cSec" }, lliToggle), sbH("td", { key: "lc", className: "cCat" }, lliOrdered)]),
+                    ...(isOpen && canEdit
+                      ? lliTitles()
+                      : [sbH("td", { key: "sum", className: "lliSubSum", colSpan: canEdit ? 7 : 6 }, isOpen ? null : summary)]),
+                    tail()
+                  );
+                  const lliHead = isOpen && !canEdit
+                    ? sbH(
+                        "tr",
+                        { key: `${r.code}-lh`, className: subCls("lliSubHead", false), ...subDrag },
+                        ...lead(),
+                        sbH("td", { className: "cSec" }),
+                        subTh("poNo", "cCat", L("poNo")),
+                        subTh("poDate", "cMark", L("poDate")),
+                        subTh("eta", "cDesc", L("eta")),
+                        subTh("etaActual", "cSup", L("etaActual")),
+                        subTh("qtySurveyor", "cQty", L("qtySurveyor")),
+                        subTh("status", "cSt", L("status"), 2),
+                        tail()
+                      )
+                    : null;
+                  const lliVals = isOpen
+                    ? sbH(
+                        "tr",
+                        { key: `${r.code}-lv`, className: subCls("lliSubVals", !sbOn), onFocusCapture: () => standOn(r.code), onMouseDown: () => standOn(r.code), ...subDrag },
+                        ...lead(),
+                        sbH("td", { className: "cSec" }),
+                        sbH("td", { className: `cCat${cellHit(v.po)}` },
+                          v.ordered
+                            ? sbH("input", { type: "text", className: "lliIn", dir: "ltr", value: v.po, readOnly: !canEdit, onChange: (e) => patch(r.code, { po: e.target.value }) })
+                            : dash()),
+                        sbH("td", { className: "cMark" }, v.ordered ? dateCell(r.code, "poDate", v.poDate) : dash()),
+                        sbH("td", { className: "cDesc lliSubDate" }, v.ordered ? dateCell(r.code, "eta", v.eta) : dash()),
+                        sbH("td", { className: "cSup" },
+                          v.ordered
+                            ? sbH("div", { className: "lliEtaCell" },
+                                dateCell(r.code, "etaActual", v.etaActual),
+                                clash
+                                  ? sbH("button", {
+                                      type: "button", className: "lliClashBtn", title: L("clashTitle"),
+                                      onClick: () => setClashAt(clashAt === r.code ? null : r.code)
+                                    }, sbH(AlertTriangle, { size: 15, strokeWidth: 2.4 }))
+                                  : null)
+                            : dash()),
+                        sbH("td", { className: "cQty" },
+                          sbH("input", { type: "text", className: "lliIn lliNum", dir: "ltr", value: v.qtyActual, readOnly: !canEdit, onChange: (e) => patch(r.code, { qtyActual: e.target.value }) })),
+                        sbH("td", { className: "cSt", colSpan: 2 },
+                          v.ordered
+                            ? sbH("select", {
+                                className: "lliIn lliSel", value: v.status, disabled: !canEdit,
+                                style: { color: lliStatusColor(v.status, v.ordered) },
+                                onChange: (e) => patch(r.code, { status: e.target.value })
+                              }, LLI_STATUSES.map((st) => sbH("option", { key: st.key, value: st.key }, lang === "he" ? st.he : st.en)))
+                            : dash()),
+                        tail()
+                      )
+                    : null;
+                  // The schedule warning, in words, on its own line under the order.
+                  const clashOpen = clashAt === r.code && isOpen ? clash : null;
+                  const clashRow = clashOpen
+                    ? sbH(
+                        "tr",
+                        { key: `${r.code}-cw`, className: "lliClashRow" },
                         sbH(
-                          "div",
-                          { className: "lliClashNote" },
-                          sbH(AlertTriangle, { size: 15, strokeWidth: 2.4 }),
+                          "td",
+                          { colSpan: COLS },
                           sbH(
                             "div",
-                            { className: "lliClashText" },
-                            sbH("b", null, L("clashNote")),
-                            sbH("ul", null, clashOpen.activities.map((a, ai) =>
-                              sbH("li", { key: ai },
-                                sbH("span", { className: "lliClashAct" }, a.name),
-                                sbH("span", { className: "lliClashWhen", dir: "ltr" }, sbFmtDate(a.start)))))
-                          ),
-                          sbH("button", {
-                            type: "button", className: "lliClashClose",
-                            title: L("clashClose"), onClick: () => setClashAt(null)
-                          }, "\u00D7")
+                            { className: "lliClashNote" },
+                            sbH(AlertTriangle, { size: 15, strokeWidth: 2.4 }),
+                            sbH(
+                              "div",
+                              { className: "lliClashText" },
+                              sbH("b", null, L("clashNote")),
+                              sbH("ul", null, clashOpen.activities.map((a, ai) =>
+                                sbH("li", { key: ai },
+                                  sbH("span", { className: "lliClashAct" }, a.name),
+                                  sbH("span", { className: "lliClashWhen", dir: "ltr" }, sbFmtDate(a.start)))))
+                            ),
+                            sbH("button", {
+                              type: "button", className: "lliClashClose",
+                              title: L("clashClose"), onClick: () => setClashAt(null)
+                            }, "×")
+                          )
                         )
                       )
-                    )
-                  );
+                    : null;
+                  // 30.11.26 — the Submittal line. Like LLI: a heading line with
+                  // its print V, its app eye and the + that opens it; under BOQ
+                  // the submittal number — or, with none yet, the + that
+                  // creates it and so issues the number. Its buttons sit on the
+                  // line itself. Opened: the titles on the same line and the
+                  // values beneath.
+                  let sbLines = [];
+                  if (sbOn) {
+                    const B = sbBridge.current || {};
+                    const sr = sbOfRow(r);
+                    const rec = sr && sr.lead ? sr.lead : null;
+                    const sOpen = !!sbOpenRows[r.code];
+                    const pKey = sr ? sr.key : `${r.code}`;
+                    const sbMeta = sbRowMeta[r.code] || {};
+                    const floors = rec && Array.isArray(rec.floors) ? rec.floors : (sbMeta.floors || []);
+                    const appOn = !(rec ? rec.appOff : sbMeta.appOff);
+                    const setMeta = (next) => {
+                      if (sr && sr.hits && sr.hits.length && B.patchMany) { B.patchMany(sr.hits.map((x) => x.id), next); return; }
+                      if (sbProps.onChangeRowMeta) sbProps.onChangeRowMeta({ ...sbRowMeta, [r.code]: { ...sbMeta, ...next, mark: v.typeMark || "", desc: v.desc || "", cat: r.category || "" } });
+                    };
+                    const fold = (() => {
+                      if (sr && sr.cat && sr.cat.key) return sr.cat.key;
+                      const fl = (B.folders || sbFoldersFor(boqData, boqFlags, rows || {}, sbList));
+                      return fl.some((f) => f.key === r.category) ? r.category : "";
+                    })();
+                    const create = () => {
+                      if (!B.create) return;
+                      if (!fold) { window.alert(isRTL ? "לקטגוריה של השורה אין תיקיית סבמיטל. בחרי קטגוריה אחרת לשורה ונסי שוב." : "This row's category has no submittal folder. Pick another category and try again."); return; }
+                      if (!flagOf(r, "submittal")) toggleFlag(r, "submittal");
+                      B.create({
+                        code: r.code, text: r.product ? boqText(r.product, lang) : (r.title || ""), subCategory: "",
+                        lliMark: v.typeMark || "", lliDesc: v.desc || "", lliImage: v.image || null, disciplineText: ""
+                      }, fold);
+                    };
+                    const done = !!(sr && sr.approved);
+                    const sCls = (kind, last) => `lliSub sbLine ${kind} ${done ? "lliSubDone" : ""} ${last ? "lliSubLast" : ""} ${printOff[r.code] ? "prOff" : ""}`.trim();
+                    const sq = (cls, title, icon, onClick, disabled) => sbH("button", { type: "button", className: `sbSq ${cls}`.trim(), title, "aria-label": title, disabled: !!disabled, onClick }, sbH(icon, { size: 13, strokeWidth: 2.1 }));
+                    const stChip = rec
+                      ? sbH("span", { className: "sbStatusWrap" },
+                          sbH("span", { className: "sbStatus", style: { background: sbStatusColor(sr.status) } }, sbStatusLabel(sr.status, lang)),
+                          !rec.sent && !sr.approved ? sbH("span", { className: "sbDraftTag" }, isRTL ? "טיוטה" : "Draft") : null)
+                      : sbH("span", { className: "sbChkMissing" }, isRTL ? "טרם הוגש" : "Not submitted");
+                    const sentD = rec ? sbFmtDate((rec.sent ? String(rec.sentAt || "").slice(0, 10) : "") || rec.date) : "";
+                    const dueD = sr && sr.due ? sbFmtDate(sr.due) : "";
+                    const signD = sr && sr.signed ? sbFmtDate(String(sr.signed).slice(0, 10)) : "";
+                    const floorTxt = floors.length ? floors.join(", ") : (isRTL ? "כל הקומות" : "All floors");
+                    const icons = sbH("div", { className: "sbLineActs" },
+                      sq("", isRTL ? "גירסה חדשה" : "New revision", RotateCcw, () => rec && B.revision && B.revision(rec), !rec),
+                      sq("", isRTL ? "פתיחה ועריכה" : "Open and edit", Pencil, () => rec && B.open && B.open(rec), !rec),
+                      sq("", isRTL ? "הדפסת הטופס" : "Print the form", Printer, () => rec && B.print && B.print(rec), !rec),
+                      sq("send", isRTL ? "שליחה במייל לפיקוח" : "E-mail to the supervision", SendIcon2, () => rec && B.send && B.send(rec), !rec),
+                      sq("unsend", isRTL ? "ביטול שליחה" : "Cancel sending", SendIcon2, () => rec && B.unsend && B.unsend(rec), !rec || !rec.sent),
+                      sq(`ok ${sr && sr.approved ? "on" : ""}`, sr && sr.approved ? (isRTL ? "מאושר — לחיצה מבטלת" : "Approved — press to take back") : (isRTL ? "הלקוח אישר" : "The client approved"),
+                        Check3, () => rec && B.approve && B.approve((sr && sr.approved) || rec), !rec));
+                    const sumItem2 = (k, label, val) => (val ? sbH("span", { key: k, className: "lliSumItem" }, sbH("b", null, label), sbH("span", { dir: "auto" }, val)) : null);
+                    const sbBar = sbH(
+                      "tr",
+                      { key: `${r.code}-sb`, className: sCls("lliSubBar", !sOpen && !(canEdit && sdProps)), onMouseDown: () => standOn(r.code) },
+                      sbH("td", { className: "cRoom prKeep" },
+                        sbH(PrintTick, {
+                          checked: !printOff[r.code] && !sbPrintOffLocal[pKey], disabled: !!printOff[r.code],
+                          title: isRTL ? "להדפסה ולאקסל של הסבמיטלים" : "Submittal print / Excel",
+                          onChange: () => { const next = { ...sbPrintOffMap, [pKey]: !sbPrintOffMap[pKey] }; if (!next[pKey]) delete next[pKey]; sbPrintOffMap = next; setSbPrintOffLocal(next); }
+                        })),
+                      sbH("td", { className: "cApp prKeep" },
+                        sbH("button", {
+                          type: "button", className: `lliEye ${appOn ? "on" : ""}`.trim(), "aria-pressed": appOn,
+                          title: isRTL ? (appOn ? "הסבמיטל מוצג באפליקציה — לחיצה מסתירה" : "הסבמיטל לא מוצג באפליקציה — לחיצה מציגה") : (appOn ? "Shown in the app — click to hide" : "Not in the app — click to show"),
+                          onClick: () => setMeta({ appOff: appOn })
+                        }, sbH("svg", { width: 20, height: 20, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 1.8, strokeLinecap: "round", strokeLinejoin: "round" },
+                          sbH("path", { d: "M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z" }),
+                          sbH("circle", { cx: 12, cy: 12, r: 3, fill: appOn ? "currentColor" : "none" })))),
+                      sbH("td", { className: "cRoom" },
+                        sbH("button", {
+                          type: "button", className: `lliSubToggle ${sOpen ? "open" : ""}`.trim(), "aria-expanded": sOpen,
+                          title: sOpen ? (isRTL ? "סגירה" : "Close") : (isRTL ? "פתיחת פרטי הסבמיטל" : "Open the submittal details"),
+                          onClick: () => setSbOpenRows({ ...sbOpenRows, [r.code]: !sOpen })
+                        }, sbH("span", { className: "trkTglArrow" }, sbH("svg", { width: 14, height: 14, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 2.6, strokeLinecap: "round", strokeLinejoin: "round" }, sbH("path", { d: sOpen ? "M6 15l6-6 6 6" : "M6 9l6 6 6-6" }))), sbH("span", { className: "trkLineName" }, "SUB"))),
+                      sbH("td", { className: "cSec" },
+                        rec
+                          ? sbH("span", { className: "sbLineNo", dir: "ltr" },
+                              sbH("b", null, sbNumber(rec.category, rec.seq)), " ",
+                              sbH("span", { className: "sbLineRev" }, `Rev.${(Number(rec.rev) || 0) + 1}`))
+                          : sbH("button", { type: "button", className: "sbLineNew", title: isRTL ? "יצירת סבמיטל — מספר הסבמיטל נקבע עכשיו" : "Create a submittal — the number is issued now", onClick: create },
+                              sbH(Plus2, { size: 13, strokeWidth: 2.4 }), isRTL ? " סבמיטל" : " Submittal")),
+                      ...(sOpen
+                        ? [
+                            sbH("th", { key: "t1", className: "cCat lliSubTh" }, isRTL ? "סטטוס" : "Status"),
+                            sbH("th", { key: "t2", className: "cMark lliSubTh" }, isRTL ? "קומה" : "Floor"),
+                            sbH("th", { key: "t3", className: "cDesc lliSubTh" }, isRTL ? "דגם" : "Model"),
+                            sbH("th", { key: "t4", className: "cSup lliSubTh" }, isRTL ? "תאריך הגשה" : "Submitted"),
+                            sbH("th", { key: "t5", className: "cQty lliSubTh" }, isRTL ? "תאריך יעד" : "Due"),
+                            sbH("th", { key: "t6", className: "cUnit lliSubTh" }, isRTL ? "אישור לקוח" : "Client approval")
+                          ]
+                        : [sbH("td", { key: "sum", className: "lliSubSum", colSpan: 6 },
+                            rec ? [
+                              sbH("span", { key: "st", className: "lliSumItem" }, stChip),
+                              sumItem2("fl", isRTL ? "קומה" : "Floor", floorTxt),
+                              sumItem2("sd", isRTL ? "הוגש" : "Submitted", sentD),
+                              sumItem2("du", isRTL ? "יעד" : "Due", dueD),
+                              sumItem2("ap", isRTL ? "אושר" : "Approved", signD)
+                            ] : null)]),
+                      sbH("td", { className: "cImg sbLineActsCell" }, icons),
+                      sbH("td", { className: "cTrash" },
+                        rec ? sbH("button", { type: "button", className: "lliRowDel", title: isRTL ? "מחיקת הסבמיטל" : "Delete the submittal", onClick: () => B.remove && B.remove(rec) },
+                          sbH(Trash2, { size: 15, strokeWidth: 1.9 })) : null)
+                    );
+                    const sbVals = sOpen
+                      ? sbH(
+                          "tr",
+                          { key: `${r.code}-sv`, className: sCls("lliSubVals", !(canEdit && sdProps)), onMouseDown: () => standOn(r.code) },
+                          sbH("td", { className: "cRoom" }), sbH("td", { className: "cApp" }), sbH("td", { className: "cRoom" }), sbH("td", { className: "cSec" }),
+                          sbH("td", { className: "cCat" }, stChip),
+                          sbH("td", { className: "cMark" }, sbH(FloorsPicker, { value: floors, compact: true, onChange: (next) => setMeta({ floors: next }) })),
+                          sbH("td", { className: "cDesc", dir: "ltr" }, (sr && sr.model) || "\u2014"),
+                          sbH("td", { className: "cSup", dir: "ltr" }, sentD || "\u2014"),
+                          sbH("td", { className: "cQty", dir: "ltr" }, dueD || "\u2014"),
+                          sbH("td", { className: "cUnit", dir: "ltr" }, signD || "\u2014"),
+                          sbH("td", { className: "cImg" }), sbH("td", { className: "cTrash" })
+                        )
+                      : null;
+                    sbLines = [sbBar, sbVals];
+                  }
+                  // 30.11.26 — the SD line: print V, app eye, + SD; under BOQ the
+                  // "הוגש ללקוח" switch (or "+ SD" to put the product on the SD
+                  // board); the updates, the history and delete on the line.
+                  // Opened: status, submitted to the client, due date, last update.
+                  let sdLines = [];
+                  if (canEdit && sdProps) {
+                    const D = sdBridge.current || {};
+                    const sdRows = sdProps.rows || {};
+                    const sv = sdRowOf(sdRows, r.code);
+                    const sdIn = flagOf(r, "sd") && !sv.removed;
+                    const dOpen = !!sdOpenRows[r.code] && sdIn;
+                    const ap = sdApprovalOf(sdProps.approvals, r.code);
+                    const sdDone = !!ap || SD_DONE.indexOf(sv.status) >= 0;
+                    const st = sdStatus(sv.status) || {};
+                    const appOnD = !sv.appOff;
+                    const ups = Array.isArray(sv.updates) ? sv.updates : [];
+                    const lastUp = ups[ups.length - 1];
+                    const dCls = (kind, last) => `lliSub sdLine ${kind} ${sdDone ? "lliSubDone" : ""} ${last ? "lliSubLast" : ""} ${printOff[r.code] ? "prOff" : ""}`.trim();
+                    const sq2 = (cls, title, icon, onClick, disabled, extra) => sbH("button", { type: "button", className: `sbSq ${cls}`.trim(), title, "aria-label": title, disabled: !!disabled, onClick }, sbH(icon, { size: 13, strokeWidth: 2.1 }), extra || null);
+                    const stView = ap
+                      ? sbH("span", { className: "sdcChip", style: { background: "#1a7f4b1f", color: "#1a7f4b" } }, isRTL ? "אושר" : "Approved")
+                      : sbH("span", { className: "sdcChip", style: { background: `${st.color || "#5b6472"}1f`, color: st.color || "#5b6472" } }, sbText(st, lang));
+                    const toCliD = sv.toClient && sv.toClientAt ? sbFmtDate(String(sv.toClientAt).slice(0, 10)) : "";
+                    const dueDd = sv.dueAt ? sbFmtDate(sv.dueAt) : "";
+                    const sumItem3 = (k, label, val) => (val ? sbH("span", { key: k, className: "lliSumItem" }, sbH("b", null, label), sbH("span", { dir: "auto" }, val)) : null);
+                    const sdIcons = sdIn ? sbH("div", { className: "sbLineActs" },
+                      sq2("", isRTL ? "עדכון חדש" : "New update", Plus2, () => D.openUpd && D.openUpd(r.code)),
+                      sq2("", isRTL ? "רשימת עדכונים" : "Updates", HistoryIcon, () => D.openLog && D.openLog(r.code), !ups.length, ups.length ? sbH("b", { className: "sdUpdN" }, ups.length) : null),
+                      sq2("", isRTL ? "ארכיון — היסטוריה" : "Archive — history", ArchiveIcon, () => D.openHist && D.openHist(r.code))) : null;
+                    const sdBar = sbH(
+                      "tr",
+                      { key: `${r.code}-sd`, className: dCls("lliSubBar", !dOpen), onMouseDown: () => standOn(r.code) },
+                      sbH("td", { className: "cRoom prKeep" }, sdIn ? sbH(PrintTick, {
+                        checked: !printOff[r.code] && !sdPrintOffLocal[r.code], disabled: !!printOff[r.code],
+                        title: isRTL ? "להדפסה ולאקסל של ה‑SD" : "SD print / Excel",
+                        onChange: () => { const next = { ...sdPrintOffMap, [r.code]: !sdPrintOffMap[r.code] }; if (!next[r.code]) delete next[r.code]; sdPrintOffMap = next; setSdPrintOffLocal(next); }
+                      }) : null),
+                      sbH("td", { className: "cApp prKeep" }, sdIn ? sbH("button", {
+                        type: "button", className: `lliEye ${appOnD ? "on" : ""}`.trim(), "aria-pressed": appOnD,
+                        title: isRTL ? (appOnD ? "ה‑SD מוצג באפליקציה — לחיצה מסתירה" : "ה‑SD לא מוצג באפליקציה — לחיצה מציגה") : (appOnD ? "Shown in the app — click to hide" : "Not in the app — click to show"),
+                        onClick: () => D.patch && D.patch(r.code, { appOff: appOnD })
+                      }, sbH("svg", { width: 20, height: 20, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 1.8, strokeLinecap: "round", strokeLinejoin: "round" },
+                        sbH("path", { d: "M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z" }),
+                        sbH("circle", { cx: 12, cy: 12, r: 3, fill: appOnD ? "currentColor" : "none" }))) : null),
+                      sbH("td", { className: "cRoom" },
+                        sbH("button", {
+                          type: "button", className: `lliSubToggle ${dOpen ? "open" : ""}`.trim(), "aria-expanded": dOpen, disabled: !sdIn,
+                          title: dOpen ? (isRTL ? "סגירה" : "Close") : (isRTL ? "פתיחת פרטי ה‑SD" : "Open the SD details"),
+                          onClick: () => setSdOpenRows({ ...sdOpenRows, [r.code]: !dOpen })
+                        }, sbH("span", { className: "trkTglArrow" }, sbH("svg", { width: 14, height: 14, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 2.6, strokeLinecap: "round", strokeLinejoin: "round" }, sbH("path", { d: dOpen ? "M6 15l6-6 6 6" : "M6 9l6 6 6-6" }))), sbH("span", { className: "trkLineName" }, "SD"))),
+                      sbH("td", { className: "cSec" },
+                        sdIn
+                          ? sbH("button", { type: "button", className: `lliOrd ${sv.toClient ? "on" : ""}`.trim(), onClick: () => D.toClient && D.toClient(r.code) },
+                              sv.toClient ? (isRTL ? "הוגש ללקוח" : "To the client") : (isRTL ? "לא הוגש" : "Not submitted"))
+                          : sbH("button", { type: "button", className: "sbLineNew sdLineNew", title: isRTL ? "הוספה ללוח ה‑SD" : "Put it on the SD board",
+                              onClick: () => {
+                                if (sv.removed && D.patch) D.patch(r.code, { removed: false });
+                                if (!flagOf(r, "sd")) toggleFlag(r, "sd");
+                              } }, sbH(Plus2, { size: 13, strokeWidth: 2.4 }), " SD")),
+                      ...(dOpen
+                        ? [
+                            sbH("th", { key: "d1", className: "cCat lliSubTh" }, isRTL ? "סטטוס" : "Status"),
+                            sbH("th", { key: "d2", className: "cMark lliSubTh" }, isRTL ? "תאריך הגשה ללקוח" : "Submitted to client"),
+                            sbH("th", { key: "d3", className: "cDesc lliSubTh" }, isRTL ? "תאריך יעד" : "Due date"),
+                            sbH("th", { key: "d4", className: "cSup lliSubTh", colSpan: 3 }, isRTL ? "עדכון אחרון" : "Last update")
+                          ]
+                        : [sbH("td", { key: "sum", className: "lliSubSum", colSpan: 6 },
+                            sdIn ? [
+                              sbH("span", { key: "st", className: "lliSumItem" }, stView),
+                              sumItem3("tc", isRTL ? "הוגש ללקוח" : "To the client", toCliD),
+                              sumItem3("du", isRTL ? "יעד" : "Due", dueDd),
+                              sumItem3("up", isRTL ? "עדכון" : "Update", lastUp ? `${sbFmtDate(String(lastUp.at).slice(0, 10))} · ${String(lastUp.text || "").split("\n")[0]}` : "")
+                            ] : null)]),
+                      sbH("td", { className: "cImg sbLineActsCell" }, sdIcons),
+                      sbH("td", { className: "cTrash" },
+                        sdIn ? sbH("button", { type: "button", className: "lliRowDel", title: isRTL ? "מחיקה מרשימת ה‑SD" : "Remove from the SD list",
+                          onClick: () => D.patch && D.patch(r.code, { removed: true }) }, sbH(Trash2, { size: 15, strokeWidth: 1.9 })) : null)
+                    );
+                    const sdVals = dOpen
+                      ? sbH(
+                          "tr",
+                          { key: `${r.code}-sdv`, className: dCls("lliSubVals", true), onMouseDown: () => standOn(r.code) },
+                          sbH("td", { className: "cRoom" }), sbH("td", { className: "cApp" }), sbH("td", { className: "cRoom" }), sbH("td", { className: "cSec" }),
+                          sbH("td", { className: "cCat" },
+                            ap ? stView : sbH("select", {
+                              className: "lliIn lliSel sdSel", value: sv.status, style: { color: st.color },
+                              onChange: (e) => D.setStatus && D.setStatus(r.code, e.target.value)
+                            }, SD_STATUSES.map((x) => sbH("option", { key: x.key, value: x.key }, lang === "he" ? x.he : x.en)))),
+                          sbH("td", { className: "cMark", dir: "ltr" }, toCliD || "\u2014"),
+                          sbH("td", { className: "cDesc lliSubDate" },
+                            sbH("input", { type: "date", className: "lliIn", dir: "ltr", value: sv.dueAt || "", onChange: (e) => D.patch && D.patch(r.code, { dueAt: e.target.value }) })),
+                          sbH("td", { className: "cSup sdLastUp", colSpan: 3, dir: "auto" },
+                            lastUp ? `${sbFmtDate(String(lastUp.at).slice(0, 10))} · ${lastUp.text || ""}` : "\u2014"),
+                          sbH("td", { className: "cImg" }), sbH("td", { className: "cTrash" })
+                        )
+                      : null;
+                    sdLines = [sdBar, sdVals];
+                  }
+                  // 30.11.26 — the row she stands on is framed together with its
+                  // LLI, SUB and SD lines: one frame around the whole product.
+                  let parts = [rowEl, lliBar, lliHead, lliVals, clashRow, ...sbLines, ...sdLines].filter(Boolean);
+                  if (anchorRow === r.code && canEdit) {
+                    parts = parts.map((el, i) => React15.cloneElement(el, {
+                      className: `${el.props.className || ""} trkHere ${i === 0 ? "trkHereTop" : ""} ${i === parts.length - 1 ? "trkHereBot" : ""}`.replace(/\s+/g, " ").trim()
+                    }));
+                  }
+                  return sbH(React15.Fragment, { key: `${r.code}-w` }, ...parts);
                 }),
                 // Dropping below the last row of a group.
                 canEdit && drag && drag.group === g.key
@@ -14373,7 +15006,7 @@ var LLI_CONTRACTOR_KEYS = ["section", "category", "typeMark", "desc", "image", "
                       className: `lliDropTail ${drag.over === null ? "lliDropHere" : ""}`.trim(),
                       onDragOver: (e) => { e.preventDefault(); if (drag.over !== null) setDrag({ ...drag, over: null }); },
                       onDrop: (e) => { e.preventDefault(); dropRow(g, drag.code, null); setDrag(null); }
-                    }, sbH("td", { colSpan: canEdit ? 20 : 15 }))
+                    }, sbH("td", { colSpan: COLS }))
                   : null
               )
             )
@@ -14404,7 +15037,7 @@ var LLI_CONTRACTOR_KEYS = ["section", "category", "typeMark", "desc", "image", "
           )
         )
       : null
-  );
+  ));
 }
 
 // src/cards/SdCard.jsx
@@ -14522,7 +15155,7 @@ function sdDueTone(v, done) {
   return warn.toISOString().slice(0, 10) <= today ? "wait" : "";
 }
 
-function SdCard({ appIsRTL, boqData, boqFlags, rows, onChangeRows, canEdit, projectId, projectName, printBrand, lliRows, contacts, contactsCatalog, viewerRole, approvals, onChangeApprovals, currentEmail, userPerms, onChangeBoardCats, onRestoreEverywhere, onCategoryEverywhere }) {
+function SdCard({ appIsRTL, boqData, boqFlags, rows, onChangeRows, canEdit, projectId, projectName, printBrand, lliRows, contacts, contactsCatalog, viewerRole, approvals, onChangeApprovals, currentEmail, userPerms, onChangeBoardCats, onRestoreEverywhere, onCategoryEverywhere, headless, bridge }) {
   // 28.8.26 — no local override. The language button in the top bar is the only
   // one, and every screen follows it.
   const lang = appIsRTL ? "he" : "en";
@@ -14557,7 +15190,10 @@ function SdCard({ appIsRTL, boqData, boqFlags, rows, onChangeRows, canEdit, proj
   // 05.11.26 — which drawings go to the PDF / Excel; none ticked prints all.
   // 05.11.26 — every row prints until its V is taken off; a row without its V
   // stays editable but is greyed.
-  const [printOff, setPrintOff] = useState6({});
+  // 30.11.26 — kept in a module map too, so the Item Tracker's SD line and
+  // this board tick the same V.
+  const [printOff, setPrintOffState] = useState6(() => ({ ...sdPrintOffMap }));
+  const setPrintOff = (next) => { sdPrintOffMap = next; setPrintOffState(next); };
   // Excel asks for the report's details only — the workbook follows the screen's language.
   const [xlsAsk, setXlsAsk] = useState6(false);
   // 05.11.26 — which columns print: the column titles are the switches.
@@ -14587,6 +15223,32 @@ function SdCard({ appIsRTL, boqData, boqFlags, rows, onChangeRows, canEdit, proj
     if (!onChangeRows) return;
     onChangeRows({ ...data, [code]: { ...sdRowOf(data, code), ...next } });
   };
+  // 30.11.26 — the two changes the board and the Item Tracker both make,
+  // written once.
+  const sdToClient = (code) => {
+    const v = sdRowOf(data, code);
+    const on = !v.toClient;
+    const now = new Date().toISOString();
+    // 21.10.26 — every submission carries its own day, and every one of them
+    // is kept in the history.
+    const p = { toClient: on, toClientAt: on ? now : v.toClientAt, history: sdHistAdd(v, { kind: on ? "sent" : "unsent" }) };
+    // Sending it to the client IS the submission, so the board says so
+    // without being told twice.
+    if (on && v.status === "required") { p.status = "submitted"; p.statusAt = now; }
+    if (on) p.submittedAt = now.slice(0, 10);
+    patch(code, p);
+  };
+  const sdSetStatus = (code, next) => {
+    const v = sdRowOf(data, code);
+    const now = new Date().toISOString();
+    // 21.10.26 — the status carries the day it was set, and the change goes in the history.
+    const p = { status: next, statusAt: now, history: sdHistAdd(v, { kind: "status", status: next }) };
+    const today = now.slice(0, 10);
+    if (next === "submitted" && !v.submittedAt) p.submittedAt = today;
+    if (SD_DONE.indexOf(next) >= 0) p.approvedAt = today;
+    patch(code, p);
+  };
+  if (bridge) bridge.current = { patch, toClient: sdToClient, setStatus: sdSetStatus, openUpd: setUpdFor, openLog: setUpdLog, openHist: setHistFor };
 
   // One row per parent product that needs a drawing — a staircase priced on six
   // lines is one drawing, not six — numbered by its representative BOQ line.
@@ -14914,6 +15576,86 @@ function SdCard({ appIsRTL, boqData, boqFlags, rows, onChangeRows, canEdit, proj
   // 06.11.26 — the e-mail to the supervision is gone from the board (her call).
 
 
+  const sdModals = [
+    // 06.11.26 — a new update: today's date by itself, and the text.
+    updFor
+      ? createPortal(sbH("div", { className: "printAskScrim", onClick: () => { setUpdFor(null); setUpdText(""); } },
+          sbH("div", { className: "printAskBox", dir: isRTL ? "rtl" : "ltr", style: { maxWidth: 440, width: "calc(100vw - 32px)" }, onClick: (e) => e.stopPropagation() },
+            sbH("h3", null, isRTL ? "עדכון חדש" : "New update"),
+            sbH("p", { className: "sdUpdSub" }, (() => { const r = all.find((x) => x.code === updFor) || {}; const v = sdRowOf(data, updFor); return markOf(r, v) || String(descOf(r, v) || "").split("\n")[0]; })()),
+            sbH("label", { className: "sdUpdLbl" }, isRTL ? "תאריך העדכון" : "Date",
+              sbH("input", { className: "lliIn", readOnly: true, dir: "ltr", value: sbFmtDate(new Date().toISOString().slice(0, 10)), style: { background: "#f4f6f9", fontWeight: 800 } })),
+            sbH("label", { className: "sdUpdLbl" }, isRTL ? "העדכון" : "Update",
+              sbH("textarea", { className: "lliIn", rows: 4, autoFocus: true, value: updText, onChange: (e) => setUpdText(e.target.value), placeholder: isRTL ? "איפה התהליך נמצא" : "Where the process stands" })),
+            sbH("div", { className: "printAskBtns" },
+              sbH("button", { type: "button", className: "ghostBtn small", disabled: !updText.trim(), onClick: () => {
+                const v = sdRowOf(data, updFor);
+                const d = new Date(); const at = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+                patch(updFor, { updates: [...(Array.isArray(v.updates) ? v.updates : []), { at, text: updText.trim(), by: currentEmail || "" }] });
+                setUpdFor(null); setUpdText("");
+              } }, isRTL ? "שמירת עדכון" : "Save"),
+              sbH("button", { type: "button", className: "ghostBtn small", onClick: () => { setUpdFor(null); setUpdText(""); } }, isRTL ? "ביטול" : "Cancel")))),
+          document.body)
+      : null,
+    updLog
+      ? createPortal(sbH("div", { className: "printAskScrim", onClick: () => setUpdLog(null) },
+          sbH("div", { className: "printAskBox", dir: isRTL ? "rtl" : "ltr", style: { maxWidth: 460, width: "calc(100vw - 32px)" }, onClick: (e) => e.stopPropagation() },
+            sbH("h3", null, isRTL ? "רשימת עדכונים" : "Updates"),
+            (() => {
+              const v = sdRowOf(data, updLog);
+              const ups = (Array.isArray(v.updates) ? v.updates : []).map((u, i) => ({ ...u, i })).reverse();
+              return sbH("ul", { className: "sdHist" }, ups.map((u) => sbH("li", { key: u.i },
+                sbH("span", { className: "sdHistAt", dir: "ltr" }, sbFmtDate(String(u.at).slice(0, 10))),
+                sbH("span", { style: { whiteSpace: "pre-wrap", flex: 1 } }, u.text),
+                canEdit ? sbH("button", { type: "button", className: "sdDlBtn", title: isRTL ? "מחיקה" : "Delete", onClick: () => {
+                  if (!confirm(isRTL ? "למחוק את העדכון?" : "Delete this update?")) return;
+                  patch(updLog, { updates: (Array.isArray(v.updates) ? v.updates : []).filter((_, k) => k !== u.i) });
+                } }, sbH(Trash2, { size: 13 })) : null)));
+            })(),
+            sbH("div", { className: "printAskBtns" },
+              sbH("button", { type: "button", className: "ghostBtn small", onClick: () => setUpdLog(null) }, isRTL ? "סגירה" : "Close")))),
+          document.body)
+      : null,
+    // The history of one drawing: when it went to the client, and every status
+    // it was given, with the day (21.10.26).
+    histFor
+      ? (() => {
+          const v = sdRowOf(data, histFor);
+          const r = all.find((x) => x.code === histFor) || { code: histFor, title: "" };
+          const hist = (Array.isArray(v.history) ? v.history : []).slice();
+          // Older rows, from before the history was kept: what the row itself
+          // remembers.
+          if (!hist.length) {
+            if (v.toClientAt) hist.push({ at: v.toClientAt, kind: "sent" });
+            if (v.approvedAt) hist.push({ at: v.approvedAt, kind: "status", status: v.status });
+          }
+          const line = (h) => h.kind === "status"
+            ? `${L("histStatus")}: ${sbText(sdStatus(h.status), lang)}`
+            : L(h.kind === "sent" ? "histSent" : h.kind === "unsent" ? "histUnsent" : "histMail");
+          return createPortal(
+            sbH(
+              "div",
+              { className: "printAskScrim", onClick: () => setHistFor(null) },
+              sbH(
+                "div",
+                { className: "printAskBox", dir: isRTL ? "rtl" : "ltr", style: { maxWidth: 460, width: "calc(100vw - 32px)" }, onClick: (e) => e.stopPropagation() },
+                sbH("h3", null, `${L("history")} \u2014 ${markOf(r, v) || descOf(r, v) || ""}`),
+                hist.length
+                  ? sbH("ul", { className: "sdHist" },
+                      hist.slice().reverse().map((h, i) => sbH("li", { key: i },
+                        sbH("span", { className: "sdHistAt", dir: "ltr" }, sbFmtDate(String(h.at).slice(0, 10))),
+                        sbH("span", null, line(h)))))
+                  : sbH("p", null, L("histEmpty")),
+                sbH("div", { className: "printAskBtns" },
+                  sbH("button", { type: "button", className: "ghostBtn small", onClick: () => setHistFor(null) }, isRTL ? "\u05e1\u05d2\u05d9\u05e8\u05d4" : "Close"))
+              )
+            ),
+            document.body
+          );
+        })()
+      : null
+  ];
+  if (headless) return sbH(React15.Fragment, null, ...sdModals);
   return sbH(
     "div",
     { className: "lliCard sdCard", dir: isRTL ? "rtl" : "ltr" },
@@ -15191,22 +15933,7 @@ function SdCard({ appIsRTL, boqData, boqFlags, rows, onChangeRows, canEdit, proj
                           type: "button",
                           className: `lliOrd ${v.toClient ? "on" : ""}`,
                           disabled: !canEdit,
-                          onClick: () => {
-                            const on = !v.toClient;
-                            const now = new Date().toISOString();
-                            // 21.10.26 — every submission carries its own day,
-                            // and every one of them is kept in the history.
-                            const p = {
-                              toClient: on,
-                              toClientAt: on ? now : v.toClientAt,
-                              history: sdHistAdd(v, { kind: on ? "sent" : "unsent" })
-                            };
-                            // Sending it to the client IS the submission, so the
-                            // board says so without being told twice.
-                            if (on && v.status === "required") { p.status = "submitted"; p.statusAt = now; }
-                            if (on) p.submittedAt = now.slice(0, 10);
-                            patch(r.code, p);
-                          }
+                          onClick: () => sdToClient(r.code)
                         },
                         v.toClient ? L("yes") : L("no")
                       ),
@@ -15229,17 +15956,7 @@ function SdCard({ appIsRTL, boqData, boqFlags, rows, onChangeRows, canEdit, proj
                           value: v.status,
                           disabled: !canEdit,
                           style: { color: st.color },
-                          onChange: (e) => {
-                            const next = e.target.value;
-                            const now = new Date().toISOString();
-                            // 21.10.26 — the status carries the day it was set,
-                            // shown under it, and the change goes in the history.
-                            const p = { status: next, statusAt: now, history: sdHistAdd(v, { kind: "status", status: next }) };
-                            const today = now.slice(0, 10);
-                            if (next === "submitted" && !v.submittedAt) p.submittedAt = today;
-                            if (SD_DONE.indexOf(next) >= 0) p.approvedAt = today;
-                            patch(r.code, p);
-                          }
+                          onChange: (e) => sdSetStatus(r.code, e.target.value)
                         },
                         SD_STATUSES.map((s) => sbH("option", { key: s.key, value: s.key }, lang === "he" ? s.he : s.en))
                       ),
@@ -15297,83 +16014,7 @@ function SdCard({ appIsRTL, boqData, boqFlags, rows, onChangeRows, canEdit, proj
               sbH(SaveIcon2, { size: 15, strokeWidth: 2.2 }), sbH("span", null, lang === "he" ? "שמירה" : "Save"))),
           sdSaveMsg ? sbH("span", { className: `sbSaveMsg ${sdSaveMsg.err ? "err" : ""}`.trim() }, sdSaveMsg.text) : null)
       : null,
-    // 06.11.26 — a new update: today's date by itself, and the text.
-    updFor
-      ? createPortal(sbH("div", { className: "printAskScrim", onClick: () => { setUpdFor(null); setUpdText(""); } },
-          sbH("div", { className: "printAskBox", dir: isRTL ? "rtl" : "ltr", style: { maxWidth: 440, width: "calc(100vw - 32px)" }, onClick: (e) => e.stopPropagation() },
-            sbH("h3", null, isRTL ? "עדכון חדש" : "New update"),
-            sbH("p", { className: "sdUpdSub" }, (() => { const r = all.find((x) => x.code === updFor) || {}; const v = sdRowOf(data, updFor); return markOf(r, v) || String(descOf(r, v) || "").split("\n")[0]; })()),
-            sbH("label", { className: "sdUpdLbl" }, isRTL ? "תאריך העדכון" : "Date",
-              sbH("input", { className: "lliIn", readOnly: true, dir: "ltr", value: sbFmtDate(new Date().toISOString().slice(0, 10)), style: { background: "#f4f6f9", fontWeight: 800 } })),
-            sbH("label", { className: "sdUpdLbl" }, isRTL ? "העדכון" : "Update",
-              sbH("textarea", { className: "lliIn", rows: 4, autoFocus: true, value: updText, onChange: (e) => setUpdText(e.target.value), placeholder: isRTL ? "איפה התהליך נמצא" : "Where the process stands" })),
-            sbH("div", { className: "printAskBtns" },
-              sbH("button", { type: "button", className: "ghostBtn small", disabled: !updText.trim(), onClick: () => {
-                const v = sdRowOf(data, updFor);
-                const d = new Date(); const at = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-                patch(updFor, { updates: [...(Array.isArray(v.updates) ? v.updates : []), { at, text: updText.trim(), by: currentEmail || "" }] });
-                setUpdFor(null); setUpdText("");
-              } }, isRTL ? "שמירת עדכון" : "Save"),
-              sbH("button", { type: "button", className: "ghostBtn small", onClick: () => { setUpdFor(null); setUpdText(""); } }, isRTL ? "ביטול" : "Cancel")))),
-          document.body)
-      : null,
-    updLog
-      ? createPortal(sbH("div", { className: "printAskScrim", onClick: () => setUpdLog(null) },
-          sbH("div", { className: "printAskBox", dir: isRTL ? "rtl" : "ltr", style: { maxWidth: 460, width: "calc(100vw - 32px)" }, onClick: (e) => e.stopPropagation() },
-            sbH("h3", null, isRTL ? "רשימת עדכונים" : "Updates"),
-            (() => {
-              const v = sdRowOf(data, updLog);
-              const ups = (Array.isArray(v.updates) ? v.updates : []).map((u, i) => ({ ...u, i })).reverse();
-              return sbH("ul", { className: "sdHist" }, ups.map((u) => sbH("li", { key: u.i },
-                sbH("span", { className: "sdHistAt", dir: "ltr" }, sbFmtDate(String(u.at).slice(0, 10))),
-                sbH("span", { style: { whiteSpace: "pre-wrap", flex: 1 } }, u.text),
-                canEdit ? sbH("button", { type: "button", className: "sdDlBtn", title: isRTL ? "מחיקה" : "Delete", onClick: () => {
-                  if (!confirm(isRTL ? "למחוק את העדכון?" : "Delete this update?")) return;
-                  patch(updLog, { updates: (Array.isArray(v.updates) ? v.updates : []).filter((_, k) => k !== u.i) });
-                } }, sbH(Trash2, { size: 13 })) : null)));
-            })(),
-            sbH("div", { className: "printAskBtns" },
-              sbH("button", { type: "button", className: "ghostBtn small", onClick: () => setUpdLog(null) }, isRTL ? "סגירה" : "Close")))),
-          document.body)
-      : null,
-    // The history of one drawing: when it went to the client, and every status
-    // it was given, with the day (21.10.26).
-    histFor
-      ? (() => {
-          const v = sdRowOf(data, histFor);
-          const r = all.find((x) => x.code === histFor) || { code: histFor, title: "" };
-          const hist = (Array.isArray(v.history) ? v.history : []).slice();
-          // Older rows, from before the history was kept: what the row itself
-          // remembers.
-          if (!hist.length) {
-            if (v.toClientAt) hist.push({ at: v.toClientAt, kind: "sent" });
-            if (v.approvedAt) hist.push({ at: v.approvedAt, kind: "status", status: v.status });
-          }
-          const line = (h) => h.kind === "status"
-            ? `${L("histStatus")}: ${sbText(sdStatus(h.status), lang)}`
-            : L(h.kind === "sent" ? "histSent" : h.kind === "unsent" ? "histUnsent" : "histMail");
-          return createPortal(
-            sbH(
-              "div",
-              { className: "printAskScrim", onClick: () => setHistFor(null) },
-              sbH(
-                "div",
-                { className: "printAskBox", dir: isRTL ? "rtl" : "ltr", style: { maxWidth: 460, width: "calc(100vw - 32px)" }, onClick: (e) => e.stopPropagation() },
-                sbH("h3", null, `${L("history")} \u2014 ${markOf(r, v) || descOf(r, v) || ""}`),
-                hist.length
-                  ? sbH("ul", { className: "sdHist" },
-                      hist.slice().reverse().map((h, i) => sbH("li", { key: i },
-                        sbH("span", { className: "sdHistAt", dir: "ltr" }, sbFmtDate(String(h.at).slice(0, 10))),
-                        sbH("span", null, line(h)))))
-                  : sbH("p", null, L("histEmpty")),
-                sbH("div", { className: "printAskBtns" },
-                  sbH("button", { type: "button", className: "ghostBtn small", onClick: () => setHistFor(null) }, isRTL ? "\u05e1\u05d2\u05d9\u05e8\u05d4" : "Close"))
-              )
-            ),
-            document.body
-          );
-        })()
-      : null
+    ...sdModals
   );
 }
 
@@ -22415,6 +23056,8 @@ var SB_NARROW_COLS = { sentCol: 1, targetCol: 1, status: 1, clientOkCol: 1 };
 // 05.11.26 — the rows she took the print V off on the board. Every row prints
 // until then. Held for this page visit only.
 var sbPrintOffMap = {};
+// 30.11.26 — the SD board's print V, shared with the Item Tracker's SD line.
+var sdPrintOffMap = {};
 function sbBoardGridRaw(opts) {
   const { lang, audience, tradeFor } = opts;
   const L = (k) => sbText(SB_L[k], lang);
@@ -23324,7 +23967,13 @@ function SubmittalCard({
   lliRows,
   onChangeLliRows,
   onChangeBoqFlags,
-  onCategoryEverywhere
+  onCategoryEverywhere,
+  // 30.11.26 — Item Tracker: the board of products drives this card from
+  // outside. Headless, it shows nothing of its own but the form and its
+  // pop-ups; `bridge` hands the board the actions of the submittal list.
+  headless,
+  bridge,
+  onEditing
 }) {
   // The submittal has its own language switch. It starts from the site-wide
   // one and then belongs to this screen: the boxes keep their size, only the
@@ -23524,6 +24173,7 @@ function SubmittalCard({
       }
     };
   }, [sbEditOpen]);
+  useEffect5(() => { if (onEditing) onEditing(sbEditOpen); }, [sbEditOpen]);
   const langSwitch = null;
 
   // Editing a submittal is the system administrator's, full stop. Everyone else
@@ -23542,6 +24192,8 @@ function SubmittalCard({
   const seenRef = useRef5(null);
   const [seenAt, setSeenAt] = useState6(null);
   useEffect5(() => {
+    // Driven from the Item Tracker, it is not a visit to the folders.
+    if (headless) return;
     let alive = true;
     (async () => {
       const key = sbSeenKey(currentEmail);
@@ -23864,6 +24516,28 @@ function SubmittalCard({
     return true;
   };
 
+  // 30.11.26 — what the Item Tracker can do with a submittal, the same
+  // functions this card's own list uses.
+  if (bridge) {
+    bridge.current = {
+      folders: FOLDERS,
+      create: (preset, catKey) => {
+        const fold = FOLDERS.find((c) => c.key === catKey);
+        if (!fold) return false;
+        startCreate(preset, fold);
+        return true;
+      },
+      open: openExisting,
+      print: (rec) => setPrintAsk(() => (lg) => sbPrintNoSpecs(sbWhoFix(rec, lg), lg, printBrand, userSignatures)),
+      send: sendMail,
+      unsend,
+      approve: approveQuick,
+      revision: startRevision,
+      nextRevLabel: (rec) => { const p = sbPendingRev(list, rec); return `Rev.${p ? (Number(p.rev) || 0) + 1 : sbNextRev(list, rec) + 1}`; },
+      remove: deleteOne,
+      patchMany: (ids, next) => commit((list || []).map((x) => (ids.indexOf(x.id) >= 0 ? { ...x, ...next } : x)))
+    };
+  }
   // While a submittal is open, the whole card is the form — the tiles would
   // only be noise on a page this dense.
   if (openId && draft) {
@@ -23932,6 +24606,58 @@ function SubmittalCard({
     });
   }
 
+  const sbModals = [
+    learnPop
+      ? createPortal(
+          sbH(
+            "div",
+            { className: "printAskScrim", onClick: () => setLearnPop(null) },
+            sbH(
+              "div",
+              { className: "printAskBox sbBq", dir: "rtl", onClick: (e) => e.stopPropagation() },
+              sbH("h3", null, "\u05dc\u05de\u05d3\u05ea\u05d9 \u05de\u05d4\u05ea\u05d9\u05e7\u05d5\u05e0\u05d9\u05dd \u05e9\u05dc\u05da"),
+              learnPop.why ? sbH("p", { className: "sbTeachHint" }, learnPop.why) : null,
+              sbH("div", { className: "sbTeachProps", style: { maxWidth: "100%" } }, learnPop.rules.map((t, j) => sbH("div", { key: j, className: "sbTeachProp" },
+                sbH("span", null, t),
+                learnPop.kept[j]
+                  ? sbH("span", { className: "sbTeachKept" }, "\u05e0\u05e9\u05de\u05e8 \u2713")
+                  : sbH("button", { type: "button", className: "sgBtn", onClick: () => {
+                      const next = (SB_AI_RULES.list || []).concat([{ id: `r-${Date.now()}-${j}`, text: t, on: true, at: new Date().toISOString() }]);
+                      if (SB_AI_RULES.set) SB_AI_RULES.set(next);
+                      setLearnPop({ ...learnPop, kept: { ...learnPop.kept, [j]: true } });
+                    } }, "\u05e9\u05de\u05d5\u05e8 \u05db\u05db\u05dc\u05dc")))),
+              sbH("p", { className: "sbTeachHint", style: { marginTop: 10 } }, "\u05db\u05dc \u05db\u05dc\u05dc \u05e9\u05e0\u05e9\u05de\u05e8 \u05de\u05d5\u05e4\u05d9\u05e2 \u05d1\u05d7\u05dc\u05d5\u05df \"\u05dc\u05dc\u05de\u05d3 \u05d0\u05ea \u05d4\u05beAI\", \u05d5\u05e9\u05dd \u05d0\u05e4\u05e9\u05e8 \u05dc\u05e2\u05e8\u05d5\u05da \u05d0\u05d5 \u05dc\u05de\u05d7\u05d5\u05e7."),
+              sbH("div", { className: "printAskBtns" },
+                sbH("button", { type: "button", className: "sgBtn", onClick: () => setLearnPop(null) }, "\u05e1\u05d2\u05d9\u05e8\u05d4"))
+            )
+          ),
+          document.body
+        )
+      : null,
+    sendAsk
+      ? createPortal(
+          sbH(
+            "div",
+            { className: "printAskScrim", onClick: () => setSendAsk(null) },
+            sbH(
+              "div",
+              { className: "printAskBox sbBq", dir: isRTL ? "rtl" : "ltr", onClick: (e) => e.stopPropagation() },
+              sbH("h3", null, `${lang === "he" ? "\u05dc\u05e4\u05e0\u05d9 \u05e9\u05dc\u05d9\u05d7\u05d4" : "Before sending"} \u00b7 ${sbNumber(sendAsk.s.category, sendAsk.s.seq)}`),
+              sbH("p", { className: "sbBqSum warn" }, lang === "he" ? `\u05e0\u05de\u05e6\u05d0\u05d5 ${sendAsk.issues.length} \u05e0\u05e7\u05d5\u05d3\u05d5\u05ea \u05dc\u05d1\u05d3\u05d9\u05e7\u05d4` : `${sendAsk.issues.length} things to look at`),
+              sbH("ul", { className: "sbReadyList" }, sendAsk.issues.map((t, i) => sbH("li", { key: i }, "\u26a0 ", t))),
+              sbH("div", { className: "printAskBtns" },
+                sbH("button", { type: "button", className: "sgBtn", onClick: () => { const x = sendAsk.s; setSendAsk(null); sendMailNow(x); } },
+                  lang === "he" ? "\u05dc\u05e9\u05dc\u05d5\u05d7 \u05d1\u05db\u05dc \u05d6\u05d0\u05ea" : "Send anyway"),
+                sbH("button", { type: "button", className: "sgBtn", onClick: () => { const x = sendAsk.s; setSendAsk(null); openExisting(x); } },
+                  lang === "he" ? "\u05dc\u05ea\u05e7\u05df \u05d1\u05d8\u05d5\u05e4\u05e1" : "Fix it in the form"))
+            )
+          ),
+          document.body
+        )
+      : null,
+    printAsk ? sbH(PrintLangAsk, { onPick: (lg) => { setPrintAsk(null); printAsk(lg); }, onClose: () => setPrintAsk(null) }) : null
+  ];
+  if (headless) return sbH(React15.Fragment, null, ...sbModals);
   return sbH(
     "div",
     { className: "submittalCard", dir: isRTL ? "rtl" : "ltr" },
@@ -24217,55 +24943,7 @@ function SubmittalCard({
           saveMsg ? sbH("span", { className: `sbSaveMsg ${saveMsg.err ? "err" : ""}`.trim() }, saveMsg.text) : null
         )
       : null,
-    learnPop
-      ? createPortal(
-          sbH(
-            "div",
-            { className: "printAskScrim", onClick: () => setLearnPop(null) },
-            sbH(
-              "div",
-              { className: "printAskBox sbBq", dir: "rtl", onClick: (e) => e.stopPropagation() },
-              sbH("h3", null, "\u05dc\u05de\u05d3\u05ea\u05d9 \u05de\u05d4\u05ea\u05d9\u05e7\u05d5\u05e0\u05d9\u05dd \u05e9\u05dc\u05da"),
-              learnPop.why ? sbH("p", { className: "sbTeachHint" }, learnPop.why) : null,
-              sbH("div", { className: "sbTeachProps", style: { maxWidth: "100%" } }, learnPop.rules.map((t, j) => sbH("div", { key: j, className: "sbTeachProp" },
-                sbH("span", null, t),
-                learnPop.kept[j]
-                  ? sbH("span", { className: "sbTeachKept" }, "\u05e0\u05e9\u05de\u05e8 \u2713")
-                  : sbH("button", { type: "button", className: "sgBtn", onClick: () => {
-                      const next = (SB_AI_RULES.list || []).concat([{ id: `r-${Date.now()}-${j}`, text: t, on: true, at: new Date().toISOString() }]);
-                      if (SB_AI_RULES.set) SB_AI_RULES.set(next);
-                      setLearnPop({ ...learnPop, kept: { ...learnPop.kept, [j]: true } });
-                    } }, "\u05e9\u05de\u05d5\u05e8 \u05db\u05db\u05dc\u05dc")))),
-              sbH("p", { className: "sbTeachHint", style: { marginTop: 10 } }, "\u05db\u05dc \u05db\u05dc\u05dc \u05e9\u05e0\u05e9\u05de\u05e8 \u05de\u05d5\u05e4\u05d9\u05e2 \u05d1\u05d7\u05dc\u05d5\u05df \"\u05dc\u05dc\u05de\u05d3 \u05d0\u05ea \u05d4\u05beAI\", \u05d5\u05e9\u05dd \u05d0\u05e4\u05e9\u05e8 \u05dc\u05e2\u05e8\u05d5\u05da \u05d0\u05d5 \u05dc\u05de\u05d7\u05d5\u05e7."),
-              sbH("div", { className: "printAskBtns" },
-                sbH("button", { type: "button", className: "sgBtn", onClick: () => setLearnPop(null) }, "\u05e1\u05d2\u05d9\u05e8\u05d4"))
-            )
-          ),
-          document.body
-        )
-      : null,
-    sendAsk
-      ? createPortal(
-          sbH(
-            "div",
-            { className: "printAskScrim", onClick: () => setSendAsk(null) },
-            sbH(
-              "div",
-              { className: "printAskBox sbBq", dir: isRTL ? "rtl" : "ltr", onClick: (e) => e.stopPropagation() },
-              sbH("h3", null, `${lang === "he" ? "\u05dc\u05e4\u05e0\u05d9 \u05e9\u05dc\u05d9\u05d7\u05d4" : "Before sending"} \u00b7 ${sbNumber(sendAsk.s.category, sendAsk.s.seq)}`),
-              sbH("p", { className: "sbBqSum warn" }, lang === "he" ? `\u05e0\u05de\u05e6\u05d0\u05d5 ${sendAsk.issues.length} \u05e0\u05e7\u05d5\u05d3\u05d5\u05ea \u05dc\u05d1\u05d3\u05d9\u05e7\u05d4` : `${sendAsk.issues.length} things to look at`),
-              sbH("ul", { className: "sbReadyList" }, sendAsk.issues.map((t, i) => sbH("li", { key: i }, "\u26a0 ", t))),
-              sbH("div", { className: "printAskBtns" },
-                sbH("button", { type: "button", className: "sgBtn", onClick: () => { const x = sendAsk.s; setSendAsk(null); sendMailNow(x); } },
-                  lang === "he" ? "\u05dc\u05e9\u05dc\u05d5\u05d7 \u05d1\u05db\u05dc \u05d6\u05d0\u05ea" : "Send anyway"),
-                sbH("button", { type: "button", className: "sgBtn", onClick: () => { const x = sendAsk.s; setSendAsk(null); openExisting(x); } },
-                  lang === "he" ? "\u05dc\u05ea\u05e7\u05df \u05d1\u05d8\u05d5\u05e4\u05e1" : "Fix it in the form"))
-            )
-          ),
-          document.body
-        )
-      : null,
-    printAsk ? sbH(PrintLangAsk, { onPick: (lg) => { setPrintAsk(null); printAsk(lg); }, onClose: () => setPrintAsk(null) }) : null
+    ...sbModals
   );
 }
 // src/App.jsx
@@ -27268,36 +27946,6 @@ function ProjectDashboardApp() {
       setView("projectPicker");
     }
   }, [isAuthenticated, appRole, visibleProjects.map((p) => p.id).join(","), selectedProjectId]);
-  // 12.11.26 — a folder opened in a new window (the icon on its cube) arrives
-  // as ?awopen=<project>~<folder>. Once signed in (the session is shared with
-  // the first window) and the project is in the list, it goes straight there,
-  // and the address is cleaned so a refresh does not repeat it.
-  const awOpenRef = useRef5((() => {
-    try {
-      const v = new URLSearchParams(AWDASH_INITIAL_SEARCH).get("awopen");
-      if (!v || v.indexOf("~") < 0) return null;
-      return { pid: v.slice(0, v.indexOf("~")), key: v.slice(v.indexOf("~") + 1) };
-    } catch (e) { return null; }
-  })());
-  useEffect5(() => {
-    const want = awOpenRef.current;
-    if (!want || !isAuthenticated) return;
-    if (view !== "projectPicker" && view !== "dashboard") return;
-    if (!visibleProjects.some((p) => p.id === want.pid)) return;
-    // set until it holds: signing in may put the picker back once more after this
-    if (view !== "dashboard" || selectedProjectId !== want.pid || openCardKey !== want.key) {
-      setSelectedProjectId(want.pid);
-      setView("dashboard");
-      setOpenCardKey(want.key);
-      return;
-    }
-    awOpenRef.current = null;
-    try {
-      const u = new URL(window.location.href);
-      u.searchParams.delete("awopen");
-      window.history.replaceState(window.history.state, "", u.pathname + (u.search || "") + u.hash);
-    } catch (e) {}
-  }, [isAuthenticated, view, selectedProjectId, openCardKey, visibleProjects.map((p) => p.id).join(",")]);
   const canEditCard = (key) => appRole === "admin" || authRole === "contractor" && editableProjectIds.includes(activeProject.id) || isSubcontractorHere && visibleCardKeys.includes(key);
   const [docViewerSourceId, setDocViewerSourceId] = useState6(null);
   const [scheduleChangeReport, setScheduleChangeReport] = useState6(null);
@@ -28322,13 +28970,6 @@ function ProjectDashboardApp() {
       cards: facilityCubes(t.cards, appRole).filter((c) => canSeeCard(c.key)),
       isAuthenticated,
       onOpenCard: setOpenCardKey,
-      onOpenCardNew: (key) => {
-        try {
-          const u = new URL(window.location.href);
-          u.hash = ""; u.search = "?awopen=" + encodeURIComponent(selectedProjectId + "~" + key);
-          window.open(u.toString(), "_blank");
-        } catch (e) { setOpenCardKey(key); }
-      },
       onLockedCard: triggerAuthNotice,
       isRTL,
       // 21.10.26 — no button: the browser's Back takes the dashboard to the
