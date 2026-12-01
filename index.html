@@ -580,7 +580,7 @@ var CLIENT_CARDS = ["schedule", "rooms", "sd", "submittal", "lli"];
 // which they read and never edit (build 57). LEED is the administrator's.
 // (7.9.26)
 var CONTRACTOR_CARDS = CLIENT_CARDS.concat(["contacts", "rfi", "changeInstructions"]);
-var APP_BUILD = "01.12.2026 · build 341";
+var APP_BUILD = "01.12.2026 · build 342";
 // 28.8.26 — the frame does not move. Switching the language used to mirror the
 // whole site: the logo crossed to the other side, the menu button jumped, the
 // nine cards re-ordered themselves. Nothing about that is information — it is
@@ -2278,6 +2278,19 @@ var pdfViewer = `
         .lliTable tr.sdLine.lliSubBar { background: #e2f2f1; }
         .lliTable tr.lliSubBar.lliSubDone { background: #d3ecda; }
         .lliTable tr.lliSubBar:not(.trkOpen):not(.lliSubDone) { background: #f1f2f4; }
+        .sdViewScrim { position: fixed; inset: 0; background: rgba(15,18,25,.55); z-index: 9999; display: flex; align-items: center; justify-content: center; padding: 20px; }
+        .sdView { background: #fff; border-radius: 14px; width: min(1000px, 96vw); height: min(88vh, 1100px); display: flex; flex-direction: column; overflow: hidden; box-shadow: 0 20px 60px rgba(0,0,0,.3); }
+        .sdViewBar { display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-bottom: 1px solid var(--line); }
+        .sdViewName { flex: 1; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 14px; }
+        .sdViewSave { display: inline-flex; align-items: center; gap: 6px; border: 0; background: var(--navy, #1f2a44); color: #fff; border-radius: 999px; padding: 7px 18px; font: inherit; font-weight: 800; cursor: pointer; }
+        .sdViewSave:disabled { opacity: .5; cursor: default; }
+        .sdViewX { border: 0; background: transparent; font-size: 22px; line-height: 1; cursor: pointer; color: #6b6f78; padding: 2px 6px; }
+        .sdViewBody { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; background: #f4f5f7; }
+        .sdViewBody iframe { width: 100%; height: 100%; border: 0; background: #fff; }
+        .sdViewBody img { max-width: 100%; max-height: 100%; object-fit: contain; }
+        .sdViewTabs { display: flex; flex-wrap: wrap; gap: 6px; padding: 8px 12px; border-top: 1px solid var(--line); }
+        .sdViewTab { border: 1px solid var(--line); background: #fff; border-radius: 999px; padding: 4px 12px; font: inherit; font-size: 12px; cursor: pointer; max-width: 260px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+        .sdViewTab.on { background: var(--navy, #1f2a44); color: #fff; border-color: var(--navy, #1f2a44); }
         .lliTable tr.sbLine.lliSubBar.sbWait, .lliTable tr.sbLine.lliSubBar.sbWait > td, .lliTable tr.sbLine.lliSubBar.sbWait > th.lliSubTh { background: #fdeed8 !important; border-bottom-color: #f3d6ad; }
         .lliTable tr.sbLine.lliSubBar.sbBack, .lliTable tr.sbLine.lliSubBar.sbBack > td, .lliTable tr.sbLine.lliSubBar.sbBack > th.lliSubTh { background: #fbe3e3 !important; border-bottom-color: #f0c6c6; }
         .lliTable tr.sbLine.lliSubVals.sbWait, .lliTable tr.sbLine.lliSubVals.sbWait > td { background: #fff8ee; }
@@ -13418,6 +13431,27 @@ function LliCard({ appIsRTL, boqData, boqFlags, onChangeBoqFlags, rows, onChange
   // 30.11.26 — Item Tracker: which products have their LLI line opened (+).
   // Kept on screen only; every product starts closed.
   const [lliOpen, setLliOpen] = useState6({});
+  // 01.12.26 — on a screen scaled to 125% / 150% the browser leaves a hair
+  // between the cells, and whatever is under them shows through as column
+  // lines across the LLI / SUB / SD lines, open or closed. Each such row is
+  // painted, under its cells, in the colour its cells have, so the hair is
+  // the same colour and nothing shows. Read from the cells after every
+  // render: the colour depends on the line, its state and the row framed.
+  useEffect5(() => {
+    try {
+      document.querySelectorAll("table.lliTracker tr.lliSub").forEach((tr) => {
+        const cnt = {};
+        let best = "", n = 0;
+        for (const td of tr.children) {
+          const c = getComputedStyle(td).backgroundColor;
+          if (!c || c === "transparent" || c === "rgba(0, 0, 0, 0)") continue;
+          cnt[c] = (cnt[c] || 0) + 1;
+          if (cnt[c] > n) { n = cnt[c]; best = c; }
+        }
+        if (best && tr.style.backgroundColor !== best) tr.style.backgroundColor = best;
+      });
+    } catch (e) {}
+  });
   const COLS = canEdit ? 12 : 8;
   // 30.11.26 — the submittals of every product, read the way the submittal
   // board reads them: its rows by BOQ code, or the records filed on the code.
@@ -15159,7 +15193,9 @@ var LLI_CONTRACTOR_KEYS = ["section", "category", "typeMark", "desc", "image", "
                   }, sbH("span", { className: "trkTglArrow" }, sbH("svg", { width: 14, height: 14, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 2.6, strokeLinecap: "round", strokeLinejoin: "round" }, sbH("path", { d: isOpen ? "M6 15l6-6 6 6" : "M6 9l6 6 6-6" }))), sbH("span", { className: "trkLineName" }, "LLI"));
                   const lliOrdered = sbH("button", {
                     type: "button", className: `trkOrdTxt ${v.ordered ? "on" : ""}`.trim(), disabled: !canEdit,
-                    onClick: () => patch(r.code, { ordered: !v.ordered })
+                    // 01.12.26 — marked ordered: the line opens by itself, for
+                    // the order's details (PO, dates, quantity) to be filled.
+                    onClick: () => { const on = !v.ordered; patch(r.code, { ordered: on }); if (on) setLliOpen((o) => ({ ...o, [r.code]: true })); }
                   }, v.ordered ? L("ordered") : L("notOrdered"));
                   // With the editing columns: "+ LLI" under BY ROOM and the
                   // switch under BOQ. Without them, both start at BOQ.
@@ -15426,15 +15462,21 @@ var LLI_CONTRACTOR_KEYS = ["section", "category", "typeMark", "desc", "image", "
                     // 01.12.26 — the drawing's file on the line: open it when there
                     // is one (the signed copy once signed), upload it when there is
                     // not. Updates and the archive appear only with the line open.
-                    const shownFile = (ap && ap.file) || sv.file;
-                    const upBtn = (title) => sbH("label", { className: `sbSq sdFileUp ${D.busyRow === r.code ? "busy" : ""}`.trim(), title, "aria-label": title },
-                      sbH(FileUp2, { size: 13, strokeWidth: 2.1 }),
-                      sbH("input", { type: "file", accept: ".pdf,image/*", style: { display: "none" }, onChange: (e) => D.onFile && D.onFile(r.code, e) }));
+                    // 01.12.26 — several files under one mark: the first is the one
+                    // signed (its signed copy once approved), the rest follow it.
+                    const sdFiles = sdFilesOf(sv);
+                    const shownList = ap && ap.file ? [ap.file].concat(sdFiles.slice(1)) : sdFiles;
+                    const shownFile = shownList[0];
+                    const upBtn = (title, add) => sbH("label", { className: `sbSq sdFileUp ${D.busyRow === r.code ? "busy" : ""}`.trim(), title, "aria-label": title },
+                      sbH(add ? Plus2 : FileUp2, { size: 13, strokeWidth: 2.1 }),
+                      sbH("input", { type: "file", multiple: true, accept: ".pdf,image/*", style: { display: "none" }, onChange: (e) => D.onFile && D.onFile(r.code, e) }));
                     const sdIcons = sdIn ? sbH("div", { className: "sbLineActs" },
                       shownFile
-                        ? sq2("sdFileOn", `${isRTL ? "פתיחת הקובץ" : "Open the file"}: ${shownFile.name || ""}`, FileText9, () => D.openFile && D.openFile(shownFile))
-                        : upBtn(isRTL ? "העלאת קובץ ה‑SD" : "Upload the SD file"),
-                      dOpen && shownFile && !ap ? upBtn(isRTL ? "החלפת הקובץ" : "Replace the file") : null,
+                        ? sq2("sdFileOn", shownList.length > 1 ? `${isRTL ? "פתיחת הקבצים" : "Open the files"} (${shownList.length})` : `${isRTL ? "פתיחת הקובץ" : "Open the file"}: ${shownFile.name || ""}`, FileText9,
+                            () => D.openFile && D.openFile(shownList, { mark: lliRowOf(data, r.code).typeMark || "", supplier: supplierOf(r), code: r.code, signed: !!(ap && ap.file) }),
+                            false, shownList.length > 1 ? sbH("b", { className: "sdUpdN" }, shownList.length) : null)
+                        : upBtn(isRTL ? "העלאת קבצי ה‑SD (אפשר כמה)" : "Upload the SD files"),
+                      dOpen && shownFile ? upBtn(isRTL ? "הוספת קובץ ל‑SD" : "Add a file to the SD", true) : null,
                       dOpen ? sq2("", isRTL ? "עדכון חדש" : "New update", Plus2, () => D.openUpd && D.openUpd(r.code)) : null,
                       dOpen ? sq2("", isRTL ? "רשימת עדכונים" : "Updates", HistoryIcon, () => D.openLog && D.openLog(r.code), !ups.length, ups.length ? sbH("b", { className: "sdUpdN" }, ups.length) : null) : null,
                       dOpen ? sq2("", isRTL ? "ארכיון — היסטוריה" : "Archive — history", ArchiveIcon, () => D.openHist && D.openHist(r.code)) : null) : null;
@@ -15587,6 +15629,15 @@ function sdBlankRow() {
     category: null
   };
 }
+// 01.12.26 — an SD can hold several files. `files` is the list; `file` stays
+// the first of them, which is the one sent to be signed (the client's board,
+// the supervision link and the server all read `file`). Rows from before have
+// only `file`.
+function sdFilesOf(row) {
+  const v = row || {};
+  if (Array.isArray(v.files) && v.files.length) return v.files;
+  return v.file ? [v.file] : [];
+}
 function sdRowOf(rows, code) {
   return { ...sdBlankRow(), ...(rows || {})[code] || {} };
 }
@@ -15674,6 +15725,50 @@ function sdDueTone(v, done) {
   return warn.toISOString().slice(0, 10) <= today ? "wait" : "";
 }
 
+// 01.12.26 — a file looked at on the page: the drawing in a frame (a picture
+// as it is), a button that saves it under the name the board gives it, the
+// file's own extension kept.
+function SdFileView({ list, saveName, isRTL, onClose, onRemove, keepFirst }) {
+  const [at, setAt] = useState6(0);
+  const i = Math.min(at, list.length - 1);
+  const att = list[i] || {};
+  const [url, setUrl] = useState6(null);
+  const [err, setErr] = useState6(false);
+  useEffect5(() => {
+    let off = false;
+    setUrl(null); setErr(false);
+    sbFileUrl(att).then((u) => { if (!off) { if (u) setUrl(u); else setErr(true); } }).catch(() => { if (!off) setErr(true); });
+    return () => { off = true; };
+  }, [att && (att.path || att.url || att.name)]);
+  const nm = String(att.name || "");
+  const ext = (nm.match(/\.[a-z0-9]{1,5}$/i) || [".pdf"])[0];
+  const isImg = /\.(png|jpe?g|gif|webp)$/i.test(nm) || /^image\//.test(att.type || "");
+  const base = String(saveName || nm.replace(/\.[^.]+$/, "")) + (list.length > 1 ? ` - ${i + 1}` : "");
+  const fileName = (base.replace(/[\\/:*?"<>|]+/g, " ").replace(/\s+/g, " ").trim() || "SD") + ext;
+  const save = async () => {
+    try {
+      const b = await (await fetch(url)).blob();
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(b); a.download = fileName;
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+    } catch (e) { alert(isRTL ? "השמירה נכשלה" : "Saving failed"); }
+  };
+  return createPortal(sbH("div", { className: "sdViewScrim", onClick: onClose },
+    sbH("div", { className: "sdView", dir: isRTL ? "rtl" : "ltr", onClick: (e) => e.stopPropagation() },
+      sbH("div", { className: "sdViewBar" },
+        sbH("b", { className: "sdViewName", title: fileName }, fileName),
+        onRemove && !(keepFirst && i === 0) ? sbH("button", { type: "button", className: "sdViewX", title: isRTL ? "הסרת הקובץ" : "Remove the file", onClick: () => { onRemove(i); setAt(0); } }, sbH(Trash2, { size: 16, strokeWidth: 1.9 })) : null,
+        sbH("button", { type: "button", className: "sdViewSave", disabled: !url, onClick: save }, sbH(Download2, { size: 15, strokeWidth: 2 }), isRTL ? "שמירה" : "Save"),
+        sbH("button", { type: "button", className: "sdViewX", title: isRTL ? "סגירה" : "Close", onClick: onClose }, "\u00d7")),
+      sbH("div", { className: "sdViewBody" },
+        err ? sbH("p", null, isRTL ? "לא הצלחתי לפתוח את הקובץ" : "Could not open the file")
+          : !url ? sbH("p", null, isRTL ? "טוען…" : "Loading…")
+          : isImg ? sbH("img", { src: url, alt: "" })
+          : sbH("iframe", { src: url, title: fileName })),
+      list.length > 1 ? sbH("div", { className: "sdViewTabs" }, list.map((f, k) => sbH("button", { key: k, type: "button", className: `sdViewTab ${k === i ? "on" : ""}`.trim(), title: f.name || "", onClick: () => setAt(k) },
+        `${k + 1}. ${f.name || ""}`))) : null)), document.body);
+}
 function SdCard({ appIsRTL, boqData, boqFlags, rows, onChangeRows, canEdit, projectId, projectName, printBrand, lliRows, contacts, contactsCatalog, viewerRole, approvals, onChangeApprovals, currentEmail, userPerms, onChangeBoardCats, onRestoreEverywhere, onCategoryEverywhere, headless, bridge }) {
   // 28.8.26 — no local override. The language button in the top bar is the only
   // one, and every screen follows it.
@@ -15738,9 +15833,19 @@ function SdCard({ appIsRTL, boqData, boqFlags, rows, onChangeRows, canEdit, proj
   const L = (k) => sbText(SD_L[k] || { en: k, he: k }, lang);
 
   const data = rows || {};
+  // 01.12.26 — every change is written over the rows as they were after the
+  // last change, not as this render last saw them. The Item Tracker calls in
+  // between renders: a date typed and then a status picked wrote the status
+  // over the row from before the date, and the due date jumped back.
+  const seenRows = useRef5(null);
+  const latestRows = useRef5(data);
+  if (seenRows.current !== data) { seenRows.current = data; latestRows.current = data; }
   const patch = (code, next) => {
     if (!onChangeRows) return;
-    onChangeRows({ ...data, [code]: { ...sdRowOf(data, code), ...next } });
+    const base = latestRows.current || data;
+    const all = { ...base, [code]: { ...sdRowOf(base, code), ...next } };
+    latestRows.current = all;
+    onChangeRows(all);
   };
   // 30.11.26 — the two changes the board and the Item Tracker both make,
   // written once.
@@ -15758,17 +15863,22 @@ function SdCard({ appIsRTL, boqData, boqFlags, rows, onChangeRows, canEdit, proj
     patch(code, p);
   };
   const sdSetStatus = (code, next) => {
-    const v = sdRowOf(data, code);
+    const v = sdRowOf(latestRows.current || data, code);
+    if (v.status === next) return;
     const now = new Date().toISOString();
     // 21.10.26 — the status carries the day it was set, and the change goes in the history.
-    const p = { status: next, statusAt: now, history: sdHistAdd(v, { kind: "status", status: next }) };
+    // 01.12.26 — and in the updates, with its date: "סטטוס שונה: X ← Y".
+    const stL = (k) => { const x = SD_STATUSES.find((y) => y.key === k); return x ? (lang === "he" ? x.he : x.en) : (k || ""); };
+    const upText = (lang === "he" ? "סטטוס שונה: " : "Status changed: ") + (v.status ? `${stL(v.status)} \u2190 ` : "") + stL(next);
+    const p = { status: next, statusAt: now, history: sdHistAdd(v, { kind: "status", status: next }),
+      updates: (Array.isArray(v.updates) ? v.updates : []).concat([{ at: (() => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; })(), text: upText, auto: true, by: currentEmail || "" }]) };
     const today = now.slice(0, 10);
     if (next === "submitted" && !v.submittedAt) p.submittedAt = today;
     if (SD_DONE.indexOf(next) >= 0) p.approvedAt = today;
     patch(code, p);
   };
   // The file actions are defined further down; the bridge reads them at click time.
-  if (bridge) bridge.current = { patch, toClient: sdToClient, setStatus: sdSetStatus, openUpd: setUpdFor, openLog: setUpdLog, openHist: setHistFor, onFile: (code, e) => onFile(code, e), openFile: (att) => openFile(att), busyRow };
+  if (bridge) bridge.current = { patch, toClient: sdToClient, setStatus: sdSetStatus, openUpd: setUpdFor, openLog: setUpdLog, openHist: setHistFor, onFile: (code, e) => onFile(code, e), openFile: (att, meta) => openFile(att, meta), busyRow };
 
   // One row per parent product that needs a drawing — a staircase priced on six
   // lines is one drawing, not six — numbered by its representative BOQ line.
@@ -15940,29 +16050,39 @@ function SdCard({ appIsRTL, boqData, boqFlags, rows, onChangeRows, canEdit, proj
   // A drawing is a file like any other submittal attachment and travels the same
   // road: the storage bucket first, an inline copy only if the bucket is out.
   const onFile = async (code, e) => {
-    const f = e.target.files && e.target.files[0];
+    const fs = Array.from((e.target.files) || []);
     e.target.value = "";
-    if (!f) return;
+    if (!fs.length) return;
     setBusyRow(code);
     try {
-      const stored = await sbUploadFile(projectId, `sd-${code}`, f);
-      patch(code, { file: { ...stored, name: f.name, size: f.size } });
+      const added = [];
+      for (const f of fs) added.push({ ...(await sbUploadFile(projectId, `sd-${code}`, f)), name: f.name, size: f.size });
+      const next = sdFilesOf(sdRowOf(data, code)).concat(added);
+      patch(code, { files: next, file: next[0] });
     } catch (ex) {
       console.warn("[awdash] sd file upload failed", ex);
     } finally {
       setBusyRow(null);
     }
   };
-  const openFile = async (att) => {
-    // The tab is opened INSIDE the click, before anything is awaited. Reading
-    // the file's bytes takes a moment, and a window opened after that moment is
-    // no longer part of a user gesture — the browser blocks it, nothing opens,
-    // and the page just jumps. Open first, point it at the file after (29.8.26).
-    const w = window.open("", "_blank", "noopener");
-    const url = await sbFileUrl(att);
-    if (!url) { if (w) w.close(); return; }
-    if (w) w.location.href = url;
-    else window.open(url, "_blank", "noopener");
+  // 01.12.26 — the SD's file opens in a window on the page, to look at, with
+  // a button to save it as "SD - mark - supplier - project". Opening a tab
+  // first (noopener gives no handle back) opened two tabs, and the second one
+  // saved the file instead of showing it.
+  const [viewFile, setViewFile] = useState6(null);
+  // att: one file, or the list of the SD's files (the window shows them all,
+  // one at a time). meta.code lets a file be taken off the SD there.
+  const openFile = (att, meta) => {
+    if (!att) return;
+    const m = meta || {};
+    const parts = ["SD", m.mark, m.supplier, projectName].map((x) => String(x || "").trim()).filter(Boolean);
+    setViewFile({ list: Array.isArray(att) ? att : [att], saveName: parts.join(" - "), code: m.code || null, signed: !!m.signed });
+  };
+  const removeSdFile = (code, idx) => {
+    const cur = sdFilesOf(sdRowOf(data, code));
+    const next = cur.filter((_, i) => i !== idx);
+    patch(code, { files: next, file: next[0] || null });
+    setViewFile((v) => v ? { ...v, list: v.signed ? [v.list[0]].concat(next.slice(1)) : next } : v);
   };
   // The board as it stands on screen, in the two shapes it has to leave in.
   const exportGrid = (audience) => {
@@ -16097,6 +16217,10 @@ function SdCard({ appIsRTL, boqData, boqFlags, rows, onChangeRows, canEdit, proj
 
 
   const sdModals = [
+    viewFile && viewFile.list.length ? sbH(SdFileView, { key: "sdView", list: viewFile.list, saveName: viewFile.saveName, isRTL, onClose: () => setViewFile(null),
+      // The first file is the one signed: once signed it is the signed copy, and it stays.
+      onRemove: canEdit && viewFile.code ? (i) => { if (viewFile.signed && i === 0) return; if (confirm(isRTL ? "להסיר את הקובץ מה‑SD?" : "Remove this file from the SD?")) removeSdFile(viewFile.code, i); } : null,
+      keepFirst: viewFile.signed }) : null,
     // 06.11.26 — a new update: today's date by itself, and the text.
     updFor
       ? createPortal(sbH("div", { className: "printAskScrim", onClick: () => { setUpdFor(null); setUpdText(""); } },
@@ -16109,7 +16233,7 @@ function SdCard({ appIsRTL, boqData, boqFlags, rows, onChangeRows, canEdit, proj
               sbH("textarea", { className: "lliIn", rows: 4, autoFocus: true, value: updText, onChange: (e) => setUpdText(e.target.value), placeholder: isRTL ? "איפה התהליך נמצא" : "Where the process stands" })),
             sbH("div", { className: "printAskBtns" },
               sbH("button", { type: "button", className: "ghostBtn small", disabled: !updText.trim(), onClick: () => {
-                const v = sdRowOf(data, updFor);
+                const v = sdRowOf(latestRows.current || data, updFor);
                 const d = new Date(); const at = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
                 patch(updFor, { updates: [...(Array.isArray(v.updates) ? v.updates : []), { at, text: updText.trim(), by: currentEmail || "" }] });
                 setUpdFor(null); setUpdText("");
