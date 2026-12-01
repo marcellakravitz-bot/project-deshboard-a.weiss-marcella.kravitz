@@ -1,5 +1,7 @@
 // =============================================================================
 //  facility/admin.js — תיק מתקן (Facility File). A. Weiss dashboard
+//  facility build 9 · 01.12.2026 (site: build 343) — the service book's page
+//    shows the supplier's name once, in the blue band.
 //  facility build 8 · 01.12.2026 (site: build 341) — PDF and Excel on every
 //    folder's list (the approvals folders, AS MADE, the service departments),
 //    through the same report-details window as the rest of the site.
@@ -47,7 +49,7 @@ import { supabase, printSheetCss, printedStampText, supLibLoad, supLibFind, supL
 
 const html = htm.bind(React.createElement);
 const F = React.Fragment;   // a template with more than one root returns an array without keys
-export const FACILITY_BUILD = "facility build 8 · 01.12.2026";
+export const FACILITY_BUILD = "facility build 9 · 01.12.2026";
 if (typeof console !== "undefined") console.info(FACILITY_BUILD);
 
 // ----------------------------------------------------------------------------- the chapters
@@ -1377,7 +1379,9 @@ export function makeFacilityPrint({ projectName, brand, accent, paginateJs, when
         const v = s.service || {};
         const R = (cls, inner) => rows.push(`<tr class="${cls}" data-sec="${sec}">${inner}</tr>`);
         const kv = (k, val) => { if (String(val || "").trim()) R("kv", `<td class="k">${esc(k)}</td><td class="v">${val}</td>`); };
-        R("top", `<td colspan="2"><div class="supTop">${s.logo ? `<img src="${s.logo}" alt="">` : ""}<div class="supName">${esc(s.name)}</div></div></td>`);
+        // 01.12.26 — the supplier's name is the blue band at the top of its
+        // page; under it only the logo, when there is one (the name was twice).
+        if (s.logo) R("top", `<td colspan="2"><div class="supTop"><img src="${s.logo}" alt=""></div></td>`);
         R("grp", `<td colspan="2">מחלקת בדק ושירות</td>`);
         const svcAny = ["name", "phone", "mobile", "email", "when"].some((k) => String(v[k] || "").trim());
         if (!svcAny) R("kv", `<td class="k">פרטים</td><td class="v muted">טרם התקבלו</td>`);
