@@ -580,7 +580,7 @@ var CLIENT_CARDS = ["schedule", "rooms", "sd", "submittal", "lli"];
 // which they read and never edit (build 57). LEED is the administrator's.
 // (7.9.26)
 var CONTRACTOR_CARDS = CLIENT_CARDS.concat(["contacts", "rfi", "changeInstructions"]);
-var APP_BUILD = "01.12.2026 · build 340";
+var APP_BUILD = "01.12.2026 · build 341";
 // 28.8.26 — the frame does not move. Switching the language used to mirror the
 // whole site: the logo crossed to the other side, the menu button jumped, the
 // nine cards re-ordered themselves. Nothing about that is information — it is
@@ -2269,6 +2269,26 @@ var pdfViewer = `
         /* 01.12.26 — closed, the LLI / SUB / SD lines are grey; each takes its own
            tint when opened, and green when done. */
         .lliTable tr.lliSubBar:not(.trkOpen):not(.lliSubDone) > td, .lliTable tr.lliSubBar:not(.trkOpen):not(.lliSubDone) > th { background: #f1f2f4; border-bottom-color: #e3e6ea; }
+        /* 01.12.26 — the LLI / SUB / SD line paints its own row too, in the
+           cells' colour: on a screen scaled to 125% or 150% the browser leaves
+           a hair between the cells, and the white table showed through it as
+           column lines across the line. */
+        .lliTable tr.lliSubBar { background: #e3ebf6; }
+        .lliTable tr.sbLine.lliSubBar { background: #ece7f6; }
+        .lliTable tr.sdLine.lliSubBar { background: #e2f2f1; }
+        .lliTable tr.lliSubBar.lliSubDone { background: #d3ecda; }
+        .lliTable tr.lliSubBar:not(.trkOpen):not(.lliSubDone) { background: #f1f2f4; }
+        .lliTable tr.sbLine.lliSubBar.sbWait, .lliTable tr.sbLine.lliSubBar.sbWait > td, .lliTable tr.sbLine.lliSubBar.sbWait > th.lliSubTh { background: #fdeed8 !important; border-bottom-color: #f3d6ad; }
+        .lliTable tr.sbLine.lliSubBar.sbBack, .lliTable tr.sbLine.lliSubBar.sbBack > td, .lliTable tr.sbLine.lliSubBar.sbBack > th.lliSubTh { background: #fbe3e3 !important; border-bottom-color: #f0c6c6; }
+        .lliTable tr.sbLine.lliSubVals.sbWait, .lliTable tr.sbLine.lliSubVals.sbWait > td { background: #fff8ee; }
+        .lliTable tr.sbLine.lliSubVals.sbBack, .lliTable tr.sbLine.lliSubVals.sbBack > td { background: #fff5f5; }
+        .lliTable tr.lliSubVals { background: #fbfcfe; }
+        /* 01.12.26 — more rows in the window: a smaller picture, so the
+           product's row is lower, and the three lines a little tighter. */
+        .lliTracker .lliImgBox { width: 150px; height: 112px; }
+        .lliTracker tr.lliSubBar > td, .lliTracker tr.lliSubBar > th.lliSubTh { padding-top: 1px; padding-bottom: 1px; }
+        .lliTracker tr.lliSubBar .lliEye { height: 24px; }
+        .lliTracker tr.lliSubBar .trkNoteBtn { height: 22px; }
         /* The filter funnel always at the same place: the left end of the title. */
         .lliTracker thead th:has(> .lcfBtn) { padding-inline-end: 26px; }
         .lliTracker thead th > .lcfBtn { position: absolute; inset-inline-end: 5px; top: 50%; transform: translateY(-50%); margin: 0; }
@@ -9386,6 +9406,7 @@ function CardView({
       pdf: (o) => boardExportPdf({ ...o, accent: (printBrand || {}).accent, brand: printBrand, isRTL: true }),
       xlsx: (o) => boardExportXlsx({ ...o, accent: (printBrand || {}).accent, isRTL: true }),
       orderBy: boardOrderBy,
+      fmtDate: (d) => sbFmtDate(d),
       fileName: (t, ext) => boardFileName(project.name, t, ext)
     } })), isRejects && appRole === "admin" && React14.createElement(React14.Suspense, { fallback: "\u2026" }, React14.createElement(RejectsLazy, {
     projectId: project.id, projectName: project.name, projectEnd: project.endDate, currentEmail,
@@ -12323,7 +12344,7 @@ async function boardXlsxStyled(ExcelJS, opts) {
   // under every band exactly as the PDF repeats it under every group heading.
   // The same fan the PDF uses, cell for cell: signed off green, in somebody's
   // hands orange, late red, otherwise the zebra (21.10.26).
-  const TONE = { ok: "#e3f3e6", wait: "#fdeed8", late: "#fbe3e3", alert: "#fbe3e3" };
+  const TONE = { ok: "#e3f3e6", wait: "#fdeed8", late: "#fbe3e3", alert: "#fbe3e3", na: "#f4f4f6" };
   const toneFill = (gi, ri) => {
     if (alertRows && alertRows[gi]) return TONE.alert;
     const t = toneRows && toneRows[gi];
@@ -12858,6 +12879,7 @@ tbody tr.alert td, tbody tr.alert:nth-child(even) td { background: #fbe3e3; }
 tbody tr.late td, tbody tr.late:nth-child(even) td { background: #fbe3e3; }
 tbody tr.wait td, tbody tr.wait:nth-child(even) td { background: #fdeed8; }
 tbody tr.ok td, tbody tr.ok:nth-child(even) td { background: #e3f3e6; }
+tbody tr.na td, tbody tr.na:nth-child(even) td { background: #f4f4f6; color: #8a8d94; }
 td.img { padding: 2px; }
 td.img img { max-width: 100%; max-height: ${imgH || 60}px; object-fit: contain; display: block; margin: 0 auto; }
 /* Every row as tall as a row with a picture, picture or not (21.10.26). */
@@ -13546,8 +13568,27 @@ function LliCard({ appIsRTL, boqData, boqFlags, onChangeBoqFlags, rows, onChange
   // ---------------------------------------------------------------------------
   // What stands in the BOQ column: the number, or what kind of row it is.
   const secLabel = (r) => (r.source === "boq" ? r.code : r.source === "sbfree" ? (lang === "he" ? "ללא סעיף" : "No BOQ item") : L("manual"));
+  // 01.12.26 — a BOQ line taken off the submittal list in the old Submittal
+  // cube (its V removed there: submittalChkOff, by folder) is not waiting
+  // for a submittal. Until now the Item Tracker read only the BOQ flag, so
+  // those lines came back as "טרם הוגש" and filled the not-submitted count.
+  const sbChkOffAll = (() => {
+    const o = {};
+    const src = (sbProps && sbProps.submittalChkOff) || {};
+    Object.keys(src).forEach((c) => Object.keys(src[c] || {}).forEach((code) => { if (src[c][code]) o[code] = c; }));
+    return o;
+  })();
+  const sbChkIsOff = (r) => {
+    if (!r.product) return false;
+    if (sbChkOffAll[r.code]) return true;
+    const its = (r.product.items || []).filter((it) => boqFlagsOf((boqData || {}).flags || {}, boqFlags || {}, it.code).submittal);
+    return its.length > 0 && its.every((it) => sbChkOffAll[it.code]);
+  };
   const flagOf = (r, key) => {
-    if (r.source === "boq") return !!(r.product && r.product.flags && r.product.flags[key]);
+    if (r.source === "boq") {
+      const on = !!(r.product && r.product.flags && r.product.flags[key]);
+      return key === "submittal" && on && sbChkIsOff(r) ? false : on;
+    }
     if (r.source === "sbfree") return key === "submittal";
     const v = lliRowOf(data, r.code);
     return key === "sd" ? !!v.alsoSd : key === "submittal" ? !!v.alsoSubmittal : false;
@@ -13597,6 +13638,18 @@ function LliCard({ appIsRTL, boqData, boqFlags, onChangeBoqFlags, rows, onChange
   const toggleFlag = (r, key) => {
     if (r.source === "sbfree") return;
     const now = flagOf(r, key);
+    // Switched on again where the old cube had taken it off: bring it back
+    // there (the BOQ flag is still on).
+    if (key === "submittal" && !now && r.source === "boq" && r.product && r.product.flags && r.product.flags.submittal && sbChkIsOff(r)) {
+      if (sbProps && sbProps.onChangeChkOff) {
+        const src = sbProps.submittalChkOff || {};
+        const next = {};
+        const codes = [r.code].concat((r.product.items || []).map((it) => it.code));
+        Object.keys(src).forEach((c) => { const m = { ...(src[c] || {}) }; codes.forEach((code) => { delete m[code]; }); next[c] = m; });
+        sbProps.onChangeChkOff(next);
+      }
+      return;
+    }
     if (r.source !== "boq") {
       if (key !== "sd" && key !== "submittal") return;
       patch(r.code, key === "sd" ? { alsoSd: !now } : { alsoSubmittal: !now });
@@ -13725,6 +13778,9 @@ function LliCard({ appIsRTL, boqData, boqFlags, onChangeBoqFlags, rows, onChange
     sbList.forEach((x) => {
       if (x.lliKey && data[x.lliKey]) return;
       if (x.boqCode && coveredCodes.has(x.boqCode)) return;
+      // 01.12.26 — filed on a hand-added row by its key in boqCode (older
+      // records did that): it is that row's, not a row of its own.
+      if (x.boqCode && String(x.boqCode).indexOf("m-") === 0 && data[x.boqCode]) return;
       const key = `sbf:${x.category}:${x.seq}`;
       if (seenFree.has(key)) return;
       seenFree.add(key);
@@ -15050,11 +15106,13 @@ var LLI_CONTRACTOR_KEYS = ["section", "category", "typeMark", "desc", "image", "
                   // 01.12.26 — the last cell of a line: closed, the notes of that
                   // line (a speech bubble, with how many); open, its trash.
                   const notesOf = (kind) => (lliRowOf(data, r.code).trkNotes || []).filter((n) => n.kind === kind);
+                  // 01.12.26 — the notes stay on the line, open or closed; the
+                  // trash is on the line it opens (its values row).
+                  const trashCell = (onTrash, trashTitle) => sbH("td", { key: "lt", className: "cTrash" },
+                    canEdit && onTrash ? sbH("button", { type: "button", className: "lliRowDel", title: trashTitle, onClick: onTrash }, sbH(Trash2, { size: 15, strokeWidth: 1.9 })) : null);
                   const endCell = (kind, open, onTrash, trashTitle) => (canEdit
                     ? sbH("td", { key: "lt", className: "cTrash" },
-                        open
-                          ? (onTrash ? sbH("button", { type: "button", className: "lliRowDel", title: trashTitle, onClick: onTrash }, sbH(Trash2, { size: 15, strokeWidth: 1.9 })) : null)
-                          : (() => {
+                        (() => {
                               const ns = notesOf(kind);
                               const due = ns.some((n) => n.due && !n.done);
                               return sbH("button", { type: "button", className: `trkNoteBtn ${ns.length ? "has" : ""} ${due ? "due" : ""}`.trim(),
@@ -15182,7 +15240,7 @@ var LLI_CONTRACTOR_KEYS = ["section", "category", "typeMark", "desc", "image", "
                                 onChange: (e) => patch(r.code, { status: e.target.value })
                               }, LLI_STATUSES.map((st) => sbH("option", { key: st.key, value: st.key }, lang === "he" ? st.he : st.en)))
                             : dash()),
-                        tail()
+                        canEdit ? trashCell(() => toggleLliLine(r), isRTL ? "הסרת שורת ה‑LLI" : "Remove the LLI line") : tail()
                       )
                     : null;
                   // The schedule warning, in words, on its own line under the order.
@@ -15250,11 +15308,17 @@ var LLI_CONTRACTOR_KEYS = ["section", "category", "typeMark", "desc", "image", "
                       }, fold);
                     };
                     const done = !!(sr && sr.approved);
-                    const sCls = (kind, last) => `lliSub sbLine ${kind} ${done ? "lliSubDone" : ""} ${last ? "lliSubLast" : ""} ${printOff[r.code] ? "prOff" : ""}`.trim();
+                    // 01.12.26 — as on the submittals board: sent to the
+                    // supervision and waiting is orange, sent back is red,
+                    // approved is green.
+                    const sbTone = done || !rec || !rec.sent ? "" : (sr.status === "revise" || sr.status === "rejected") ? "sbBack" : "sbWait";
+                    const sCls = (kind, last) => `lliSub sbLine ${kind} ${done ? "lliSubDone" : ""} ${sbTone} ${last ? "lliSubLast" : ""} ${printOff[r.code] ? "prOff" : ""}`.trim();
                     const sq = (cls, title, icon, onClick, disabled) => sbH("button", { type: "button", className: `sbSq ${cls}`.trim(), title, "aria-label": title, disabled: !!disabled, onClick }, sbH(icon, { size: 13, strokeWidth: 2.1 }));
                     const stChip = rec
                       ? sbH("span", { className: "sbStatusWrap" },
-                          sbH("span", { className: "sbStatus", style: { background: sbStatusColor(sr.status) } }, sbStatusLabel(sr.status, lang)),
+                          rec.sent && sr.status === "open" && !sr.approved
+                            ? sbH("span", { className: "sbStatus", style: { background: "#e08a12" } }, isRTL ? "הוגש — ממתין לאישור" : "Submitted — awaiting approval")
+                            : sbH("span", { className: "sbStatus", style: { background: sbStatusColor(sr.status) } }, sbStatusLabel(sr.status, lang)),
                           !rec.sent && !sr.approved ? sbH("span", { className: "sbDraftTag" }, isRTL ? "טיוטה" : "Draft") : null)
                       : sbH("span", { className: "sbChkMissing" }, isRTL ? "טרם הוגש" : "Not submitted");
                     const sentD = rec ? sbFmtDate((rec.sent ? String(rec.sentAt || "").slice(0, 10) : "") || rec.date) : "";
@@ -15327,7 +15391,9 @@ var LLI_CONTRACTOR_KEYS = ["section", "category", "typeMark", "desc", "image", "
                           sbH("td", { className: "cSup", dir: "ltr" }, sentD || "\u2014"),
                           sbH("td", { className: "cQty", dir: "ltr" }, dueD || "\u2014"),
                           sbH("td", { className: "cUnit", dir: "ltr" }, signD || "\u2014"),
-                          sbH("td", { className: "cImg" }), sbH("td", { className: "cTrash" })
+                          sbH("td", { className: "cImg" }),
+                          trashCell(() => { if (rec) { if (B.remove) B.remove(rec); } else { toggleFlag(r, "submittal"); setSbOpenRows({ ...sbOpenRows, [r.code]: false }); } },
+                            rec ? (isRTL ? "מחיקת הסבמיטל" : "Delete the submittal") : (isRTL ? "הסרת שורת ה‑SUB" : "Remove the SUB line"))
                         )
                       : null;
                     sbLines = [sbBar, sbVals];
@@ -15431,7 +15497,8 @@ var LLI_CONTRACTOR_KEYS = ["section", "category", "typeMark", "desc", "image", "
                             sbH("input", { type: "date", className: "lliIn", dir: "ltr", value: sv.dueAt || "", onChange: (e) => D.patch && D.patch(r.code, { dueAt: e.target.value }) })),
                           sbH("td", { className: "cSup sdLastUp", colSpan: 3, dir: "auto" },
                             lastUp ? `${sbFmtDate(String(lastUp.at).slice(0, 10))} · ${lastUp.text || ""}` : "\u2014"),
-                          sbH("td", { className: "cImg" }), sbH("td", { className: "cTrash" })
+                          sbH("td", { className: "cImg" }),
+                          trashCell(() => { toggleFlag(r, "sd"); setSdOpenRows({ ...sdOpenRows, [r.code]: false }); }, isRTL ? "הסרת שורת ה‑SD" : "Remove the SD line")
                         )
                       : null;
                     sdLines = [sdBar, sdVals];

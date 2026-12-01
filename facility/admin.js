@@ -1,5 +1,8 @@
 // =============================================================================
 //  facility/admin.js — תיק מתקן (Facility File). A. Weiss dashboard
+//  facility build 8 · 01.12.2026 (site: build 341) — PDF and Excel on every
+//    folder's list (the approvals folders, AS MADE, the service departments),
+//    through the same report-details window as the rest of the site.
 //  facility build 7 · 01.12.2026 (site: build 340) — the project contact of a
 //    supplier is found by the company picked for it in the contacts, not by the
 //    old company name left written on the contact.
@@ -38,13 +41,13 @@ import htm from "https://esm.sh/htm@3.1.1";
 import {
   Phone, Layers, ShieldCheck, BadgeCheck, PenTool, HardHat, Flame, FolderOpen, Map as MapIcon,
   Plus, Mail, Copy, Trash2, Printer, Pencil, Save, ChevronDown, ChevronUp, X, ListPlus, Search, ArrowRight,
-  FileText, FileSpreadsheet, ImagePlus, Wrench, Ban, Eye,
+  FileText, FileSpreadsheet, ImagePlus, Wrench, Ban, Eye, Paperclip, Download, ExternalLink,
 } from "lucide-react";
 import { supabase, printSheetCss, printedStampText, supLibLoad, supLibFind, supLibSave, supLibHasService, supLibNorm, PrintLangAsk, imgAsk, imgPickProps, imgLibAdd } from "../sign.js";
 
 const html = htm.bind(React.createElement);
 const F = React.Fragment;   // a template with more than one root returns an array without keys
-export const FACILITY_BUILD = "facility build 7 · 01.12.2026";
+export const FACILITY_BUILD = "facility build 8 · 01.12.2026";
 if (typeof console !== "undefined") console.info(FACILITY_BUILD);
 
 // ----------------------------------------------------------------------------- the chapters
@@ -57,7 +60,7 @@ const CHAPTERS = [
   // 06.11.26 — who to call, and for what, once the keys are handed over: one
   // line per supplier of the finishes list, filled from the suppliers' library.
   { k: "service", he: "פרטי מחלקת בדק", icon: Wrench, color: "#15803D", kind: "service" },
-  { k: "standards", he: "אישורי מכון התקנים", icon: BadgeCheck, color: "#2563EB", kind: "check", add: "הוספת אישור מכון תקנים", due: true, items: [
+  { k: "standards", he: "אישורי מכון התקנים", icon: BadgeCheck, color: "#2563EB", kind: "check", add: "הוספת אישור מכון תקנים", due: true, files: true, items: [
     ["si-921", "921 – תגובה בשריפה של חומרי בנייה"],
     ["si-931", "931 – אטומי אש"], ["si-1001", "1001 – מיזוג אוויר"], ["si-1001-7", "1001-7 – מיזוג אוויר"],
     ["si-1212", "1212 – אישור התקנה"], ["si-1220", "1220 – גילוי אש"], ["si-1596", "1596 – ספרינקלרים"],
@@ -245,6 +248,22 @@ const css = `
 .fac input.naBox{accent-color:#8a8d94}
 .fac .facIn{width:100%;min-width:90px;border:1px solid var(--line,#e6e6e9);border-radius:7px;padding:5px 8px;font:inherit;font-size:13px;background:#fff}
 .fac tr.na .facIn{background:transparent;color:inherit}
+.fac .facFilesCell{min-width:150px}
+.fac .facFiles{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:4px}
+.fac .facFile{display:inline-flex;align-items:center;gap:2px;background:#eef3fb;border:1px solid #d5e0f2;border-radius:999px;padding:1px 4px 1px 8px;max-width:180px}
+.fac .facFileName{border:0;background:transparent;font:inherit;font-size:12px;font-weight:700;color:#1A559E;cursor:pointer;display:inline-flex;align-items:center;gap:4px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;max-width:150px;padding:0}
+.fac .facFileX{border:0;background:transparent;cursor:pointer;color:#8a8d94;display:inline-flex;padding:2px}
+.fac .facFileX:hover{color:#b02a37}
+.fac .facUp{display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:7px;cursor:pointer;color:#1f2a44}
+.fac .facUp:hover{background:#eceef2}.fac .facUp.busy{opacity:.4;pointer-events:none}
+.facViewScrim{position:fixed;inset:0;background:rgba(15,18,25,.55);z-index:9999;display:flex;align-items:center;justify-content:center;padding:20px}
+.facView{background:#fff;border-radius:14px;width:min(1000px,96vw);height:min(88vh,1100px);display:flex;flex-direction:column;overflow:hidden;box-shadow:0 20px 60px rgba(0,0,0,.3);font-family:'Assistant','Inter',sans-serif}
+.facViewBar{display:flex;align-items:center;gap:8px;padding:10px 14px;border-bottom:1px solid #e6e6e9}
+.facViewName{flex:1;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:14px}
+.facViewBar a.facBtn{text-decoration:none;color:inherit}
+.facViewBody{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;background:#f4f5f7}
+.facViewBody iframe{width:100%;height:100%;border:0;background:#fff}
+.facViewBody img{max-width:100%;max-height:100%;object-fit:contain}
 .fac .tri{min-width:34px;height:28px;border-radius:7px;border:1px solid var(--line,#e6e6e9);background:#fff;font:inherit;font-weight:800;cursor:pointer;color:#1f7a3e}
 .fac .tri.v{background:#cfeAd6;border-color:#9fd3ae}
 .fac .tri.na{background:#eceef2;color:#8a8d94;font-size:11px;font-weight:700}
@@ -520,13 +539,13 @@ export function FacilityFile({ projectId, project, projectName, contactsNode, co
 
   let body = null;
   if (ch.kind === "contacts") body = html`<${F}>${bar(contactsExportNode || null)}${contactsNode}<//>`;
-  else if (ch.kind === "check") body = html`<${F}><${CheckChapter} ch=${ch} data=${data} edit=${edit} bar=${bar} projectName=${projectName} flash=${flash} />${saveRow}<//>`;
-  else if (ch.kind === "service") body = html`<${F}><${ServiceChapter} data=${data} edit=${edit} bar=${bar} print=${print} flash=${flash}
+  else if (ch.kind === "check") body = html`<${F}><${CheckChapter} ch=${ch} data=${data} edit=${edit} bar=${bar} projectName=${projectName} flash=${flash} boardExport=${boardExport} projectId=${projectId} />${saveRow}<//>`;
+  else if (ch.kind === "service") body = html`<${F}><${ServiceChapter} data=${data} edit=${edit} bar=${bar} print=${print} flash=${flash} projectName=${projectName} boardExport=${boardExport}
     contacts=${contacts || []} catalog=${catalog || {}} lib=${lib} reloadLib=${reloadLib} projectId=${projectId} />${saveRow}<//>`;
   else if (ch.kind === "finishes") body = html`<${F}><${FinishesChapter} data=${data} edit=${edit} bar=${bar} projectName=${projectName} print=${print} flash=${flash}
     lliItems=${lliItems || []} contacts=${contacts || []} catalog=${catalog || {}} onAddContacts=${onAddContacts} lib=${lib} reloadLib=${reloadLib}
     projectId=${projectId} boardExport=${boardExport} />${saveRow}<//>`;
-  else if (ch.kind === "asmade") body = html`<${F}><${AsMadeChapter} ch=${ch} data=${data} edit=${edit} bar=${bar} floors=${floors} />${saveRow}<//>`;
+  else if (ch.kind === "asmade") body = html`<${F}><${AsMadeChapter} ch=${ch} data=${data} edit=${edit} bar=${bar} floors=${floors} projectName=${projectName} flash=${flash} boardExport=${boardExport} />${saveRow}<//>`;
 
   // 06.11.26 — every chapter sits in the same white frame, the size of the
   // contacts chapter's, whichever folder is open.
@@ -535,6 +554,102 @@ export function FacilityFile({ projectId, project, projectName, contactsNode, co
     <button type="button" className="facBack" onClick=${goBack} title="חזרה לתיק מתקן"><${ArrowRight} size=${15} strokeWidth=${2.2} /> חזרה</button>
     <div className="facFrame">${body}</div>
     ${toast && html`<div className="facToast">${toast}</div>`}
+  </div>`;
+}
+
+// ----------------------------------------------------------------------------- PDF / Excel of a list
+// 01.12.26 — every folder of the facility file prints its list to PDF and to
+// Excel the way the site's lists do: the report-details window first (title,
+// subtitle, date, colours), then the boards' own design. `build` gives the
+// table at the moment of printing: { head, body, widths, tone }.
+function fmtD(boardExport, iso) {
+  if (!iso) return "";
+  if (boardExport && boardExport.fmtDate) return boardExport.fmtDate(iso);
+  const [y, m, d] = String(iso).split("-");
+  return d ? `${d}.${m}.${y}` : String(iso);
+}
+function ListExport({ boardExport, projectName, report, sheetName, disabled, build, flash, portrait }) {
+  const [ask, setAsk] = useState(null);
+  if (!boardExport) return null;
+  const titles = () => ({
+    title: (projectName || "").trim() || report,
+    subtitle: report,
+    date: `תאריך הנפקת דוח ${fmtD(boardExport, new Date().toISOString().slice(0, 10))}`
+  });
+  const run = async (kind, hdr) => {
+    const H = hdr || titles();
+    const g = build();
+    if (!g || !g.body.length) return;
+    const toneRows = H.tones === false ? null : g.tone;
+    const port = typeof portrait === "function" ? portrait() : portrait !== false;
+    try {
+      if (kind === "pdf") {
+        boardExport.pdf({ title: H.title, subtitle: H.subtitle, issuedLabel: H.date, fileName: boardExport.fileName(report, ""),
+          head: g.head, body: g.body, widths: g.widths, toneRows, noStamp: true, portrait: port });
+      } else {
+        const res = await boardExport.xlsx({ title: H.title, subtitle: [H.subtitle, H.date].filter((x) => String(x || "").trim()).join(" · "),
+          sheetName: (sheetName || report).slice(0, 31), fileName: boardExport.fileName(report, "xlsx"),
+          head: g.head, body: g.body, widths: g.widths, colTypes: g.head.map(() => "text"), toneRows });
+        if (res && res.styled === false && flash) flash("הקובץ נשמר ללא עיצוב");
+      }
+    } catch (e) { console.warn("[facility] export failed", e); if (flash) flash("ההפקה נכשלה"); }
+  };
+  return html`<${F}>
+    <button type="button" className="facBtn" disabled=${disabled} title=${`הדפסת ${report} ל-PDF`} onClick=${() => setAsk("pdf")}><${FileText} size=${15} /> PDF</button>
+    <button type="button" className="facBtn" disabled=${disabled} title=${`${report} לאקסל`} onClick=${() => setAsk("xlsx")}><${FileSpreadsheet} size=${15} /> Excel</button>
+    ${ask && html`<${PrintLangAsk} startLang="he" titles=${titles}
+      onPick=${(lg, who, hdr) => { const k = ask; setAsk(null); run(k, hdr); }} onClose=${() => setAsk(null)} />`}<//>`;
+}
+
+// ----------------------------------------------------------------------------- the approvals' own files
+// 01.12.26 — the standards institute's approvals themselves (one test can
+// have several): uploaded on the row, opened inside the site, and downloaded
+// from the window that opens.
+const FAC_BUCKET = "submittals";
+async function facUpload(projectId, itemId, file) {
+  const safe = String(file.name || "file").replace(/[^\w.\-]+/g, "_").slice(-80);
+  const path = `${projectId}/facility/${itemId}/${Date.now().toString(36)}-${safe}`;
+  const { error } = await supabase.storage.from(FAC_BUCKET).upload(path, file, { contentType: file.type || "application/octet-stream", upsert: false });
+  if (error) throw error;
+  return { id: `f-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`, name: file.name || safe, path, size: file.size || 0, type: file.type || "", at: new Date().toISOString().slice(0, 10) };
+}
+function FacFileView({ file, onClose }) {
+  const [url, setUrl] = useState(null);
+  const [err, setErr] = useState("");
+  useEffect(() => {
+    let off = false;
+    supabase.storage.from(FAC_BUCKET).createSignedUrl(file.path, 3600)
+      .then(({ data, error }) => { if (off) return; if (error) setErr(error.message || "שגיאה"); else setUrl(data && data.signedUrl); });
+    return () => { off = true; };
+  }, [file.path]);
+  const isImg = /^image\//.test(file.type || "") || /\.(png|jpe?g|gif|webp)$/i.test(file.name || "");
+  const isPdf = /pdf/i.test(file.type || "") || /\.pdf$/i.test(file.name || "");
+  const download = async () => {
+    try {
+      const { data, error } = await supabase.storage.from(FAC_BUCKET).download(file.path);
+      if (error) throw error;
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(data); a.download = file.name || "file";
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+    } catch (e) { alert("ההורדה נכשלה: " + ((e && e.message) || "")); }
+  };
+  return html`<div className="facViewScrim" onClick=${onClose}>
+    <div className="facView" dir="rtl" onClick=${(e) => e.stopPropagation()}>
+      <div className="facViewBar">
+        <b className="facViewName" title=${file.name}>${file.name}</b>
+        <button type="button" className="facBtn primary" disabled=${!url} onClick=${download}><${Download} size=${15} /> הורדה</button>
+        ${url && html`<a className="facBtn" href=${url} target="_blank" rel="noopener" title="פתיחה בלשונית חדשה"><${ExternalLink} size=${15} /></a>`}
+        <button type="button" className="facBtn icon" title="סגירה" onClick=${onClose}><${X} size=${16} /></button>
+      </div>
+      <div className="facViewBody">
+        ${err ? html`<p className="facErr">לא הצלחתי לפתוח את הקובץ: ${err}</p>`
+          : !url ? html`<p className="facEmpty">טוען…</p>`
+          : isImg ? html`<img src=${url} alt="" />`
+          : isPdf ? html`<iframe src=${url} title=${file.name}></iframe>`
+          : html`<p className="facEmpty">אין תצוגה לקובץ מסוג זה — אפשר להוריד אותו.</p>`}
+      </div>
+    </div>
   </div>`;
 }
 
@@ -592,7 +707,24 @@ function MailMenu({ text, onSave, subject, bcc, flash, onClose }) {
 }
 
 // ----------------------------------------------------------------------------- chapters 2, 4–8: checklist
-function CheckChapter({ ch, data, edit, bar, projectName, flash }) {
+function CheckChapter({ ch, data, edit, bar, projectName, flash, boardExport, projectId }) {
+  const [viewing, setViewing] = useState(null);
+  const [upFor, setUpFor] = useState(null);
+  const uploadFiles = async (id, files) => {
+    setUpFor(id);
+    try {
+      const added = [];
+      for (const f of files) added.push(await facUpload(projectId, id, f));
+      edit((d) => { d.items = d.items || {}; const cur = d.items[id] || {}; d.items[id] = { ...cur, files: (cur.files || []).concat(added) }; return d; });
+      flash(added.length > 1 ? `${added.length} קבצים הועלו` : "הקובץ הועלה");
+    } catch (e) { console.warn("[facility] upload failed", e); flash("ההעלאה נכשלה"); }
+    finally { setUpFor(null); }
+  };
+  const removeFile = (id, f) => {
+    if (!confirm(`למחוק את ${f.name}?`)) return;
+    edit((d) => { const cur = (d.items || {})[id] || {}; d.items[id] = { ...cur, files: (cur.files || []).filter((x) => x.id !== f.id) }; return d; });
+    supabase.storage.from(FAC_BUCKET).remove([f.path]).catch(() => {});
+  };
   const [adding, setAdding] = useState(false);
   const [label, setLabel] = useState("");
   const items = chapterItems(data, ch);
@@ -620,7 +752,19 @@ function CheckChapter({ ch, data, edit, bar, projectName, flash }) {
   const subject = `${projectName || ""} – תיק מתקן – ${ch.he}`.replace(/^ – /, "");
 
   return html`<${F}>
-    ${bar(html`${ch.add && html`<button type="button" className="facBtn" onClick=${() => setAdding((a) => !a)}><${Plus} size=${15} strokeWidth=${2.4} /> ${ch.add}</button>`}`)}
+    ${bar(html`${ch.add && html`<button type="button" className="facBtn" onClick=${() => setAdding((a) => !a)}><${Plus} size=${15} strokeWidth=${2.4} /> ${ch.add}</button>`}
+      <${ListExport} boardExport=${boardExport} projectName=${projectName} report=${`${ch.he} – תיק מתקן`} sheetName=${ch.he} flash=${flash}
+        disabled=${!items.length} build=${() => {
+          const head = ["סעיף"].concat(ch.due ? ["מועד ביצוע לו\"ז פרויקט"] : []).concat(ch.files ? ["אישורים"] : []).concat(["בוצע", "לא רלוונטי", "הערה"]);
+          const widths = ch.due && ch.files ? [32, 13, 9, 8, 10, 28] : ch.due ? [38, 14, 9, 11, 28] : [44, 10, 12, 34];
+          const body = [], tone = [];
+          items.forEach((it) => {
+            const s = st[it.id] || {};
+            body.push([it.label].concat(ch.due ? [fmtD(boardExport, s.due)] : []).concat(ch.files ? [(s.files || []).length ? `${(s.files || []).length} קבצים` : ""] : []).concat([s.done && !s.na ? "V" : "", s.na ? "V" : "", s.note || ""]));
+            tone.push(s.na ? "na" : s.done ? "ok" : "");
+          });
+          return { head, body, widths, tone };
+        }} />`)}
     ${ch.mail && html`<${MessageBox} text=${msg} editable=${true} subject=${subject} flash=${flash}
       onSave=${(t) => edit((d) => { d.msgs = d.msgs || {}; d.msgs[ch.k] = t; return d; })} />`}
     ${adding && html`<div className="facBar">
@@ -632,6 +776,7 @@ function CheckChapter({ ch, data, edit, bar, projectName, flash }) {
     <div className="facWin"><table>
       <thead><tr><th style=${{ textAlign: "start" }}>סעיף</th>
         ${ch.due && html`<th style=${{ lineHeight: 1.25 }}>מועד ביצוע<br />לו"ז פרויקט</th>`}
+        ${ch.files && html`<th>אישורים</th>`}
         <th>בוצע V</th><th>לא רלוונטי</th><th>הערה</th><th></th></tr></thead>
       <tbody>${items.map((it, i) => {
         const s = st[it.id] || {};
@@ -640,6 +785,15 @@ function CheckChapter({ ch, data, edit, bar, projectName, flash }) {
           <td className="lbl">${it.label}</td>
           ${ch.due && html`<td style=${{ width: 150 }}><input type="date" className="facIn" style=${{ minWidth: 0, width: 140 }} value=${s.due || ""}
             disabled=${!!s.na} onChange=${(e) => set(it.id, { due: e.target.value })} /></td>`}
+          ${ch.files && html`<td className="facFilesCell"><div className="facFiles">
+            ${(s.files || []).map((f) => html`<span key=${f.id} className="facFile">
+              <button type="button" className="facFileName" title=${`${f.name} — צפייה`} onClick=${() => setViewing(f)}><${FileText} size=${13} /> ${f.name}</button>
+              <button type="button" className="facFileX" title="מחיקת הקובץ" onClick=${() => removeFile(it.id, f)}><${X} size=${11} /></button></span>`)}
+            <label className=${`facUp ${upFor === it.id ? "busy" : ""}`} title=${upFor === it.id ? "מעלה…" : "העלאת אישורים (אפשר כמה קבצים)"}>
+              <${Paperclip} size=${15} />
+              <input type="file" multiple accept="application/pdf,image/*" style=${{ display: "none" }}
+                onChange=${(e) => { const fs = Array.from(e.target.files || []); e.target.value = ""; if (fs.length) uploadFiles(it.id, fs); }} /></label>
+          </div></td>`}
           <td><input type="checkbox" className="doneBox" checked=${!!s.done} disabled=${!!s.na} onChange=${(e) => set(it.id, { done: e.target.checked })} /></td>
           <td><input type="checkbox" className="naBox" checked=${!!s.na} onChange=${(e) => set(it.id, { na: e.target.checked })} /></td>
           <td style=${{ minWidth: 180 }}><input className="facIn" value=${s.note || ""} placeholder=${s.na ? "סיבה" : ""} onChange=${(e) => set(it.id, { note: e.target.value })} /></td>
@@ -647,7 +801,8 @@ function CheckChapter({ ch, data, edit, bar, projectName, flash }) {
         </tr>`;
       })}</tbody>
     </table></div>
-    <div className="facLegend"><span><i style=${{ background: "#e3f3e6" }} />בוצע</span><span><i style=${{ background: "#f4f4f6" }} />לא רלוונטי — לא נספר</span></div><//>`;
+    <div className="facLegend"><span><i style=${{ background: "#e3f3e6" }} />בוצע</span><span><i style=${{ background: "#f4f4f6" }} />לא רלוונטי — לא נספר</span></div>
+    ${viewing && html`<${FacFileView} file=${viewing} onClose=${() => setViewing(null)} />`}<//>`;
 }
 
 // ----------------------------------------------------------------------------- the finishes list
@@ -994,7 +1149,7 @@ function ServiceBox({ name, lib, reloadLib, flash, print, rows, onClose, na, onN
 // its service department (kept in the suppliers' library — filled once, there
 // on every project), when to call, and the products whose warranty came in
 // (the V of "כתב אחריות" in the finishes list), one under the other.
-function ServiceChapter({ data, edit, bar, print, flash, contacts, catalog, lib, reloadLib, projectId }) {
+function ServiceChapter({ data, edit, bar, print, flash, contacts, catalog, lib, reloadLib, projectId, projectName, boardExport }) {
   const [adding, setAdding] = useState(false);
   const [nm, setNm] = useState("");
   const names = serviceSuppliers(data);
@@ -1047,7 +1202,21 @@ function ServiceChapter({ data, edit, bar, print, flash, contacts, catalog, lib,
   return html`<${F}>
     ${bar(html`<${F}>
       <button type="button" className="facBtn" onClick=${() => setAdding((a) => !a)}><${Plus} size=${15} strokeWidth=${2.4} /> ספק</button>
-      <button type="button" className="facBtn" disabled=${!names.length} title="דף לכל ספק, עם כל פרטי מחלקת הבדק שלו" onClick=${doPrint}><${FileText} size=${15} /> PDF</button><//>`)}
+      <button type="button" className="facBtn" disabled=${!names.length} title="דף לכל ספק, עם כל פרטי מחלקת הבדק שלו" onClick=${doPrint}><${FileText} size=${15} /> PDF דף לספק</button>
+      <${ListExport} boardExport=${boardExport} projectName=${projectName} report="פרטי מחלקת בדק – תיק מתקן" sheetName="מחלקות בדק" flash=${flash}
+        disabled=${!names.length} portrait=${false} build=${() => {
+          const head = ["ספק", "איש קשר בפרויקט", "מחלקת בדק – איש קשר", "טלפון", "נייד", "מייל", "כתבי אחריות שהתקבלו", "הערות"];
+          const widths = [12, 15, 12, 10, 10, 14, 15, 12];
+          const body = [], tone = [];
+          names.forEach((name) => {
+            const sv = ((supLibFind(lib, name) || {}).data || {}).service || {};
+            const ppl = peopleOf(name).map((p) => [p.name, p.phone, p.email].filter(Boolean).join(" · ")).join("\n");
+            const war = warrantyOf(name).map((r) => r.mark || r.desc || "").filter(Boolean).join("\n");
+            body.push([name, ppl, sv.name || "", sv.phone || "", sv.mobile || "", sv.email || "", war, noteOf(name)]);
+            tone.push(warrantyAll(name) ? "ok" : "");
+          });
+          return { head, body, widths, tone };
+        }} /><//>`)}
     ${adding && html`<div className="facBar">
       <input className="facIn" style=${{ maxWidth: 320 }} autoFocus placeholder="שם הספק" list="svcSupHints" value=${nm}
         onChange=${(e) => setNm(e.target.value)} onKeyDown=${(e) => { if (e.key === "Enter") add(); if (e.key === "Escape") setAdding(false); }} />
@@ -1126,7 +1295,7 @@ function SvcRow({ i, name, lib, reloadLib, flash, projectId, people, warranty, w
 }
 
 // ----------------------------------------------------------------------------- chapter 9: AS MADE per floor
-function AsMadeChapter({ ch, data, edit, bar, floors }) {
+function AsMadeChapter({ ch, data, edit, bar, floors, projectName, flash, boardExport }) {
   const [fl, setFl] = useState("");
   const am = data.asMade || {};
   const setCell = (id, f, val) => edit((d) => {
@@ -1150,7 +1319,22 @@ function AsMadeChapter({ ch, data, edit, bar, floors }) {
       <input className="facIn" style=${{ width: 70, minWidth: 0 }} placeholder="קומה" value=${fl}
         onChange=${(e) => setFl(e.target.value)} onKeyDown=${(e) => { if (e.key === "Enter") addFloor(); }} />
       <button type="button" className="facBtn icon" title="הוספת קומה" onClick=${addFloor}><${Plus} size=${14} strokeWidth=${2.4} /></button>
-    </div>`)}
+    </div>
+    <${ListExport} boardExport=${boardExport} projectName=${projectName} report=${`${ch.he} – תיק מתקן`} sheetName="AS MADE" flash=${flash}
+      disabled=${!floors.length} portrait=${() => floors.length <= 6} build=${() => {
+        const head = ["סוג תוכנית"].concat(floors.map((f) => `קומה ${f}`)).concat(["לא רלוונטי"]);
+        const rest = 100 - 28;
+        const each = Math.round((rest / (floors.length + 1)) * 10) / 10;
+        const widths = [28].concat(floors.map(() => each)).concat([each]);
+        const body = [], tone = [];
+        (ch.items || []).forEach(([id, label]) => {
+          const s = am[id] || {};
+          const all = floors.length > 0 && floors.every((f) => (s.floors || {})[f]);
+          body.push([label].concat(floors.map((f) => (!s.na && (s.floors || {})[f] ? "V" : ""))).concat([s.na ? "V" : ""]));
+          tone.push(s.na ? "na" : all ? "ok" : "");
+        });
+        return { head, body, widths, tone };
+      }} />`)}
     ${floors.length === 0 && html`<p className="facEmpty">אין קומות לפרויקט — הוסיפי קומות למעלה, ולכל אחת יופיע סימון.</p>`}
     ${floors.length > 0 && html`<${F}><div className="facWin"><table>
       <thead><tr><th style=${{ textAlign: "start" }}>סוג תוכנית</th>
