@@ -27,14 +27,14 @@ import { supabase, printSheetCss, printedStampText, imgPickProps, imgAsk } from 
 
 const html = htm.bind(React.createElement);
 const F = React.Fragment;
-export const REJECTS_BUILD = "rejects build 22 · 14.12.2026";
+export const REJECTS_BUILD = "rejects build 24 · 14.12.2026";
 if (typeof console !== "undefined") console.info(REJECTS_BUILD);
 
 const BUCKET = "submittals";
 // The columns that can be left off the printout by the V in their title.
 const COLS = [
-  ["n", "מס\"ד"], ["floor", "מיקום"], ["desc", "תיאור"], ["owner", "קבלן"], ["due", "מועד לביצוע"],
-  ["photos", "תמונות"], ["plans", "תוכנית"], ["notes", "הערות"], ["done", "טופל"],
+  ["n", "מס\"ד"], ["floor", "מיקום"], ["desc", "תיאור"], ["owner", "קבלן"], ["date", "תאריך"],
+  ["photos", "תמונות"], ["plans", "תוכנית"], ["due", "מועד לביצוע"], ["notes", "הערות"], ["done", "טופל"],
 ];
 const uid = (p) => `${p}-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
 // The local date, not UTC: at half past midnight in Israel UTC is still yesterday.
@@ -47,7 +47,9 @@ const normName = (s) => String(s || "").replace(/\s+/g, " ").trim();
 // every contractor named in the project's lists — a name typed for the first
 // time is added to the dropdown simply by being saved on a row
 const contractorsOf = (lists) => Array.from(new Set((lists || []).flatMap((l) => (l.rows || []).map((r) => normName(r.owner))).filter(Boolean))).sort((a, b) => a.localeCompare(b, "he"));
-const blankRow = () => ({ id: uid("r"), floor: "", desc: "", owner: "", due: "", photos: [], plans: [], notes: [], done: false });
+// 14.12.26 (build 24) — "date": the day the row was written. A list is opened on
+// one day, but rows are added and updated on others; a new row starts on today.
+const blankRow = () => ({ id: uid("r"), floor: "", desc: "", owner: "", due: "", date: today(), photos: [], plans: [], notes: [], done: false });
 // 11.11.26 (build 14) — the minutes of a meeting: who was there, a line per
 // party ("א. וייס" — "מאור אליהו, מרסלה קרביץ"), and a general summary. They
 // live in rejects_lists.minutes ({ people: [{ g, n }], summary }). A list from
@@ -64,7 +66,7 @@ const personLine = (p) => (p.g.trim() && p.n.trim() ? `${p.g.trim()} - ${p.n.tri
 // the one-line form, for the subcontractor app and the band of a list printed with others
 const attText = (l) => filledPeople(l).map(personLine).join(" · ");
 const summaryOf = (l) => String(((l && l.minutes) || {}).summary || "").trim();
-const colsOf = (l) => ({ n: true, desc: true, floor: true, owner: true, due: true, photos: true, plans: true, notes: true, done: true, ...((l && l.cols) || {}) });
+const colsOf = (l) => ({ n: true, desc: true, floor: true, owner: true, due: true, photos: true, plans: true, date: true, notes: true, done: true, ...((l && l.cols) || {}) });
 
 // ----------------------------------------------------------------------------- pictures
 function loadImg(file) {
@@ -116,7 +118,7 @@ async function openPhoto(p) {
 
 // ----------------------------------------------------------------------------- styles
 const css = `
-.rj{font-family:'Assistant','Inter',sans-serif;color:var(--ink,#17181c);font-size:14px;max-width:1400px;margin:0 auto;padding:0 12px 28px}
+.rj{font-family:'Assistant','Inter',sans-serif;color:var(--ink,#17181c);font-size:14px;max-width:1640px;margin:0 auto;padding:0 12px 28px}
 .rj .rjBar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:var(--surface,#fff);border:1px solid var(--line,#e6e6e9);border-radius:12px;padding:8px 12px;margin-bottom:10px}
 .rj .rjWho{gap:4px;padding-inline-end:6px}.rj .rjWho select{border:0;background:transparent;font:inherit;font-weight:700;color:inherit;cursor:pointer;outline:none;max-width:200px}.rj .rjWho.on{background:#fff4e5;border-color:#B45309;color:#7a3d06}.rj .rjWhoX{border:0;background:none;cursor:pointer;display:inline-flex;padding:2px;color:inherit}
 .rj .rjTop{display:flex;justify-content:center;align-items:center;gap:8px;flex-wrap:wrap;margin:2px 0 12px}
@@ -193,7 +195,7 @@ const css = `
 .rj .note span{display:block;white-space:pre-wrap;word-break:break-word}
 .rj .note button{border:0;background:none;color:#b02a37;cursor:pointer;padding:0 2px;font-size:14px;line-height:1}
 .rj .noteIco{position:relative;border:0;background:none;cursor:pointer;color:#B45309;padding:4px;border-radius:8px;display:inline-flex}
-.rj .noteIco:hover{background:#fff4e5}
+.rj .noteIco:hover,.rj .noteIco.on{background:#fff4e5}
 .rj .noteIco .plus{position:absolute;bottom:1px;inset-inline-start:0;width:14px;height:14px;border-radius:99px;background:#B45309;color:#fff;display:flex;align-items:center;justify-content:center}
 .rj .noteNew{width:100%;display:flex;flex-direction:column;gap:4px;align-items:center}
 .rj .noteNew textarea{resize:vertical;min-height:44px;line-height:1.35}
@@ -601,6 +603,10 @@ function ListEditor({ list, projectId, projectName, subs, contractor, edit, flas
   // a row added while one contractor is in focus is his, so it stays in view
   const addRow = () => edit((l) => { l.rows = (l.rows || []).concat([{ ...blankRow(), owner: contractor || "" }]); return l; });
   const shown = (r) => !contractor || normName(r.owner) === contractor;
+  // 14.12.26 (build 23) — the note icon has a column of its own beside the
+  // trash, as wide as the V column, so icon · trash · V are evenly spaced;
+  // the box for writing opens in the notes column
+  const [noteFor, setNoteFor] = useState(null);
   const delRow = (r) => {
     if (!confirm(`למחוק את שורה ${rows.indexOf(r) + 1}?`)) return;
     const paths = (r.photos || []).concat(r.plans || []).map((p) => p && p.path).filter(Boolean);
@@ -623,9 +629,9 @@ function ListEditor({ list, projectId, projectName, subs, contractor, edit, flas
     <${Minutes} list=${list} edit=${edit} />
     <p className="rjColHint">לחיצה על כותרת עמודה מסמנת אותה בקו — העמודה לא תצא ב-PDF ובאקסל. לחיצה נוספת מחזירה אותה.</p>
     <div className="lliTableWrap rjTableWrap"><table className="lliTable rjRows">
-      <colgroup><col style=${{ width: 40 }} /><col style=${{ width: 44 }} /><col style=${{ width: 110 }} /><col />
-        <col style=${{ width: 120 }} /><col style=${{ width: 130 }} /><col style=${{ width: 214 }} /><col style=${{ width: 106 }} />
-        <col style=${{ width: 150 }} /><col style=${{ width: 40 }} /><col style=${{ width: 46 }} /></colgroup>
+      <colgroup><col style=${{ width: 40 }} /><col style=${{ width: 44 }} /><col style=${{ width: 104 }} /><col />
+        <col style=${{ width: 114 }} /><col style=${{ width: 126 }} /><col style=${{ width: 214 }} /><col style=${{ width: 106 }} />
+        <col style=${{ width: 126 }} /><col style=${{ width: 136 }} /><col style=${{ width: 46 }} /><col style=${{ width: 40 }} /><col style=${{ width: 46 }} /></colgroup>
       <thead><tr>
         <th className=${`prAllTh prPrintTh ${rows.every((r) => !off[r.id]) ? "on" : ""}`}
           title=${rows.every((r) => !off[r.id]) ? "כל השורות מסומנות להדפסה — לחיצה מבטלת את כל הסימונים" : "לחיצה מסמנת את כל השורות להדפסה"}
@@ -634,15 +640,16 @@ function ListEditor({ list, projectId, projectName, subs, contractor, edit, flas
         ${thV("floor", "מיקום")}
         ${thV("desc", "תיאור")}
         ${thV("owner", "קבלן")}
-        ${thV("due", "מועד לביצוע")}
+        ${thV("date", "תאריך")}
         ${thV("photos", "תמונות")}
         ${thV("plans", "תוכנית")}
+        ${thV("due", "מועד לביצוע")}
         ${thV("notes", "הערות")}
-        <th></th>
+        <th></th><th></th>
         ${thV("done", "טופל")}
       </tr></thead>
       <tbody>
-        ${rows.length === 0 && html`<tr><td colSpan="11" className="rjEmpty">אין שורות — "+ שורה"</td></tr>`}
+        ${rows.length === 0 && html`<tr><td colSpan="13" className="rjEmpty">אין שורות — "+ שורה"</td></tr>`}
         ${rows.map((r, i) => !shown(r) ? null : html`<tr key=${r.id} className=${`${r.done ? "ok" : ""} ${off[r.id] ? "prOff" : ""}`.trim()}>
           <td className="prKeep"><input type="checkbox" className="rjPick" title="להדפסה ולאקסל" checked=${!off[r.id]} onChange=${() => setOff({ ...off, [r.id]: !off[r.id] })} /></td>
           <td style=${{ fontWeight: 800, color: "#5b5e66" }}>${i + 1}</td>
@@ -651,13 +658,16 @@ function ListEditor({ list, projectId, projectName, subs, contractor, edit, flas
           <td><input className="lliIn" list="rjContractors" placeholder="קבלן" value=${r.owner || ""}
             onChange=${(e) => setRow(r.id, { owner: e.target.value })}
             onBlur=${(e) => { const v = normName(e.target.value); if (v !== (r.owner || "")) setRow(r.id, { owner: v }); }} /></td>
-          <td><input className="lliIn" type="date" value=${r.due || ""} onChange=${(e) => setRow(r.id, { due: e.target.value })} /></td>
+          <td><input className="lliIn" type="date" title="תאריך השורה" value=${r.date || ""} onChange=${(e) => setRow(r.id, { date: e.target.value })} /></td>
           <td><${Shots} items=${r.photos || []} projectId=${projectId} projectName=${projectName} libLabel=${[list.name, r.floor, String(r.desc || "").split("\n")[0]].filter(Boolean).join(" · ")} listId=${list.id} flash=${flash}
             onChange=${(next) => setRow(r.id, { photos: typeof next === "function" ? next(r.photos || []) : next })} rowEdit=${(fn) => edit((l) => { l.rows = (l.rows || []).map((x) => (x.id === r.id ? { ...x, photos: fn(x.photos || []) } : x)); return l; })} /></td>
           <td><${Shots} items=${r.plans || []} projectId=${projectId} projectName=${projectName} libLabel=${[list.name, r.floor, String(r.desc || "").split("\n")[0]].filter(Boolean).join(" · ")} listId=${list.id} flash=${flash} noCamera=${true}
             rowEdit=${(fn) => edit((l) => { l.rows = (l.rows || []).map((x) => (x.id === r.id ? { ...x, plans: fn(x.plans || []) } : x)); return l; })} /></td>
-          <td><${Notes} notes=${r.notes || []}
+          <td><input className="lliIn" type="date" value=${r.due || ""} onChange=${(e) => setRow(r.id, { due: e.target.value })} /></td>
+          <td><${Notes} notes=${r.notes || []} open=${noteFor === r.id} onOpen=${(v) => setNoteFor(v ? r.id : null)}
             onChange=${(fn) => edit((l) => { l.rows = (l.rows || []).map((x) => (x.id === r.id ? { ...x, notes: fn(x.notes || []) } : x)); return l; })} /></td>
+          <td><button type="button" className=${"noteIco" + (noteFor === r.id ? " on" : "")} title="הוספת הערה — נשמרת עם תאריך הכתיבה" onClick=${() => setNoteFor(noteFor === r.id ? null : r.id)}>
+            <${StickyNote} size=${20} strokeWidth=${1.8} /><span className="plus"><${Plus} size=${9} strokeWidth=${3.2} /></span></button></td>
           <td><button type="button" className="rjBtn icon" title="מחיקת השורה" onClick=${() => delRow(r)}><${Trash2} size=${14} color="#b02a37" /></button></td>
           <td><input type="checkbox" title="טופל" checked=${!!r.done} onChange=${(e) => setRow(r.id, { done: e.target.checked })} /></td>
         </tr>`)}
@@ -745,11 +755,11 @@ function Shots({ items, projectId, projectName, libLabel, listId, flash, rowEdit
 }
 
 // ----------------------------------------------------------------------------- notes, each with its date
-function Notes({ notes, onChange }) {
+function Notes({ notes, onChange, open, onOpen }) {
   // 14.12.26 (build 22) — a note icon with a + instead of a standing box; every
   // note is kept with the date it was written, shown above it
-  const [open, setOpen] = useState(false);
   const [text, setText] = useState("");
+  const setOpen = (v) => onOpen && onOpen(v);
   const add = () => {
     const t = text.trim();
     if (!t) return;
@@ -768,9 +778,7 @@ function Notes({ notes, onChange }) {
         <div className="noteNewActs">
           <button type="button" className="rjBtn icon" title="שמירת ההערה (עם תאריך היום)" disabled=${!text.trim()} onClick=${add}><${Check} size=${14} strokeWidth=${2.6} color="#1f7a3e" /></button>
           <button type="button" className="rjBtn icon" title="ביטול" onClick=${cancel}><${X} size=${14} /></button>
-        </div></div>`
-      : html`<button type="button" className="noteIco" title="הוספת הערה — נשמרת עם תאריך הכתיבה" onClick=${() => setOpen(true)}>
-        <${StickyNote} size=${22} strokeWidth=${1.8} /><span className="plus"><${Plus} size=${10} strokeWidth=${3.2} /></span></button>`}
+        </div></div>` : null}
   </div>`;
 }
 
@@ -893,8 +901,8 @@ const MERGE_JS = `<script>
 // the "פריסה" panel) and how many photos go in one line. The photos then grow
 // to fill their column, so no white space is left beside them.
 const LAYOUT_DEFAULT = {
-  landscape: { n: 3.2, floor: 9, desc: 17, owner: 8, due: 7, photos: 39.5, photosWithPlans: 29.5, plans: 12, notes: 12, done: 4 },
-  portrait: { n: 4.2, floor: 10, desc: 20, owner: 9, due: 8.5, photos: 33.8, photosWithPlans: 26.8, plans: 10, notes: 14, done: 4.8 },
+  landscape: { n: 3.2, floor: 9, desc: 17, owner: 8, due: 7, photos: 39.5, photosWithPlans: 29.5, plans: 12, date: 6.5, notes: 12, done: 4 },
+  portrait: { n: 4.2, floor: 10, desc: 20, owner: 9, due: 8.5, photos: 33.8, photosWithPlans: 26.8, plans: 10, date: 8, notes: 14, done: 4.8 },
 };
 const PER_LINE_DEFAULT = 3;
 // the page geometry of printSheetCss: paper less the white edge, the frame's padding and border
@@ -909,7 +917,7 @@ export function printColumns(lists, wide, layout) {
   COLS.forEach(([k]) => { on[k] = lists.some((l) => colsOf(l)[k] !== false); });
   const D = LAYOUT_DEFAULT[wide ? "landscape" : "portrait"];
   const mine = (layout && layout.w) || {};
-  const label = { n: "מס\"ד", floor: "מיקום", desc: "תיאור", owner: "קבלן", due: wide ? "מועד לביצוע" : "מועד ביצוע", photos: "תמונות", plans: "תוכנית", notes: "הערות", done: "טופל" };
+  const label = { n: "מס\"ד", floor: "מיקום", desc: "תיאור", owner: "קבלן", due: wide ? "מועד לביצוע" : "מועד ביצוע", photos: "תמונות", plans: "תוכנית", date: "תאריך", notes: "הערות", done: "טופל" };
   const cols = COLS.filter(([k]) => on[k]).map(([k]) => {
     const d = k === "photos" && on.plans ? D.photosWithPlans : D[k];
     return [k, label[k], mine[k] > 0 ? mine[k] : d];
@@ -958,6 +966,7 @@ export async function printLists({ lists, rowPick, contractor, projectName, proj
   const cell = (r, k) => {
     if (k === "n") return `${r.n}${r.cont ? '<div class="cont">המשך</div>' : ""}`;
     if (k === "due") return r.due ? `<span dir="ltr">${fmt(r.due)}</span>` : "";
+    if (k === "date") return r.date ? `<span dir="ltr">${fmt(r.date)}</span>` : "";
     if (k === "photos") return `<div class="phs">${imgs(r.photos)}</div>`;
     if (k === "plans") return `<div class="phs">${imgs(r.plans, "pl")}</div>`;
     if (k === "notes") return (r.notes || []).map((n) => `<div class="nt"><b dir="ltr">${fmt(n.at)}</b> ${esc(n.text)}</div>`).join("");
@@ -1042,8 +1051,8 @@ export async function excelLists({ lists, rowPick, contractor, projectName }) {
   const used = {};
   lists.forEach((l) => {
     const c = colsOf(l);
-    const head = [].concat(c.n ? ["מס\"ד"] : [], c.floor ? ["מיקום"] : [], c.desc ? ["תיאור"] : [], c.owner ? ["קבלן"] : [], c.due ? ["מועד לביצוע"] : [],
-      c.photos ? ["תמונות"] : [], c.plans ? ["תוכנית"] : [], c.notes ? ["הערות"] : [], c.done ? ["טופל"] : []);
+    const head = [].concat(c.n ? ["מס\"ד"] : [], c.floor ? ["מיקום"] : [], c.desc ? ["תיאור"] : [], c.owner ? ["קבלן"] : [], c.date ? ["תאריך"] : [],
+      c.photos ? ["תמונות"] : [], c.plans ? ["תוכנית"] : [], c.due ? ["מועד לביצוע"] : [], c.notes ? ["הערות"] : [], c.done ? ["טופל"] : []);
     const top = [[(l.name || "ללא שם") + (contractor ? ` · קבלן: ${contractor}` : "")]];
     if (l.list_date) top.push([`תאריך: ${fmt(l.list_date)}`]);
     const ppl = filledPeople(l);
@@ -1051,9 +1060,10 @@ export async function excelLists({ lists, rowPick, contractor, projectName }) {
     if (summaryOf(l)) { top.push(["סיכום כללי:"]); top.push([summaryOf(l)]); }
     top.push([]);
     const body = rowsFor(l, rowPick).map((r) => [].concat(c.n ? [r.n] : [],
-      c.floor ? [r.floor || ""] : [], c.desc ? [r.desc || ""] : [], c.owner ? [r.owner || ""] : [], c.due ? [fmt(r.due)] : [],
+      c.floor ? [r.floor || ""] : [], c.desc ? [r.desc || ""] : [], c.owner ? [r.owner || ""] : [], c.date ? [fmt(r.date)] : [],
       c.photos ? [(r.photos || []).length ? `${(r.photos || []).length} תמונות` : ""] : [],
       c.plans ? [(r.plans || []).length ? `${(r.plans || []).length} תוכניות` : ""] : [],
+      c.due ? [fmt(r.due)] : [],
       c.notes ? [(r.notes || []).map((n) => `${fmt(n.at)} ${n.text}`).join("\n")] : [],
       c.done ? [r.done ? "טופל" : ""] : []));
     const ws = XLSX.utils.aoa_to_sheet(top.concat([head], body));
