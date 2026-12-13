@@ -27,7 +27,7 @@ import { supabase, printSheetCss, printedStampText, imgPickProps, imgAsk } from 
 
 const html = htm.bind(React.createElement);
 const F = React.Fragment;
-export const REJECTS_BUILD = "rejects build 20 · 13.12.2026";
+export const REJECTS_BUILD = "rejects build 21 · 14.12.2026";
 if (typeof console !== "undefined") console.info(REJECTS_BUILD);
 
 const BUCKET = "submittals";
@@ -213,7 +213,13 @@ const css = `
 .rj .rjRows th.prColTh{white-space:nowrap}
 /* the LLI board is 1520px wide by its own rule; these tables are not */
 .rj .lliTable{min-width:0}
-.rj .rjRows{min-width:1290px}
+.rj .rjRows{min-width:1392px}
+.rj .rjColHint{text-align:center;font-size:11.5px;color:#7a7f89;margin:10px 0 4px}
+.rj .rjRows th.prColTh.off{color:#a3aab5 !important;text-decoration:line-through;text-decoration-thickness:1.5px}
+/* 14.12.26 (build 21) — every box stays inside its own column, and what is
+   written in it is centred, placeholders included */
+.rj .rjRows td>.lliIn,.rj .rjRows td .lliIn{width:100%;min-width:0;max-width:100%;box-sizing:border-box;text-align:center}
+.rj .rjRows .lliIn::placeholder{text-align:center}
 .rj input.sbColTick{width:13px;height:13px;accent-color:var(--accent,#0F3460)}
 /* photo boxes: half the LLI picture box; one empty box is always the next one */
 .rj .rjBoxes{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;align-items:center}
@@ -604,8 +610,9 @@ function ListEditor({ list, projectId, projectName, subs, contractor, edit, flas
       <label>תאריך<input className="lliIn" style=${{ fontSize: 13 }} type="date" value=${list.list_date || ""} onChange=${(e) => edit((l) => ({ ...l, list_date: e.target.value }))} /></label>
     </div>
     <${Minutes} list=${list} edit=${edit} />
+    <p className="rjColHint">לחיצה על כותרת עמודה מסמנת אותה בקו — העמודה לא תצא ב-PDF ובאקסל. לחיצה נוספת מחזירה אותה.</p>
     <div className="lliTableWrap rjTableWrap"><table className="lliTable rjRows">
-      <colgroup><col style=${{ width: 44 }} /><col style=${{ width: 62 }} /><col style=${{ width: 70 }} /><col style=${{ width: 230 }} />
+      <colgroup><col style=${{ width: 44 }} /><col style=${{ width: 62 }} /><col style=${{ width: 130 }} /><col style=${{ width: 230 }} />
         <col style=${{ width: 130 }} /><col style=${{ width: 140 }} /><col style=${{ width: 210 }} /><col style=${{ width: 120 }} />
         <col style=${{ width: 220 }} /><col style=${{ width: 44 }} /><col style=${{ width: 62 }} /></colgroup>
       <thead><tr>
@@ -628,7 +635,7 @@ function ListEditor({ list, projectId, projectName, subs, contractor, edit, flas
         ${rows.map((r, i) => !shown(r) ? null : html`<tr key=${r.id} className=${`${r.done ? "ok" : ""} ${off[r.id] ? "prOff" : ""}`.trim()}>
           <td className="prKeep"><input type="checkbox" className="rjPick" title="להדפסה ולאקסל" checked=${!off[r.id]} onChange=${() => setOff({ ...off, [r.id]: !off[r.id] })} /></td>
           <td style=${{ fontWeight: 800, color: "#5b5e66" }}>${i + 1}</td>
-          <td><input className="lliIn" style=${{ minWidth: 130 }} value=${r.floor || ""} onChange=${(e) => setRow(r.id, { floor: e.target.value })} /></td>
+          <td><input className="lliIn" value=${r.floor || ""} onChange=${(e) => setRow(r.id, { floor: e.target.value })} /></td>
           <td><textarea className="lliIn lliDesc" rows="2" dir="auto" value=${r.desc || ""} onChange=${(e) => setRow(r.id, { desc: e.target.value })} /></td>
           <td><input className="lliIn" list="rjContractors" placeholder="קבלן" value=${r.owner || ""}
             onChange=${(e) => setRow(r.id, { owner: e.target.value })}
