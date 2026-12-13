@@ -21,13 +21,13 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import htm from "https://esm.sh/htm@3.1.1";
 import {
-  Plus, Printer, FileDown, FileSpreadsheet, Trash2, Camera, Upload, ClipboardPaste, X, ChevronDown, ChevronLeft, Save, SlidersHorizontal, RotateCcw, Eye, Filter,
+  Plus, Printer, FileDown, FileSpreadsheet, Trash2, Camera, Upload, ClipboardPaste, X, ChevronDown, ChevronLeft, Save, SlidersHorizontal, RotateCcw, Eye, Filter, StickyNote, Check,
 } from "lucide-react";
 import { supabase, printSheetCss, printedStampText, imgPickProps, imgAsk } from "../sign.js";
 
 const html = htm.bind(React.createElement);
 const F = React.Fragment;
-export const REJECTS_BUILD = "rejects build 21 · 14.12.2026";
+export const REJECTS_BUILD = "rejects build 22 · 14.12.2026";
 if (typeof console !== "undefined") console.info(REJECTS_BUILD);
 
 const BUCKET = "submittals";
@@ -186,11 +186,18 @@ const css = `
 .rj .shot img{width:100%;height:100%;object-fit:cover;display:block}
 .rj .shot button{position:absolute;top:1px;inset-inline-end:1px;border:0;border-radius:99px;background:rgba(0,0,0,.55);color:#fff;width:18px;height:18px;line-height:16px;font-size:12px;cursor:pointer;padding:0}
 .rj .shotAdd{display:flex;gap:3px}
-.rj .note{text-align:start;font-size:12.5px;line-height:1.4;padding:3px 0;border-bottom:1px dashed #e3e5ea;display:flex;gap:6px;align-items:flex-start}
-.rj .note b{color:var(--steel,#5b5e66);font-weight:800;white-space:nowrap;direction:ltr}
-.rj .note span{flex:1;white-space:pre-wrap}
-.rj .note button{border:0;background:none;color:#b02a37;cursor:pointer;padding:0 2px}
-.rj .noteAdd{display:flex;gap:4px;margin-top:4px}
+.rj .notes{display:flex;flex-direction:column;align-items:center;gap:4px}
+.rj .note{width:100%;text-align:center;font-size:12.5px;line-height:1.4;padding:3px 0;border-bottom:1px dashed #e3e5ea}
+.rj .noteTop{display:flex;justify-content:center;align-items:center;gap:4px}
+.rj .note b{color:var(--steel,#5b5e66);font-weight:800;font-size:11.5px;white-space:nowrap;direction:ltr}
+.rj .note span{display:block;white-space:pre-wrap;word-break:break-word}
+.rj .note button{border:0;background:none;color:#b02a37;cursor:pointer;padding:0 2px;font-size:14px;line-height:1}
+.rj .noteIco{position:relative;border:0;background:none;cursor:pointer;color:#B45309;padding:4px;border-radius:8px;display:inline-flex}
+.rj .noteIco:hover{background:#fff4e5}
+.rj .noteIco .plus{position:absolute;bottom:1px;inset-inline-start:0;width:14px;height:14px;border-radius:99px;background:#B45309;color:#fff;display:flex;align-items:center;justify-content:center}
+.rj .noteNew{width:100%;display:flex;flex-direction:column;gap:4px;align-items:center}
+.rj .noteNew textarea{resize:vertical;min-height:44px;line-height:1.35}
+.rj .noteNewActs{display:flex;gap:4px;justify-content:center}
 .rj .thV{display:flex;flex-direction:column;align-items:center;gap:2px}
 .rj .thV input{width:14px;height:14px}
 .rj .rjErr{color:#b02a37;font-weight:600;text-align:center;margin:8px 0}
@@ -213,7 +220,11 @@ const css = `
 .rj .rjRows th.prColTh{white-space:nowrap}
 /* the LLI board is 1520px wide by its own rule; these tables are not */
 .rj .lliTable{min-width:0}
-.rj .rjRows{min-width:1392px}
+/* 14.12.26 (build 22) — no sideways scrolling: the rows table is exactly the
+   width of the screen; the description takes whatever the fixed columns leave */
+.rj .rjRows{min-width:0;width:100%;table-layout:fixed}
+.rj .rjOpenIn .lliTableWrap{overflow-x:hidden}
+.rj .rjRows td{overflow:hidden}
 .rj .rjColHint{text-align:center;font-size:11.5px;color:#7a7f89;margin:10px 0 4px}
 .rj .rjRows th.prColTh.off{color:#a3aab5 !important;text-decoration:line-through;text-decoration-thickness:1.5px}
 /* 14.12.26 (build 21) — every box stays inside its own column, and what is
@@ -612,9 +623,9 @@ function ListEditor({ list, projectId, projectName, subs, contractor, edit, flas
     <${Minutes} list=${list} edit=${edit} />
     <p className="rjColHint">לחיצה על כותרת עמודה מסמנת אותה בקו — העמודה לא תצא ב-PDF ובאקסל. לחיצה נוספת מחזירה אותה.</p>
     <div className="lliTableWrap rjTableWrap"><table className="lliTable rjRows">
-      <colgroup><col style=${{ width: 44 }} /><col style=${{ width: 62 }} /><col style=${{ width: 130 }} /><col style=${{ width: 230 }} />
-        <col style=${{ width: 130 }} /><col style=${{ width: 140 }} /><col style=${{ width: 210 }} /><col style=${{ width: 120 }} />
-        <col style=${{ width: 220 }} /><col style=${{ width: 44 }} /><col style=${{ width: 62 }} /></colgroup>
+      <colgroup><col style=${{ width: 40 }} /><col style=${{ width: 44 }} /><col style=${{ width: 110 }} /><col />
+        <col style=${{ width: 120 }} /><col style=${{ width: 130 }} /><col style=${{ width: 214 }} /><col style=${{ width: 106 }} />
+        <col style=${{ width: 150 }} /><col style=${{ width: 40 }} /><col style=${{ width: 46 }} /></colgroup>
       <thead><tr>
         <th className=${`prAllTh prPrintTh ${rows.every((r) => !off[r.id]) ? "on" : ""}`}
           title=${rows.every((r) => !off[r.id]) ? "כל השורות מסומנות להדפסה — לחיצה מבטלת את כל הסימונים" : "לחיצה מסמנת את כל השורות להדפסה"}
@@ -735,21 +746,31 @@ function Shots({ items, projectId, projectName, libLabel, listId, flash, rowEdit
 
 // ----------------------------------------------------------------------------- notes, each with its date
 function Notes({ notes, onChange }) {
+  // 14.12.26 (build 22) — a note icon with a + instead of a standing box; every
+  // note is kept with the date it was written, shown above it
+  const [open, setOpen] = useState(false);
   const [text, setText] = useState("");
   const add = () => {
     const t = text.trim();
     if (!t) return;
     onChange((cur) => cur.concat([{ id: uid("n"), at: today(), text: t }]));
-    setText("");
+    setText(""); setOpen(false);
   };
-  return html`<div>
-    ${notes.map((n) => html`<div key=${n.id} className="note"><b>${fmt(n.at)}</b><span>${n.text}</span>
-      <button type="button" title="מחיקת ההערה" onClick=${() => { if (confirm("למחוק את ההערה?")) onChange((cur) => cur.filter((x) => x.id !== n.id)); }}>×</button></div>`)}
-    <div className="noteAdd">
-      <input className="lliIn" placeholder="הערה חדשה" value=${text} onChange=${(e) => setText(e.target.value)}
-        onKeyDown=${(e) => { if (e.key === "Enter") { e.preventDefault(); add(); } }} />
-      <button type="button" className="rjBtn icon" title="הוספת הערה" disabled=${!text.trim()} onClick=${add}><${Plus} size=${14} strokeWidth=${2.4} /></button>
-    </div>
+  const cancel = () => { setText(""); setOpen(false); };
+  return html`<div className="notes">
+    ${notes.map((n) => html`<div key=${n.id} className="note">
+      <div className="noteTop"><b>${fmt(n.at)}</b>
+        <button type="button" title="מחיקת ההערה" onClick=${() => { if (confirm("למחוק את ההערה?")) onChange((cur) => cur.filter((x) => x.id !== n.id)); }}>×</button></div>
+      <span>${n.text}</span></div>`)}
+    ${open ? html`<div className="noteNew">
+        <textarea className="lliIn" rows="2" dir="auto" autoFocus placeholder="הערה חדשה" value=${text} onChange=${(e) => setText(e.target.value)}
+          onKeyDown=${(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); add(); } else if (e.key === "Escape") cancel(); }} />
+        <div className="noteNewActs">
+          <button type="button" className="rjBtn icon" title="שמירת ההערה (עם תאריך היום)" disabled=${!text.trim()} onClick=${add}><${Check} size=${14} strokeWidth=${2.6} color="#1f7a3e" /></button>
+          <button type="button" className="rjBtn icon" title="ביטול" onClick=${cancel}><${X} size=${14} /></button>
+        </div></div>`
+      : html`<button type="button" className="noteIco" title="הוספת הערה — נשמרת עם תאריך הכתיבה" onClick=${() => setOpen(true)}>
+        <${StickyNote} size=${22} strokeWidth=${1.8} /><span className="plus"><${Plus} size=${10} strokeWidth=${3.2} /></span></button>`}
   </div>`;
 }
 
