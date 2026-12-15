@@ -21,13 +21,13 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import htm from "https://esm.sh/htm@3.1.1";
 import {
-  Plus, Printer, FileDown, FileSpreadsheet, Trash2, Camera, Upload, ClipboardPaste, X, ChevronDown, ChevronLeft, Save, SlidersHorizontal, RotateCcw, Eye, Filter, StickyNote, Check,
+  Plus, Printer, FileDown, FileSpreadsheet, Trash2, Camera, Upload, ClipboardPaste, X, ChevronDown, ChevronLeft, Save, SlidersHorizontal, RotateCcw, Eye, Filter, StickyNote, Check, ListTree,
 } from "lucide-react";
 import { supabase, printSheetCss, printedStampText, imgPickProps, imgAsk } from "../sign.js";
 
 const html = htm.bind(React.createElement);
 const F = React.Fragment;
-export const REJECTS_BUILD = "rejects build 24 · 14.12.2026";
+export const REJECTS_BUILD = "rejects build 25 · 15.12.2026";
 if (typeof console !== "undefined") console.info(REJECTS_BUILD);
 
 const BUCKET = "submittals";
@@ -49,6 +49,22 @@ const normName = (s) => String(s || "").replace(/\s+/g, " ").trim();
 const contractorsOf = (lists) => Array.from(new Set((lists || []).flatMap((l) => (l.rows || []).map((r) => normName(r.owner))).filter(Boolean))).sort((a, b) => a.localeCompare(b, "he"));
 // 14.12.26 (build 24) — "date": the day the row was written. A list is opened on
 // one day, but rows are added and updated on others; a new row starts on today.
+// 15.12.26 (build 25) — sub-lists (תתי-רשימות), optional: a list may hold
+// several, e.g. "קומה 6", each with its own rows by area or room. The list keeps
+// them as l.subs = [{ id, name }] and each row says which one it is in (r.sub).
+// The rows are always STORED grouped — rows with no sub-list first, then each
+// sub-list in its order — so the running number on the screen, in the PDF and
+// in Excel is the same number.
+const subsOf = (l) => (l && Array.isArray(l.subs) ? l.subs : []);
+const subOf = (l, r) => (r && r.sub && subsOf(l).some((s) => s.id === r.sub) ? r.sub : "");
+const subName = (l, id) => { const s = subsOf(l).find((x) => x.id === id); return s ? (s.name || "ללא שם") : "כללי"; };
+function regroup(l) {
+  const order = [""].concat(subsOf(l).map((s) => s.id));
+  const rows = (l.rows || []).map((r, i) => ({ r, i, g: order.indexOf(subOf(l, r)) }));
+  rows.sort((a, b) => a.g - b.g || a.i - b.i);
+  l.rows = rows.map((x) => x.r);
+  return l;
+}
 const blankRow = () => ({ id: uid("r"), floor: "", desc: "", owner: "", due: "", date: today(), photos: [], plans: [], notes: [], done: false });
 // 11.11.26 (build 14) — the minutes of a meeting: who was there, a line per
 // party ("א. וייס" — "מאור אליהו, מרסלה קרביץ"), and a general summary. They
@@ -227,6 +243,16 @@ const css = `
 .rj .rjRows{min-width:0;width:100%;table-layout:fixed}
 .rj .rjOpenIn .lliTableWrap{overflow-x:hidden}
 .rj .rjRows td{overflow:hidden}
+.rj .rjSubBar{display:flex;align-items:center;justify-content:center;gap:10px;margin:2px 0 8px}
+.rj .rjSubHint{font-size:11.5px;color:#7a7f89}
+.rj tr.rjSubHead>td{background:#eef3fa;border-top:2px solid var(--accent,#0F3460);padding:6px 10px}
+.rj .rjSubIn{display:flex;align-items:center;gap:10px;justify-content:center}
+.rj .rjSubFold{border:0;background:none;cursor:pointer;display:inline-flex;color:var(--accent,#0F3460);padding:2px}
+.rj .rjSubName{max-width:280px;font-weight:800;font-size:14px;text-align:center}
+.rj .rjSubGen{font-size:14px;color:var(--accent,#0F3460);min-width:120px;text-align:center}
+.rj .rjSubCnt{font-size:12px;color:#5b5e66}
+.rj .rjSubActs{display:flex;gap:4px;align-items:center;margin-inline-start:auto}
+.rj .rjSubPick{width:100%;margin-top:4px;font:inherit;font-size:11.5px;border:1px solid var(--line,#e6e6e9);border-radius:6px;padding:2px;background:#fff;color:#5b5e66;text-align:center}
 .rj .rjColHint{text-align:center;font-size:11.5px;color:#7a7f89;margin:10px 0 4px}
 .rj .rjRows th.prColTh.off{color:#a3aab5 !important;text-decoration:line-through;text-decoration-thickness:1.5px}
 /* 14.12.26 (build 21) — every box stays inside its own column, and what is
@@ -398,12 +424,13 @@ export function RejectsBoard({ projectId, projectName, projectEnd, printParts, c
     delete dirty.current[id];
     const { error } = await supabase.from("rejects_lists").upsert({
       id: l.id, project_id: projectId, name: l.name || "", list_date: l.list_date || null, attendees: attText(l),
-      minutes: { people: peopleOf(l), summary: ((l.minutes || {}).summary) || "" }, rows: l.rows || [], cols: l.cols || {}, viewers: l.viewers || [], created_at: l.created_at, updated_at: new Date().toISOString(), updated_by: currentEmail || null,
+      minutes: { people: peopleOf(l), summary: ((l.minutes || {}).summary) || "" }, rows: l.rows || [], cols: l.cols || {}, subs: subsOf(l), viewers: l.viewers || [], created_at: l.created_at, updated_at: new Date().toISOString(), updated_by: currentEmail || null,
     }, { onConflict: "id" });
     if (run !== runs.current[id]) return;
     if (error) {
       dirty.current[id] = true;
-      setErr(/minutes/.test(error.message || "") ? "חסרה עמודת הנוכחים/סיכום ב-Supabase — יש להריץ את rejects/supabase/002_minutes.sql" : "השמירה נכשלה: " + (error.message || ""));
+      setErr(/minutes/.test(error.message || "") ? "חסרה עמודת הנוכחים/סיכום ב-Supabase — יש להריץ את rejects/supabase/002_minutes.sql" :
+        /subs/.test(error.message || "") ? "חסרה עמודת תתי-הרשימות ב-Supabase — יש להריץ את rejects/supabase/003_subs.sql" : "השמירה נכשלה: " + (error.message || ""));
       setSaveState(""); return;
     }
     console.info("[rejects] saved", id);
@@ -601,7 +628,22 @@ function ListEditor({ list, projectId, projectName, subs, contractor, edit, flas
   const rows = list.rows || [];
   const setRow = (id, patch) => edit((l) => { l.rows = (l.rows || []).map((r) => (r.id === id ? { ...r, ...patch } : r)); return l; });
   // a row added while one contractor is in focus is his, so it stays in view
-  const addRow = () => edit((l) => { l.rows = (l.rows || []).concat([{ ...blankRow(), owner: contractor || "" }]); return l; });
+  const addRow = (sub) => edit((l) => { l.rows = (l.rows || []).concat([{ ...blankRow(), owner: contractor || "", sub: sub || "" }]); return regroup(l); });
+  const subL = subsOf(list);
+  const [shut, setShut] = useState({});            // sub-lists folded on this screen
+  const addSub = () => edit((l) => { l.subs = subsOf(l).concat([{ id: uid("s"), name: "" }]); return l; });
+  const renameSub = (id, name) => edit((l) => { l.subs = subsOf(l).map((x) => (x.id === id ? { ...x, name } : x)); return l; });
+  const moveSub = (id, d) => edit((l) => {
+    const a = subsOf(l).slice(); const i = a.findIndex((x) => x.id === id); const j = i + d;
+    if (i < 0 || j < 0 || j >= a.length) return l;
+    [a[i], a[j]] = [a[j], a[i]]; l.subs = a; return regroup(l);
+  });
+  const delSub = (sb) => {
+    const n = rows.filter((r) => subOf(list, r) === sb.id).length;
+    if (!confirm(n ? `למחוק את תת-הרשימה "${sb.name || "ללא שם"}"? ${n} השורות שבה לא יימחקו — הן יעברו ל"כללי".` : `למחוק את תת-הרשימה "${sb.name || "ללא שם"}"?`)) return;
+    edit((l) => { l.subs = subsOf(l).filter((x) => x.id !== sb.id); l.rows = (l.rows || []).map((r) => (r.sub === sb.id ? { ...r, sub: "" } : r)); return regroup(l); });
+  };
+  const setSub = (rid, sub) => edit((l) => { l.rows = (l.rows || []).map((r) => (r.id === rid ? { ...r, sub } : r)); return regroup(l); });
   const shown = (r) => !contractor || normName(r.owner) === contractor;
   // 14.12.26 (build 23) — the note icon has a column of its own beside the
   // trash, as wide as the V column, so icon · trash · V are evenly spaced;
@@ -620,11 +662,39 @@ function ListEditor({ list, projectId, projectName, subs, contractor, edit, flas
     title=${cols[k] === false ? "לא מודפסת — לחיצה תחזיר את העמודה להדפסה" : "מודפסת — לחיצה תוציא את העמודה מה-PDF ומהאקסל"}
     onClick=${() => setCol(k, cols[k] === false)}>${label}</th>`;
 
+  const rowTr = (r, i) => html`<tr key=${r.id} className=${`${r.done ? "ok" : ""} ${off[r.id] ? "prOff" : ""}`.trim()}>
+            <td className="prKeep"><input type="checkbox" className="rjPick" title="להדפסה ולאקסל" checked=${!off[r.id]} onChange=${() => setOff({ ...off, [r.id]: !off[r.id] })} /></td>
+            <td style=${{ fontWeight: 800, color: "#5b5e66" }}>${i + 1}</td>
+            <td><input className="lliIn" value=${r.floor || ""} onChange=${(e) => setRow(r.id, { floor: e.target.value })} />
+              ${subL.length > 0 && html`<select className="rjSubPick" title="העברה לתת-רשימה אחרת" value=${subOf(list, r)} onChange=${(e) => setSub(r.id, e.target.value)}>
+                <option value="">כללי</option>${subL.map((sb) => html`<option key=${sb.id} value=${sb.id}>${sb.name || "ללא שם"}</option>`)}</select>`}</td>
+            <td><textarea className="lliIn lliDesc" rows="2" dir="auto" value=${r.desc || ""} onChange=${(e) => setRow(r.id, { desc: e.target.value })} /></td>
+            <td><input className="lliIn" list="rjContractors" placeholder="קבלן" value=${r.owner || ""}
+              onChange=${(e) => setRow(r.id, { owner: e.target.value })}
+              onBlur=${(e) => { const v = normName(e.target.value); if (v !== (r.owner || "")) setRow(r.id, { owner: v }); }} /></td>
+            <td><input className="lliIn" type="date" title="תאריך השורה" value=${r.date || ""} onChange=${(e) => setRow(r.id, { date: e.target.value })} /></td>
+            <td><${Shots} items=${r.photos || []} projectId=${projectId} projectName=${projectName} libLabel=${[list.name, r.floor, String(r.desc || "").split("\n")[0]].filter(Boolean).join(" · ")} listId=${list.id} flash=${flash}
+              onChange=${(next) => setRow(r.id, { photos: typeof next === "function" ? next(r.photos || []) : next })} rowEdit=${(fn) => edit((l) => { l.rows = (l.rows || []).map((x) => (x.id === r.id ? { ...x, photos: fn(x.photos || []) } : x)); return l; })} /></td>
+            <td><${Shots} items=${r.plans || []} projectId=${projectId} projectName=${projectName} libLabel=${[list.name, r.floor, String(r.desc || "").split("\n")[0]].filter(Boolean).join(" · ")} listId=${list.id} flash=${flash} noCamera=${true}
+              rowEdit=${(fn) => edit((l) => { l.rows = (l.rows || []).map((x) => (x.id === r.id ? { ...x, plans: fn(x.plans || []) } : x)); return l; })} /></td>
+            <td><input className="lliIn" type="date" value=${r.due || ""} onChange=${(e) => setRow(r.id, { due: e.target.value })} /></td>
+            <td><${Notes} notes=${r.notes || []} open=${noteFor === r.id} onOpen=${(v) => setNoteFor(v ? r.id : null)}
+              onChange=${(fn) => edit((l) => { l.rows = (l.rows || []).map((x) => (x.id === r.id ? { ...x, notes: fn(x.notes || []) } : x)); return l; })} /></td>
+            <td><button type="button" className=${"noteIco" + (noteFor === r.id ? " on" : "")} title="הוספת הערה — נשמרת עם תאריך הכתיבה" onClick=${() => setNoteFor(noteFor === r.id ? null : r.id)}>
+              <${StickyNote} size=${20} strokeWidth=${1.8} /><span className="plus"><${Plus} size=${9} strokeWidth=${3.2} /></span></button></td>
+            <td><button type="button" className="rjBtn icon" title="מחיקת השורה" onClick=${() => delRow(r)}><${Trash2} size=${14} color="#b02a37" /></button></td>
+            <td><input type="checkbox" title="טופל" checked=${!!r.done} onChange=${(e) => setRow(r.id, { done: e.target.checked })} /></td>
+        </tr>`;
+
   return html`<${F}>
     <div className="rjHead">
       <label>שם הרשימה<input className="lliIn" style=${{ textAlign: "start", fontSize: 13 }} value=${list.name || ""} placeholder="למשל: ריג'קטים חשמל קומה 7"
         autoFocus=${!list.name} onChange=${(e) => edit((l) => ({ ...l, name: e.target.value }))} /></label>
       <label>תאריך<input className="lliIn" style=${{ fontSize: 13 }} type="date" value=${list.list_date || ""} onChange=${(e) => edit((l) => ({ ...l, list_date: e.target.value }))} /></label>
+    </div>
+    <div className="rjSubBar">
+      <button type="button" className="rjBtn" onClick=${addSub} title="פתיחת תת-רשימה — למשל קומה 6 — ובתוכה שורות לפי אזורים / חדרים"><${ListTree} size=${15} /><span>+ תת-רשימה</span></button>
+      ${subL.length ? html`<span className="rjSubHint">${subL.length} תתי-רשימות · כל שורה שייכת לאחת מהן או ל"כללי"</span>` : html`<span className="rjSubHint">לא חובה — רשימה בלי תתי-רשימות עובדת כרגיל</span>`}
     </div>
     <${Minutes} list=${list} edit=${edit} />
     <p className="rjColHint">לחיצה על כותרת עמודה מסמנת אותה בקו — העמודה לא תצא ב-PDF ובאקסל. לחיצה נוספת מחזירה אותה.</p>
@@ -650,31 +720,34 @@ function ListEditor({ list, projectId, projectName, subs, contractor, edit, flas
       </tr></thead>
       <tbody>
         ${rows.length === 0 && html`<tr><td colSpan="13" className="rjEmpty">אין שורות — "+ שורה"</td></tr>`}
-        ${rows.map((r, i) => !shown(r) ? null : html`<tr key=${r.id} className=${`${r.done ? "ok" : ""} ${off[r.id] ? "prOff" : ""}`.trim()}>
-          <td className="prKeep"><input type="checkbox" className="rjPick" title="להדפסה ולאקסל" checked=${!off[r.id]} onChange=${() => setOff({ ...off, [r.id]: !off[r.id] })} /></td>
-          <td style=${{ fontWeight: 800, color: "#5b5e66" }}>${i + 1}</td>
-          <td><input className="lliIn" value=${r.floor || ""} onChange=${(e) => setRow(r.id, { floor: e.target.value })} /></td>
-          <td><textarea className="lliIn lliDesc" rows="2" dir="auto" value=${r.desc || ""} onChange=${(e) => setRow(r.id, { desc: e.target.value })} /></td>
-          <td><input className="lliIn" list="rjContractors" placeholder="קבלן" value=${r.owner || ""}
-            onChange=${(e) => setRow(r.id, { owner: e.target.value })}
-            onBlur=${(e) => { const v = normName(e.target.value); if (v !== (r.owner || "")) setRow(r.id, { owner: v }); }} /></td>
-          <td><input className="lliIn" type="date" title="תאריך השורה" value=${r.date || ""} onChange=${(e) => setRow(r.id, { date: e.target.value })} /></td>
-          <td><${Shots} items=${r.photos || []} projectId=${projectId} projectName=${projectName} libLabel=${[list.name, r.floor, String(r.desc || "").split("\n")[0]].filter(Boolean).join(" · ")} listId=${list.id} flash=${flash}
-            onChange=${(next) => setRow(r.id, { photos: typeof next === "function" ? next(r.photos || []) : next })} rowEdit=${(fn) => edit((l) => { l.rows = (l.rows || []).map((x) => (x.id === r.id ? { ...x, photos: fn(x.photos || []) } : x)); return l; })} /></td>
-          <td><${Shots} items=${r.plans || []} projectId=${projectId} projectName=${projectName} libLabel=${[list.name, r.floor, String(r.desc || "").split("\n")[0]].filter(Boolean).join(" · ")} listId=${list.id} flash=${flash} noCamera=${true}
-            rowEdit=${(fn) => edit((l) => { l.rows = (l.rows || []).map((x) => (x.id === r.id ? { ...x, plans: fn(x.plans || []) } : x)); return l; })} /></td>
-          <td><input className="lliIn" type="date" value=${r.due || ""} onChange=${(e) => setRow(r.id, { due: e.target.value })} /></td>
-          <td><${Notes} notes=${r.notes || []} open=${noteFor === r.id} onOpen=${(v) => setNoteFor(v ? r.id : null)}
-            onChange=${(fn) => edit((l) => { l.rows = (l.rows || []).map((x) => (x.id === r.id ? { ...x, notes: fn(x.notes || []) } : x)); return l; })} /></td>
-          <td><button type="button" className=${"noteIco" + (noteFor === r.id ? " on" : "")} title="הוספת הערה — נשמרת עם תאריך הכתיבה" onClick=${() => setNoteFor(noteFor === r.id ? null : r.id)}>
-            <${StickyNote} size=${20} strokeWidth=${1.8} /><span className="plus"><${Plus} size=${9} strokeWidth=${3.2} /></span></button></td>
-          <td><button type="button" className="rjBtn icon" title="מחיקת השורה" onClick=${() => delRow(r)}><${Trash2} size=${14} color="#b02a37" /></button></td>
-          <td><input type="checkbox" title="טופל" checked=${!!r.done} onChange=${(e) => setRow(r.id, { done: e.target.checked })} /></td>
-        </tr>`)}
+        ${!subL.length ? rows.map((r, i) => (shown(r) ? rowTr(r, i) : null)) : [""].concat(subL.map((sb) => sb.id)).map((gid) => {
+          const sb = subL.find((x) => x.id === gid);
+          const inG = rows.map((r, i) => [r, i]).filter(([r]) => subOf(list, r) === gid);
+          const vis = inG.filter(([r]) => shown(r));
+          if (!gid && !inG.length) return null;                  // no "כללי" band when nothing is in it
+          if (contractor && !vis.length) return null;
+          const closed = !!shut[gid || "_"];
+          return html`<${F} key=${"g" + (gid || "_")}>
+            <tr className="rjSubHead"><td colSpan="13"><div className="rjSubIn">
+              <button type="button" className="rjSubFold" title=${closed ? "פתיחה" : "קיפול"} onClick=${() => setShut({ ...shut, [gid || "_"]: !closed })}>
+                ${closed ? html`<${ChevronLeft} size=${16} />` : html`<${ChevronDown} size=${16} />`}</button>
+              ${sb ? html`<input className="lliIn rjSubName" value=${sb.name || ""} placeholder="שם תת-הרשימה — למשל קומה 6" autoFocus=${!sb.name}
+                  onChange=${(e) => renameSub(sb.id, e.target.value)} />` : html`<b className="rjSubGen">כללי</b>`}
+              <span className="rjSubCnt">${vis.length === 1 ? "שורה אחת" : `${vis.length} שורות`} · ${vis.filter(([r]) => r.done).length} טופלו</span>
+              <span className="rjSubActs">
+                <button type="button" className="rjBtn" onClick=${() => { setShut({ ...shut, [gid || "_"]: false }); addRow(gid); }}><${Plus} size=${14} strokeWidth=${2.4} /> שורה</button>
+                ${sb && html`<button key="up" type="button" className="rjBtn icon" title="הזזה למעלה" disabled=${subL[0] === sb} onClick=${() => moveSub(sb.id, -1)}>▲</button>
+                <button key="dn" type="button" className="rjBtn icon" title="הזזה למטה" disabled=${subL[subL.length - 1] === sb} onClick=${() => moveSub(sb.id, 1)}>▼</button>
+                <button key="del" type="button" className="rjBtn icon" title="מחיקת תת-הרשימה" onClick=${() => delSub(sb)}><${Trash2} size=${14} color="#b02a37" /></button>`}
+              </span></div></td></tr>
+            ${!closed && vis.map(([r, i]) => rowTr(r, i))}
+            ${!closed && sb && !inG.length && html`<tr><td colSpan="13" className="rjEmpty">אין עדיין שורות בתת-הרשימה — "+ שורה"</td></tr>`}
+          <//>`;
+        })}
       </tbody>
     </table></div>
     <div style=${{ display: "flex", justifyContent: "center", alignItems: "center", gap: 8, marginTop: 10 }}>
-      <button type="button" className="rjBtn" onClick=${addRow}><${Plus} size=${15} strokeWidth=${2.4} /> שורה</button>
+      <button type="button" className="rjBtn" onClick=${() => addRow("")} title=${subL.length ? "שורה חדשה ב\"כללי\" — לשורה בתת-רשימה: ה\"+ שורה\" שבכותרת שלה" : "שורה חדשה"}><${Plus} size=${15} strokeWidth=${2.4} /> שורה</button>
       <button type="button" className="rjBtn primary" onClick=${onSave}><${Save} size=${15} /> שמירה</button>
       ${saveState === "saving" && html`<span className="rjSaved" style=${{ color: "#5b5e66" }}>שומר…</span>`}
       ${saveState === "saved" && html`<span className="rjSaved">נשמר ✓</span>`}
@@ -820,6 +893,13 @@ function infoLine(l) {
     .filter(Boolean).join("  ·  ");
 }
 function secTitle(l) { return [l.name || "ללא שם", infoLine(l)].filter(Boolean).join("  ·  "); }
+// the band a printed row sits under: the list (when several are printed) and
+// its sub-list, when the list has sub-lists
+function secAttr(l, r, single) {
+  const sub = subsOf(l).length ? subName(l, subOf(l, r)) : "";
+  const sec = [single ? "" : secTitle(l), sub].filter(Boolean).join("  ·  ");
+  return sec ? ` data-sec="${esc(sec)}"` : "";
+}
 // A row with more photos (or plans) than fit in one piece becomes several pieces.
 function piecesOf(r, per, perPlans) {
   const P = per || PHOTOS_PER_PIECE, Q = perPlans || P;
@@ -976,7 +1056,7 @@ export async function printLists({ lists, rowPick, contractor, projectName, proj
   // One list: no band — its name, date and attendees are the heading. Several:
   // a quiet grey band names each one, and each starts on its own page.
   const body = lists.map((l) => rowsFor(l, rowPick).flatMap((r) => piecesOf(r, perLine * 2, plansPer * 2)).map((r) =>
-    `<tr data-rid="${esc(l.id + ":" + r.id)}"${single ? "" : ` data-sec="${esc(secTitle(l))}"`} class="${[r.done ? "ok" : "", r.cont ? "contRow" : ""].join(" ").trim()}">${cols.map((c) => `<td class="c-${c[0]}">${cell(r, c[0])}</td>`).join("")}</tr>`).join("")).join("");
+    `<tr data-rid="${esc(l.id + ":" + r.id)}"${secAttr(l, r, single)} class="${[r.done ? "ok" : "", r.cont ? "contRow" : ""].join(" ").trim()}">${cols.map((c) => `<td class="c-${c[0]}">${cell(r, c[0])}</td>`).join("")}</tr>`).join("")).join("");
   const logo = b.logoUrl ? `<img src="${b.logoUrl}" alt="logo">` : "<span></span>";
   const clientLogo = b.clientLogoUrl ? `<img class="clientLogo" src="${b.clientLogoUrl}" alt="logo">` : "<span></span>";
   const footBlock = b.footerImg ? `<div class="footImg" id="footimg"><img src="${b.footerImg}" alt="footer"></div>` : "";
@@ -1059,13 +1139,20 @@ export async function excelLists({ lists, rowPick, contractor, projectName }) {
     if (ppl.length) { top.push(["נוכחים:"]); ppl.forEach((p) => top.push([personLine(p)])); }
     if (summaryOf(l)) { top.push(["סיכום כללי:"]); top.push([summaryOf(l)]); }
     top.push([]);
-    const body = rowsFor(l, rowPick).map((r) => [].concat(c.n ? [r.n] : [],
+    const hasSubs = subsOf(l).length > 0;
+    let lastSub = null;
+    const body = [];
+    rowsFor(l, rowPick).forEach((r) => {
+      if (hasSubs && subOf(l, r) !== lastSub) { lastSub = subOf(l, r); body.push([subName(l, lastSub)]); }
+      body.push(rowCells(r));
+    });
+    function rowCells(r) { return [].concat(c.n ? [r.n] : [],
       c.floor ? [r.floor || ""] : [], c.desc ? [r.desc || ""] : [], c.owner ? [r.owner || ""] : [], c.date ? [fmt(r.date)] : [],
       c.photos ? [(r.photos || []).length ? `${(r.photos || []).length} תמונות` : ""] : [],
       c.plans ? [(r.plans || []).length ? `${(r.plans || []).length} תוכניות` : ""] : [],
       c.due ? [fmt(r.due)] : [],
       c.notes ? [(r.notes || []).map((n) => `${fmt(n.at)} ${n.text}`).join("\n")] : [],
-      c.done ? [r.done ? "טופל" : ""] : []));
+      c.done ? [r.done ? "טופל" : ""] : []); }
     const ws = XLSX.utils.aoa_to_sheet(top.concat([head], body));
     ws["!cols"] = head.map((h) => ({ wch: h === "תיאור" || h === "הערות" ? 45 : 14 }));
     ws["!views"] = [{ RTL: true }];
