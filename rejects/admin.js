@@ -27,7 +27,7 @@ import { supabase, printSheetCss, printedStampText, imgPickProps, imgAsk } from 
 
 const html = htm.bind(React.createElement);
 const F = React.Fragment;
-export const REJECTS_BUILD = "rejects build 28 · 15.12.2026";
+export const REJECTS_BUILD = "rejects build 30 · 15.12.2026";
 if (typeof console !== "undefined") console.info(REJECTS_BUILD);
 
 const BUCKET = "submittals";
@@ -60,12 +60,46 @@ const contractorsOf = (lists) => Array.from(new Set((lists || []).flatMap((l) =>
 // removes its file from storage only when no other row of the project's lists
 // still shows it — otherwise deleting floor 9's copy would erase floor 15's.
 const LIVE = { lists: [] };
+// 15.12.26 (build 30) — the small pictures leave the row. Every photo kept its
+// 480px thumbnail inside the list as text, and a list of 195 pictures grew to
+// 7MB: the server gave up on loading and saving it after 8 seconds. Now the
+// thumbnail is a file in storage next to the full picture (p.tpath), the row
+// keeps only its address, and the screen shows it through a signed link.
+// A picture that still carries an old inline thumbnail (p.thumb) is shown from
+// it, and is moved to storage the first time its list is opened.
+const TURL = new Map();           // storage path -> signed link (or a data URL)
+const turlSubs = new Set();
+const turlBump = () => turlSubs.forEach((f) => { try { f(); } catch (e) {} });
+function useTurl() {
+  const [, set] = useState(0);
+  useEffect(() => { const f = () => set((x) => x + 1); turlSubs.add(f); return () => turlSubs.delete(f); }, []);
+}
+const thumbSrc = (p) => (p && (p.thumb || (p.tpath && TURL.get(p.tpath)) || (p.path && TURL.get("full:" + p.path)))) || "";
+const tpathOf = (path) => String(path || "").replace(/\.[a-z0-9]+$/i, "") + ".t.jpg";
+async function signThumbs(paths) {
+  const want = Array.from(new Set((paths || []).filter((x) => x && !TURL.has(x))));
+  for (let i = 0; i < want.length; i += 100) {
+    try {
+      const { data } = await supabase.storage.from(BUCKET).createSignedUrls(want.slice(i, i + 100), 60 * 60 * 12);
+      (data || []).forEach((d) => { if (d && d.path && d.signedUrl) TURL.set(d.path, d.signedUrl); });
+    } catch (e) { console.warn("[rejects] thumb links", e); }
+  }
+  if (want.length) turlBump();
+}
+const dataUrlBlob = (u) => fetch(u).then((r) => r.blob());
+const blobDataUrl = (b) => new Promise((res) => { const fr = new FileReader(); fr.onload = () => res(fr.result); fr.onerror = () => res(""); fr.readAsDataURL(b); });
+async function srcDataUrl(src) {
+  if (!src) return "";
+  if (/^data:/.test(src)) return src;
+  try { const r = await fetch(src); if (!r.ok) return ""; return await blobDataUrl(await r.blob()); } catch (e) { return ""; }
+}
+const picsOfRow = (r) => (r.photos || []).concat(r.plans || []);
 function dropFiles(paths) {
   const want = (paths || []).filter(Boolean);
   if (!want.length) return;
   setTimeout(() => {   // after the edit has landed in LIVE.lists
     const used = new Set();
-    (LIVE.lists || []).forEach((l) => (l.rows || []).forEach((r) => (r.photos || []).concat(r.plans || []).forEach((p) => { if (p && p.path) used.add(p.path); })));
+    (LIVE.lists || []).forEach((l) => (l.rows || []).forEach((r) => picsOfRow(r).forEach((p) => { if (p && p.path) used.add(p.path); if (p && p.tpath) used.add(p.tpath); })));
     const gone = Array.from(new Set(want)).filter((x) => !used.has(x));
     if (gone.length) supabase.storage.from(BUCKET).remove(gone).catch(() => {});
   }, 1500);
@@ -156,14 +190,24 @@ async function storePhoto(projectId, listId, file, asIs) {
   }
   const path = `${projectId}/rejects/${listId}/${Date.now()}-${Math.random().toString(36).slice(2, 7)}.${ext}`;
   const { error } = await supabase.storage.from(BUCKET).upload(path, big, { contentType: type, upsert: false });
-  return { id: uid("p"), path: error ? null : path, thumb, name: file.name || "photo.jpg" };
+  // the thumbnail goes to storage too; only if that fails is it kept on the row
+  let tpath = null;
+  try {
+    const tp = tpathOf(path);
+    const t = await supabase.storage.from(BUCKET).upload(tp, await dataUrlBlob(thumb), { contentType: "image/jpeg", upsert: true });
+    if (!t.error) { tpath = tp; TURL.set(tp, thumb); turlBump(); }
+  } catch (e) { console.warn("[rejects] thumb upload", e); }
+  const p = { id: uid("p"), path: error ? null : path, name: file.name || "photo.jpg" };
+  if (tpath) p.tpath = tpath; else p.thumb = thumb;
+  return p;
 }
 async function openPhoto(p) {
   if (p && p.path) {
     const { data } = await supabase.storage.from(BUCKET).createSignedUrl(p.path, 3600);
     if (data && data.signedUrl) { window.open(data.signedUrl, "_blank"); return; }
   }
-  if (p && p.thumb) { const w = window.open(""); if (w) w.document.write(`<img src="${p.thumb}" style="max-width:100%">`); }
+  const t = thumbSrc(p);
+  if (t) { const w = window.open(""); if (w) w.document.write(`<img src="${t}" style="max-width:100%">`); }
 }
 
 // ----------------------------------------------------------------------------- styles
@@ -291,6 +335,7 @@ const css = `
 .rj th.rjDragging{opacity:.45}
 .rj th.rjDropAt{box-shadow:inset -3px 0 0 var(--accent,#0F3460);background:#e8eef7}
 .rj .rjLink{border:0;background:none;color:var(--accent,#0F3460);text-decoration:underline;cursor:pointer;font:inherit;font-size:11.5px;padding:0 4px}
+.rj .rjBox .rjLoading{color:#9aa0a9;font-size:18px}
 .rj .rjColHint{text-align:center;font-size:11.5px;color:#7a7f89;margin:10px 0 4px}
 .rj .rjRows th.prColTh.off{color:#a3aab5 !important;text-decoration:line-through;text-decoration-thickness:1.5px}
 /* 14.12.26 (build 21) — every box stays inside its own column, and what is
@@ -505,6 +550,53 @@ export function RejectsBoard({ projectId, projectName, projectEnd, printParts, c
     timer.current = setTimeout(() => saveRef.current(), 900);
   };
 
+  // ---------------------------------------------------------------- thumbnails out of the rows (build 30)
+  // Sign every stored thumbnail once the lists arrive, and move any thumbnail
+  // still kept inside a row to storage — once, in the background, then save
+  // the list a single time. Pictures copied to several floors share one file.
+  const [mig, setMig] = useState("");
+  const migRun = useRef(false);
+  useEffect(() => {
+    if (!lists) return;
+    signThumbs(lists.flatMap((l) => (l.rows || []).flatMap(picsOfRow)).map((p) => p && p.tpath).filter(Boolean));
+    if (migRun.current) return;
+    const todo = [];
+    lists.forEach((l) => (l.rows || []).forEach((r) => picsOfRow(r).forEach((p) => {
+      if (p && p.thumb && /^data:image\//.test(p.thumb)) todo.push({ lid: l.id, p });
+    })));
+    if (!todo.length) return;
+    migRun.current = true;
+    (async () => {
+      const made = new Map();     // stored picture (or picture id) -> its thumbnail file
+      const byList = {};
+      for (let k = 0; k < todo.length; k++) {
+        const { lid, p } = todo[k];
+        const key = p.path || "id:" + p.id;
+        let tp = made.get(key);
+        if (!tp) {
+          const want = p.path ? tpathOf(p.path) : `${projectId}/rejects/${lid}/${Date.now()}-${Math.random().toString(36).slice(2, 7)}.t.jpg`;
+          try {
+            const { error } = await supabase.storage.from(BUCKET).upload(want, await dataUrlBlob(p.thumb), { contentType: "image/jpeg", upsert: true });
+            if (!error) { tp = want; made.set(key, tp); TURL.set(tp, p.thumb); }
+            else console.warn("[rejects] thumb move", want, error);
+          } catch (e) { console.warn("[rejects] thumb move", e); }
+        }
+        if (tp) (byList[lid] = byList[lid] || {})[p.id] = tp;
+        if (k % 5 === 0 || k === todo.length - 1) setMig(`${k + 1}/${todo.length}`);
+      }
+      const n = Object.values(byList).reduce((a, m) => a + Object.keys(m).length, 0);
+      Object.entries(byList).forEach(([lid, map]) => editList(lid, (l) => {
+        const fix = (x) => { if (x && map[x.id] && x.thumb) { const y = { ...x, tpath: map[x.id] }; delete y.thumb; return y; } return x; };
+        l.rows = (l.rows || []).map((r) => ({ ...r, photos: (r.photos || []).map(fix), plans: (r.plans || []).map(fix) }));
+        return l;
+      }));
+      console.info("[rejects] thumbnails moved to storage", n, "of", todo.length);
+      setMig("");
+      if (n) flash(`${n} תמונות מוקטנות הועברו לאחסון — הרשימה קלה עכשיו`);
+      // what could not be moved stays inline and is tried again the next time the screen opens
+    })();
+  }, [lists]);
+
   // ---------------------------------------------------------------- Back button closes an open list
   const openRef = useRef(null);
   openRef.current = openId;
@@ -531,7 +623,7 @@ export function RejectsBoard({ projectId, projectName, projectEnd, printParts, c
     if (!confirm(`למחוק את הרשימה "${l.name || "ללא שם"}"?`)) return;
     const { error } = await supabase.from("rejects_lists").delete().eq("id", l.id);
     if (error) { setErr("המחיקה נכשלה: " + (error.message || "")); return; }
-    const paths = (l.rows || []).flatMap((r) => (r.photos || []).concat(r.plans || [])).map((p) => p && p.path).filter(Boolean);
+    const paths = (l.rows || []).flatMap(picsOfRow).flatMap((p) => [p && p.path, p && p.tpath]).filter(Boolean);
     LIVE.lists = (LIVE.lists || []).filter((x) => x.id !== l.id);
     dropFiles(paths);
     delete dirty.current[l.id];
@@ -566,7 +658,9 @@ export function RejectsBoard({ projectId, projectName, projectEnd, printParts, c
     previewBuild.current = { key: previewKey, fn: () => printLists(args) };
   }
   const buildPreview = previewBuild.current.fn;
-  const doExcel = () => excelLists({ lists: forOut, rowPick: pickMap, contractor, projectName }).catch((e) => flash("הייצוא נכשל: " + (e.message || e)));
+  const doExcel = () => excelLists({ lists: forOut, rowPick: pickMap, contractor, projectName, accent: (printParts || {}).accent })
+    .then((r) => { if (r && r.styled === false) flash("ספריית העיצוב של האקסל לא נטענה — הורד קובץ פשוט, בלי צבעים ותמונות"); })
+    .catch((e) => flash("הייצוא נכשל: " + (e.message || e)));
   const allPicked = lists.length > 0 && lists.every((l) => picked[l.id]);
 
   return html`<div className="rj" dir="rtl"><style>${css}</style>
@@ -638,6 +732,7 @@ export function RejectsBoard({ projectId, projectName, projectEnd, printParts, c
       </tbody>
     </table></div>
     ${toast && html`<div className="rjToast">${toast}</div>`}
+    ${mig && html`<div className="rjToast" style=${{ opacity: 0.92 }}>מעביר תמונות מוקטנות לאחסון… ${mig} — אפשר להמשיך לעבוד</div>`}
     <p style=${{ textAlign: "center", fontSize: 10.5, color: "#9a9da5", margin: "14px 0 0", direction: "ltr" }}>${REJECTS_BUILD}</p>
   </div>`;
 }
@@ -697,7 +792,7 @@ function ListEditor({ list, projectId, projectName, subs, contractor, edit, flas
   const [noteFor, setNoteFor] = useState(null);
   const delRow = (r) => {
     if (!confirm(`למחוק את שורה ${rows.indexOf(r) + 1}?`)) return;
-    const paths = (r.photos || []).concat(r.plans || []).map((p) => p && p.path).filter(Boolean);
+    const paths = picsOfRow(r).flatMap((p) => [p && p.path, p && p.tpath]).filter(Boolean);
     edit((l) => { l.rows = (l.rows || []).filter((x) => x.id !== r.id); return l; });
     dropFiles(paths);
   };
@@ -852,6 +947,7 @@ function Viewers({ value, onChange }) {
 
 // ----------------------------------------------------------------------------- photos: paste, upload, camera
 function Shots({ items, projectId, projectName, libLabel, listId, flash, rowEdit, noCamera }) {
+  useTurl();
   const fileRef = useRef(null);
   const camRef = useRef(null);
   const [busy, setBusy] = useState(0);
@@ -876,13 +972,13 @@ function Shots({ items, projectId, projectName, libLabel, listId, flash, rowEdit
   const remove = (p) => {
     if (!confirm("להסיר את התמונה?")) return;
     rowEdit((cur) => cur.filter((x) => x.id !== p.id));
-    dropFiles([p.path]);
+    dropFiles([p.path, p.tpath]);
   };
   // A box per picture, and always one empty box after them: click it, then
   // Ctrl+V — or the two small buttons inside it. A filled box opens the picture.
   return html`<div className="rjBoxes">
     ${items.map((p) => html`<div key=${p.id} className="rjBox" title="התמונה המלאה נפתחת בלחיצה מתוך ה-PDF">
-      <img src=${p.thumb} alt="" /><button type="button" className="x" title="הסרה" onClick=${(e) => { e.stopPropagation(); remove(p); }}>×</button></div>`)}
+      ${thumbSrc(p) ? html`<img src=${thumbSrc(p)} alt="" />` : html`<span className="rjLoading">…</span>`}<button type="button" className="x" title="הסרה" onClick=${(e) => { e.stopPropagation(); remove(p); }}>×</button></div>`)}
     <div className="rjBox" tabIndex="0" onPaste=${onPaste} title="לחיצה על הריבוע ואז Ctrl+V, מקש ימני — או העלאה/צילום"
       onContextMenu=${imgPickProps({ projectId, multiple: true, onFile: (fs) => add(fs) }).onContextMenu}
       onClick=${(e) => e.currentTarget.focus()}>
@@ -1110,7 +1206,7 @@ export async function printLists({ lists, rowPick, contractor, projectName, proj
     // thumbnail was a blur and a plan could not be read. The thumbnail is only
     // the fallback for a photo whose upload never reached storage.
     const url = p.path && links[p.path];
-    const im = `<img class="ph ${cls || ""}" src="${url || p.thumb}" alt="">`;
+    const im = `<img class="ph ${cls || ""}" src="${url || thumbSrc(p)}" alt="">`;
     return url ? `<a href="${esc(url)}" target="_blank" rel="noopener">${im}</a>` : im;
   }).join("");
   const cell = (r, k) => {
@@ -1195,7 +1291,7 @@ ${footBlock}</div><div id="pages"></div>${MERGE_JS}${paginateJs ? paginateJs(pri
 }
 
 // ----------------------------------------------------------------------------- Excel: one sheet per list
-export async function excelLists({ lists, rowPick, contractor, projectName }) {
+async function excelListsPlain({ lists, rowPick, contractor, projectName }) {
   const XLSX = await import("xlsx");
   const wb = XLSX.utils.book_new();
   const used = {};
@@ -1239,4 +1335,204 @@ export async function excelLists({ lists, rowPick, contractor, projectName }) {
   wb.Workbook = { Views: [{ RTL: true }] };
   const file = `${String(projectName || "").replace(/[\\/:*?"<>|]+/g, " ").trim()} - סיכומי פגישה - ריג'קטים${contractor ? " - " + contractor : ""} - ${today()}.xlsx`.replace(/^ - /, "");
   XLSX.writeFile(wb, file);
+}
+
+// ----------------------------------------------------------------------------- Excel, designed (15.12.26, build 29)
+// Her complaint: the Excel from this folder did not look like the dashboard's
+// other exports and carried no pictures. It is now built with ExcelJS, like the
+// boards: the project in a coloured band, the list and its date under it, the
+// column titles in the same colour with white type, thin borders, a zebra, the
+// text aligned as she set each column on the screen, a band for every
+// sub-list (with the column titles repeated under it, as in the PDF), and the
+// photos and plans as real pictures inside their cells. Same columns, same
+// order, same rows as the PDF. If ExcelJS cannot be loaded the plain workbook is
+// still produced, and the screen says so.
+const EXCELJS_SOURCES = [
+  "https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js",
+  "https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js",
+  "https://unpkg.com/exceljs@4.4.0/dist/exceljs.min.js",
+];
+let excelJsLoading = null;
+function loadScript(src) {
+  return new Promise((resolve, reject) => {
+    const el = document.createElement("script");
+    el.src = src; el.async = true;
+    el.onload = () => resolve(); el.onerror = () => reject(new Error("load " + src));
+    document.head.appendChild(el);
+  });
+}
+async function loadExcelJs() {
+  if (typeof window !== "undefined" && window.ExcelJS) return window.ExcelJS;
+  if (!excelJsLoading) excelJsLoading = (async () => {
+    for (const src of EXCELJS_SOURCES) {
+      try { await loadScript(src); if (window.ExcelJS) return window.ExcelJS; } catch (e) { /* next mirror */ }
+    }
+    throw new Error("ExcelJS could not be loaded");
+  })();
+  try { return await excelJsLoading; } catch (e) { excelJsLoading = null; throw e; }
+}
+const XL = {
+  EMU: 9525,
+  colPx: (w) => Math.max(24, (Number(w) || 10) * 7 + 5),
+  rowPx: (pt) => (Number(pt) || 15) * 96 / 72,
+  hex: (h) => "FF" + String(h || "").replace("#", "").toUpperCase().slice(0, 6).padStart(6, "0"),
+  kind: (u) => { const m = /^data:image\/([a-z0-9.+-]+);base64,/i.exec(String(u || "")); if (!m) return null; const k = m[1].toLowerCase(); return k === "jpg" || k === "jpeg" ? "jpeg" : k === "png" ? "png" : k === "gif" ? "gif" : null; },
+  size: (u) => new Promise((res) => { try { const im = new Image(); im.onload = () => res({ w: im.naturalWidth || 1, h: im.naturalHeight || 1 }); im.onerror = () => res(null); im.src = u; } catch (e) { res(null); } }),
+};
+// the width of each column, in Excel's units
+const XL_W = { n: 6, floor: 16, desc: 46, owner: 14, date: 11, due: 12, notes: 30, done: 8 };
+const XL_PIC_ROW = 78;   // row height (points) of a row that carries pictures
+const XL_PIC_W = 16;     // width of one picture slot, in Excel's units
+async function excelListsStyled(ExcelJS, { lists, rowPick, contractor, projectName, accent }) {
+  const ACC = accent || "#1A559E";
+  const LINE = "#D9DEE6", ZEBRA = "#F5F8FC", INK = "#17181C", BAND = "#E8EEF7";
+  const wb = new ExcelJS.Workbook();
+  wb.creator = "A. Weiss"; wb.created = new Date();
+  const fill = (h) => ({ type: "pattern", pattern: "solid", fgColor: { argb: XL.hex(h) } });
+  const thin = { style: "thin", color: { argb: XL.hex(LINE) } };
+  const box = { top: thin, left: thin, bottom: thin, right: thin };
+  const used = {};
+  let sheets = 0;
+  // every picture as a data URL, fetched from storage up front, a few at a time
+  const XLD = new Map();
+  const all = lists.flatMap((l) => rowsFor(l, rowPick).flatMap(picsOfRow)).filter(Boolean);
+  await signThumbs(all.map((p) => p.tpath).filter(Boolean));
+  for (let i = 0; i < all.length; i += 8) {
+    await Promise.all(all.slice(i, i + 8).map(async (p) => { const d = await srcDataUrl(thumbSrc(p)); if (d) XLD.set(p.id, d); }));
+  }
+  for (const l of lists) {
+    const c = colsOf(l);
+    const keys = orderOf(l).filter((k) => c[k] !== false);
+    if (!keys.length) continue;
+    const rows = rowsFor(l, rowPick);
+    const picsOf = (r, k) => ((k === "photos" ? r.photos : r.plans) || []).map((p) => p && XLD.get(p.id)).filter((u) => XL.kind(u));
+    // a picture column is as wide as the most pictures any row has (up to 4)
+    const slots = {};
+    ["photos", "plans"].forEach((k) => { if (keys.includes(k)) slots[k] = Math.min(4, Math.max(1, ...rows.map((r) => picsOf(r, k).length))); });
+    const widths = keys.map((k) => (k === "photos" || k === "plans" ? slots[k] * XL_PIC_W : XL_W[k] || 14));
+    const nCols = keys.length;
+    let nm = String(l.name || "רשימה").replace(/[\\/?*[\]:]/g, " ").slice(0, 28).trim() || "רשימה";
+    while (used[nm]) nm = nm.slice(0, 25) + " " + (Object.keys(used).length + 1);
+    used[nm] = true;
+    const hasSubs = subsOf(l).length > 0;
+    const ws = wb.addWorksheet(nm, {
+      views: [hasSubs ? { rightToLeft: true } : { rightToLeft: true, state: "frozen", ySplit: 0 }],
+      pageSetup: { orientation: "landscape", fitToPage: true, fitToWidth: 1, fitToHeight: 0, paperSize: 9,
+        margins: { left: 0.4, right: 0.4, top: 0.5, bottom: 0.5, header: 0.3, footer: 0.3 } },
+    });
+    ws.columns = widths.map((w) => ({ width: w }));
+    let ri = 1;
+    const band = (text, opt) => {
+      ws.mergeCells(ri, 1, ri, nCols);
+      const cell = ws.getCell(ri, 1);
+      cell.value = text;
+      cell.font = { name: "Arial", bold: true, size: opt.size || 11, color: { argb: XL.hex(opt.color || INK) } };
+      if (opt.fill) cell.fill = fill(opt.fill);
+      cell.alignment = { horizontal: opt.align || "center", vertical: "middle", wrapText: true, readingOrder: "rtl" };
+      if (opt.border) cell.border = box;
+      ws.getRow(ri).height = opt.height || 20;
+      ri++;
+    };
+    // the title: the project, then the list and its date
+    band(projectName || "", { fill: ACC, color: "#FFFFFF", size: 15, height: 26 });
+    band([(l.name || "ללא שם") + (contractor ? ` · קבלן: ${contractor}` : ""), l.list_date ? fmt(l.list_date) : ""].filter(Boolean).join("   ·   "), { color: ACC, size: 11.5, height: 22 });
+    const ppl = filledPeople(l);
+    if (ppl.length) band("נוכחים: " + ppl.map(personLine).join("  |  "), { size: 9.5, align: "right", height: Math.max(20, 15 * Math.ceil(ppl.length / 3)) });
+    if (summaryOf(l)) { const t = summaryOf(l); band("סיכום כללי: " + t, { size: 9.5, align: "right", height: Math.min(300, 16 * (t.split("\n").length + Math.ceil(t.length / 180))) }); }
+    ri++;  // a blank line before the table
+    const headRow = () => {
+      keys.forEach((k, j) => {
+        const cell = ws.getCell(ri, j + 1);
+        cell.value = COL_LABEL[k];
+        cell.font = { name: "Arial", bold: true, size: 10, color: { argb: "FFFFFFFF" } };
+        cell.fill = fill(ACC);
+        cell.alignment = { horizontal: "center", vertical: "middle", wrapText: true };
+        cell.border = box;
+      });
+      ws.getRow(ri).height = 22;
+      ri++;
+    };
+    if (!hasSubs) { headRow(); ws.views = [{ rightToLeft: true, state: "frozen", ySplit: ri - 1 }]; }
+    let lastSub = null, zi = 0;
+    for (const r of rows) {
+      if (hasSubs && subOf(l, r) !== lastSub) {
+        lastSub = subOf(l, r);
+        if (zi) ri++;
+        band(subName(l, lastSub), { fill: BAND, color: ACC, size: 12, height: 24, border: true });
+        headRow();
+        zi = 0;
+      }
+      const pics = {};
+      keys.forEach((k) => { if (k === "photos" || k === "plans") pics[k] = picsOf(r, k).slice(0, slots[k]); });
+      const withPics = Object.values(pics).some((a) => a.length);
+      const lines = Math.max(1, ...keys.filter((k) => k === "desc" || k === "notes").map((k) => {
+        const t = k === "desc" ? String(r.desc || "") : (r.notes || []).map((x) => `${fmt(x.at)} ${x.text}`).join("\n");
+        return t.split("\n").reduce((a, ln) => a + Math.max(1, Math.ceil(ln.length / ((k === "desc" ? XL_W.desc : XL_W.notes) * 1.1))), 0);
+      }));
+      ws.getRow(ri).height = Math.max(withPics ? XL_PIC_ROW : 20, Math.min(400, lines * 13 + 6));
+      keys.forEach((k, j) => {
+        const cell = ws.getCell(ri, j + 1);
+        let v = null, numFmt = null;
+        if (k === "n") v = r.n;
+        else if (k === "floor") v = r.floor || "";
+        else if (k === "desc") v = r.desc || "";
+        else if (k === "owner") v = r.owner || "";
+        else if (k === "date" || k === "due") { const d = r[k]; if (d && /^\d{4}-\d{2}-\d{2}/.test(d)) { const [y, m, dd] = d.slice(0, 10).split("-").map(Number); v = new Date(Date.UTC(y, m - 1, dd)); numFmt = "dd/mm/yyyy"; } }
+        else if (k === "notes") v = (r.notes || []).map((x) => `${fmt(x.at)}  ${x.text}`).join("\n");
+        else if (k === "done") v = r.done ? "✓" : "";
+        else if (k === "photos" || k === "plans") v = null;
+        cell.value = v === "" ? null : v;
+        if (numFmt) cell.numFmt = numFmt;
+        cell.font = { name: "Arial", size: 10, bold: k === "n", color: { argb: XL.hex(k === "done" && r.done ? "#1F7A3E" : INK) } };
+        cell.alignment = { horizontal: ALIGN_KEYS.includes(k) ? alignOf(l, k) : "center", vertical: "middle", wrapText: true, readingOrder: "rtl" };
+        cell.border = box;
+        if (r.done) cell.fill = fill("#E3F3E6"); else if (zi % 2 === 1) cell.fill = fill(ZEBRA);
+      });
+      // the pictures, side by side inside their cell, each kept in its own shape
+      const rowH = XL.rowPx(ws.getRow(ri).height);
+      for (const k of Object.keys(pics)) {
+        const j = keys.indexOf(k);
+        const list = pics[k];
+        if (!list.length) continue;
+        const cellW = XL.colPx(widths[j]);
+        const slotW = cellW / slots[k];
+        for (let q = 0; q < list.length; q++) {
+          const u = list[q];
+          const nat = await XL.size(u);
+          const bw = slotW - 8, bh = rowH - 8;
+          let dw = bw, dh = bh;
+          if (nat) { const sc = Math.min(bw / nat.w, bh / nat.h); dw = Math.max(8, nat.w * sc); dh = Math.max(8, nat.h * sc); }
+          // anchored in EMU inside the cell, the way the dashboard's own export does it
+          const x = Math.round(q * slotW + (slotW - dw) / 2);
+          const y = Math.round((rowH - dh) / 2);
+          const id = wb.addImage({ base64: u, extension: XL.kind(u) });
+          ws.addImage(id, {
+            tl: { nativeCol: j, nativeColOff: x * XL.EMU, nativeRow: ri - 1, nativeRowOff: y * XL.EMU },
+            br: { nativeCol: j, nativeColOff: (x + Math.round(dw)) * XL.EMU, nativeRow: ri - 1, nativeRowOff: (y + Math.round(dh)) * XL.EMU },
+            editAs: "oneCell",
+          });
+        }
+      }
+      ri++; zi++;
+    }
+    ws.headerFooter = { oddFooter: `&L&8${(projectName || "").replace(/&/g, "&&")}&R&8&P / &N` };
+    sheets++;
+  }
+  if (!sheets) return null;
+  return await wb.xlsx.writeBuffer();
+}
+export async function excelLists(args) {
+  let ExcelJS = null;
+  try { ExcelJS = await loadExcelJs(); } catch (e) { console.warn("[rejects] exceljs did not load; plain workbook", e); }
+  if (ExcelJS && ExcelJS.Workbook) {
+    const buf = await excelListsStyled(ExcelJS, args);
+    if (!buf) return { styled: true, empty: true };
+    const file = `${String(args.projectName || "").replace(/[\\/:*?"<>|]+/g, " ").trim()} - סיכומי פגישה - ריג'קטים${args.contractor ? " - " + args.contractor : ""} - ${today()}.xlsx`.replace(/^ - /, "");
+    const url = URL.createObjectURL(new Blob([buf], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }));
+    const a = document.createElement("a"); a.href = url; a.download = file; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 2000);
+    return { styled: true };
+  }
+  await excelListsPlain(args);
+  return { styled: false };
 }

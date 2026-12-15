@@ -1,6 +1,6 @@
 // ---------------------------------------------------------------------------
 // sub-rejects — Rejects lists (ריג'קטים) for the subcontractor app.
-// A. Weiss dashboard · 03.11.2026 · rejects build 1
+// A. Weiss dashboard · 03.11.2026 · rejects build 1 · thumbnails from storage 15.12.2026 (build 30)
 //
 // A function of its own, beside sub-portal, so the working sign-in server is
 // not touched. It reads the same signed token sub-portal hands the phone (same
@@ -109,7 +109,16 @@ async function signedPhotos(arr: any[]) {
       const { data } = await db.storage.from(BUCKET).createSignedUrl(p.path, 3600);
       url = data?.signedUrl || null;
     }
-    out.push({ id: p.id, thumb: p.thumb || "", url });
+    // 15.12.26 (rejects build 30) — the thumbnail now lives in storage (p.tpath)
+    // instead of inside the row; the phone gets a signed link to it. An older
+    // picture still carrying its inline thumbnail is sent as before.
+    let thumb = p.thumb || "";
+    if (!thumb && p.tpath) {
+      const { data } = await db.storage.from(BUCKET).createSignedUrl(p.tpath, 3600);
+      thumb = data?.signedUrl || "";
+    }
+    if (!thumb && url) thumb = url;
+    out.push({ id: p.id, thumb, url });
   }
   return out;
 }
