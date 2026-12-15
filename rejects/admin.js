@@ -21,13 +21,13 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import htm from "https://esm.sh/htm@3.1.1";
 import {
-  Plus, Printer, FileDown, FileSpreadsheet, Trash2, Camera, Upload, ClipboardPaste, X, ChevronDown, ChevronLeft, Save, SlidersHorizontal, RotateCcw, Eye, Filter, StickyNote, Check, ListTree,
+  Plus, Printer, FileDown, FileSpreadsheet, Trash2, Camera, Upload, ClipboardPaste, X, ChevronDown, ChevronLeft, Save, SlidersHorizontal, RotateCcw, Eye, Filter, StickyNote, Check, ListTree, AlignRight, AlignCenter, AlignLeft,
 } from "lucide-react";
 import { supabase, printSheetCss, printedStampText, imgPickProps, imgAsk } from "../sign.js";
 
 const html = htm.bind(React.createElement);
 const F = React.Fragment;
-export const REJECTS_BUILD = "rejects build 26 · 15.12.2026";
+export const REJECTS_BUILD = "rejects build 27 · 15.12.2026";
 if (typeof console !== "undefined") console.info(REJECTS_BUILD);
 
 const BUCKET = "submittals";
@@ -70,6 +70,14 @@ function dropFiles(paths) {
     if (gone.length) supabase.storage.from(BUCKET).remove(gone).catch(() => {});
   }, 1500);
 }
+// 15.12.26 (build 27) — text alignment per column, as in Excel: right, centre or
+// left, for the text columns. Kept per list in cols.align and used on the
+// screen and in the PDF. The description is right-aligned unless set otherwise.
+const ALIGN_KEYS = ["floor", "desc", "owner", "notes"];
+const alignOf = (l, k) => {
+  const a = l && l.cols && l.cols.align && l.cols.align[k];
+  return a === "right" || a === "center" || a === "left" ? a : (k === "desc" ? "right" : "center");
+};
 const subsOf = (l) => (l && Array.isArray(l.subs) ? l.subs : []);
 const subOf = (l, r) => (r && r.sub && subsOf(l).some((s) => s.id === r.sub) ? r.sub : "");
 const subName = (l, id) => { const s = subsOf(l).find((x) => x.id === id); return s ? (s.name || "ללא שם") : "כללי"; };
@@ -220,7 +228,7 @@ const css = `
 .rj .shot button{position:absolute;top:1px;inset-inline-end:1px;border:0;border-radius:99px;background:rgba(0,0,0,.55);color:#fff;width:18px;height:18px;line-height:16px;font-size:12px;cursor:pointer;padding:0}
 .rj .shotAdd{display:flex;gap:3px}
 .rj .notes{display:flex;flex-direction:column;align-items:center;gap:4px}
-.rj .note{width:100%;text-align:center;font-size:12.5px;line-height:1.4;padding:3px 0;border-bottom:1px dashed #e3e5ea}
+.rj .note{width:100%;font-size:12.5px;line-height:1.4;padding:3px 0;border-bottom:1px dashed #e3e5ea}
 .rj .noteTop{display:flex;justify-content:center;align-items:center;gap:4px}
 .rj .note b{color:var(--steel,#5b5e66);font-weight:800;font-size:11.5px;white-space:nowrap;direction:ltr}
 .rj .note span{display:block;white-space:pre-wrap;word-break:break-word}
@@ -273,7 +281,12 @@ const css = `
 /* 14.12.26 (build 21) — every box stays inside its own column, and what is
    written in it is centred, placeholders included */
 .rj .rjRows td>.lliIn,.rj .rjRows td .lliIn{width:100%;min-width:0;max-width:100%;box-sizing:border-box;text-align:center}
-.rj .rjRows .lliIn::placeholder{text-align:center}
+.rj .rjRows .lliIn::placeholder{text-align:inherit}
+.rj .rjAlign{display:flex;justify-content:center;gap:2px;margin-top:4px}
+.rj .rjAlign button{border:1px solid transparent;background:none;border-radius:5px;padding:1px 3px;cursor:pointer;color:#9aa0a9;display:inline-flex}
+.rj .rjAlign button:hover{color:var(--accent,#0F3460);border-color:#d5dbe4}
+.rj .rjAlign button.on{color:var(--accent,#0F3460);background:#e8eef7;border-color:#c9d4e4}
+.rj .note{text-align:inherit}
 .rj input.sbColTick{width:13px;height:13px;accent-color:var(--accent,#0F3460)}
 /* photo boxes: half the LLI picture box; one empty box is always the next one */
 .rj .rjBoxes{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;align-items:center}
@@ -676,18 +689,24 @@ function ListEditor({ list, projectId, projectName, subs, contractor, edit, flas
   const setCol = (k, v) => edit((l) => { l.cols = { ...(l.cols || {}), [k]: v }; return l; });
   // 05.11.26 — the column title is the switch, as on the other boards: dark
   // prints; a click greys it and strikes it through, and it is left out.
+  const setAlign = (k, v) => edit((l) => { const c = { ...(l.cols || {}) }; c.align = { ...(c.align || {}), [k]: v }; l.cols = c; return l; });
+  const A = (k) => alignOf(list, k);
+  const alignBtns = (k) => html`<span className="rjAlign" onClick=${(e) => e.stopPropagation()}>
+    ${[["right", AlignRight, "הצמדה לימין"], ["center", AlignCenter, "מרכוז"], ["left", AlignLeft, "הצמדה לשמאל"]].map(([v, Ic, t]) => html`<button key=${v} type="button"
+      className=${A(k) === v ? "on" : ""} title=${t} onClick=${() => setAlign(k, v)}><${Ic} size=${13} strokeWidth=${2.2} /></button>`)}
+  </span>`;
   const thV = (k, label) => html`<th key=${k} className=${`prColTh ${cols[k] === false ? "off" : ""}`}
     title=${cols[k] === false ? "לא מודפסת — לחיצה תחזיר את העמודה להדפסה" : "מודפסת — לחיצה תוציא את העמודה מה-PDF ומהאקסל"}
-    onClick=${() => setCol(k, cols[k] === false)}>${label}</th>`;
+    onClick=${() => setCol(k, cols[k] === false)}>${label}${ALIGN_KEYS.includes(k) && alignBtns(k)}</th>`;
 
   const rowTr = (r, i) => html`<tr key=${r.id} className=${`${r.done ? "ok" : ""} ${off[r.id] ? "prOff" : ""}`.trim()}>
             <td className="prKeep"><input type="checkbox" className="rjPick" title="להדפסה ולאקסל" checked=${!off[r.id]} onChange=${() => setOff({ ...off, [r.id]: !off[r.id] })} /></td>
             <td style=${{ fontWeight: 800, color: "#5b5e66" }}>${i + 1}</td>
-            <td><input className="lliIn" value=${r.floor || ""} onChange=${(e) => setRow(r.id, { floor: e.target.value })} />
+            <td><input className="lliIn" style=${{ textAlign: A("floor") }} value=${r.floor || ""} onChange=${(e) => setRow(r.id, { floor: e.target.value })} />
               ${subL.length > 0 && html`<select className="rjSubPick" title="העברה לתת-רשימה אחרת" value=${subOf(list, r)} onChange=${(e) => setSub(r.id, e.target.value)}>
                 <option value="">כללי</option>${subL.map((sb) => html`<option key=${sb.id} value=${sb.id}>${sb.name || "ללא שם"}</option>`)}</select>`}</td>
-            <td><textarea className="lliIn lliDesc" rows="2" dir="auto" value=${r.desc || ""} onChange=${(e) => setRow(r.id, { desc: e.target.value })} /></td>
-            <td><input className="lliIn" list="rjContractors" placeholder="קבלן" value=${r.owner || ""}
+            <td><textarea className="lliIn lliDesc" rows="2" dir="auto" style=${{ textAlign: A("desc") }} value=${r.desc || ""} onChange=${(e) => setRow(r.id, { desc: e.target.value })} /></td>
+            <td><input className="lliIn" list="rjContractors" placeholder="קבלן" style=${{ textAlign: A("owner") }} value=${r.owner || ""}
               onChange=${(e) => setRow(r.id, { owner: e.target.value })}
               onBlur=${(e) => { const v = normName(e.target.value); if (v !== (r.owner || "")) setRow(r.id, { owner: v }); }} /></td>
             <td><input className="lliIn" type="date" title="תאריך השורה" value=${r.date || ""} onChange=${(e) => setRow(r.id, { date: e.target.value })} /></td>
@@ -696,7 +715,7 @@ function ListEditor({ list, projectId, projectName, subs, contractor, edit, flas
             <td><${Shots} items=${r.plans || []} projectId=${projectId} projectName=${projectName} libLabel=${[list.name, r.floor, String(r.desc || "").split("\n")[0]].filter(Boolean).join(" · ")} listId=${list.id} flash=${flash} noCamera=${true}
               rowEdit=${(fn) => edit((l) => { l.rows = (l.rows || []).map((x) => (x.id === r.id ? { ...x, plans: fn(x.plans || []) } : x)); return l; })} /></td>
             <td><input className="lliIn" type="date" value=${r.due || ""} onChange=${(e) => setRow(r.id, { due: e.target.value })} /></td>
-            <td><${Notes} notes=${r.notes || []} open=${noteFor === r.id} onOpen=${(v) => setNoteFor(v ? r.id : null)}
+            <td style=${{ textAlign: A("notes") }}><${Notes} notes=${r.notes || []} open=${noteFor === r.id} onOpen=${(v) => setNoteFor(v ? r.id : null)}
               onChange=${(fn) => edit((l) => { l.rows = (l.rows || []).map((x) => (x.id === r.id ? { ...x, notes: fn(x.notes || []) } : x)); return l; })} /></td>
             <td><button type="button" className=${"noteIco" + (noteFor === r.id ? " on" : "")} title="הוספת הערה — נשמרת עם תאריך הכתיבה" onClick=${() => setNoteFor(noteFor === r.id ? null : r.id)}>
               <${StickyNote} size=${20} strokeWidth=${1.8} /><span className="plus"><${Plus} size=${9} strokeWidth=${3.2} /></span></button></td>
@@ -1074,7 +1093,7 @@ export async function printLists({ lists, rowPick, contractor, projectName, proj
   // One list: no band — its name, date and attendees are the heading. Several:
   // a quiet grey band names each one, and each starts on its own page.
   const body = lists.map((l) => rowsFor(l, rowPick).flatMap((r) => piecesOf(r, perLine * 2, plansPer * 2)).map((r) =>
-    `<tr data-rid="${esc(l.id + ":" + r.id)}"${secAttr(l, r, single)} class="${[r.done ? "ok" : "", r.cont ? "contRow" : ""].join(" ").trim()}">${cols.map((c) => `<td class="c-${c[0]}">${cell(r, c[0])}</td>`).join("")}</tr>`).join("")).join("");
+    `<tr data-rid="${esc(l.id + ":" + r.id)}"${secAttr(l, r, single)} class="${[r.done ? "ok" : "", r.cont ? "contRow" : ""].join(" ").trim()}">${cols.map((c) => `<td class="c-${c[0]}"${ALIGN_KEYS.includes(c[0]) ? ` style="text-align:${alignOf(l, c[0])}"` : ""}>${cell(r, c[0])}</td>`).join("")}</tr>`).join("")).join("");
   const logo = b.logoUrl ? `<img src="${b.logoUrl}" alt="logo">` : "<span></span>";
   const clientLogo = b.clientLogoUrl ? `<img class="clientLogo" src="${b.clientLogoUrl}" alt="logo">` : "<span></span>";
   const footBlock = b.footerImg ? `<div class="footImg" id="footimg"><img src="${b.footerImg}" alt="footer"></div>` : "";
@@ -1119,7 +1138,7 @@ tr.ok td { background: #e3f3e6; }
 img.ph { width: ${phBox.w}px; height: ${phBox.h}px; object-fit: contain; border: 1px solid #e6e8ec; border-radius: 2px; background: #fff; display: block; }
 img.ph.pl { width: ${plBox.w}px; height: ${plBox.h}px; }
 .cont { font-size: 7.5px; color: #6b7280; font-weight: 600; }
-.nt { margin-bottom: 2px; text-align: center; } .nt b { color: #5b5e66; unicode-bidi: isolate; }
+.nt { margin-bottom: 2px; text-align: inherit; } .nt b { color: #5b5e66; unicode-bidi: isolate; }
 .awTip { position: fixed; top: 0; left: 0; right: 0; z-index: 99; background: #fff7e0; border-bottom: 1px solid #e7c76a; color: #5b4300; font-size: 13px; font-weight: 600; text-align: center; padding: 7px 10px; direction: rtl; }
 @media print { .awTip { display: none !important; } }
 </style></head><body>${only ? "" : `<div class="awTip">בחלון ההדפסה, ביעד, בחרי <b>"שמירה כ-PDF" / "Save as PDF"</b>. מדפסת PDF אחרת (כמו Foxit) מקטינה את התמונות ומוחקת את הקישורים שלהן.</div>`}<div id="src">
