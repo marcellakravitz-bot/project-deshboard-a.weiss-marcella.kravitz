@@ -27,7 +27,7 @@ import { supabase, printSheetCss, printedStampText, imgPickProps, imgAsk } from 
 
 const html = htm.bind(React.createElement);
 const F = React.Fragment;
-export const REJECTS_BUILD = "rejects build 25 · 15.12.2026";
+export const REJECTS_BUILD = "rejects build 26 · 15.12.2026";
 if (typeof console !== "undefined") console.info(REJECTS_BUILD);
 
 const BUCKET = "submittals";
@@ -55,6 +55,21 @@ const contractorsOf = (lists) => Array.from(new Set((lists || []).flatMap((l) =>
 // The rows are always STORED grouped — rows with no sub-list first, then each
 // sub-list in its order — so the running number on the screen, in the PDF and
 // in Excel is the same number.
+// 15.12.26 (build 26) — one stored picture may sit on several rows (a sub-list
+// copied to other floors carries the same plan). A picture or row taken away
+// removes its file from storage only when no other row of the project's lists
+// still shows it — otherwise deleting floor 9's copy would erase floor 15's.
+const LIVE = { lists: [] };
+function dropFiles(paths) {
+  const want = (paths || []).filter(Boolean);
+  if (!want.length) return;
+  setTimeout(() => {   // after the edit has landed in LIVE.lists
+    const used = new Set();
+    (LIVE.lists || []).forEach((l) => (l.rows || []).forEach((r) => (r.photos || []).concat(r.plans || []).forEach((p) => { if (p && p.path) used.add(p.path); })));
+    const gone = Array.from(new Set(want)).filter((x) => !used.has(x));
+    if (gone.length) supabase.storage.from(BUCKET).remove(gone).catch(() => {});
+  }, 1500);
+}
 const subsOf = (l) => (l && Array.isArray(l.subs) ? l.subs : []);
 const subOf = (l, r) => (r && r.sub && subsOf(l).some((s) => s.id === r.sub) ? r.sub : "");
 const subName = (l, id) => { const s = subsOf(l).find((x) => x.id === id); return s ? (s.name || "ללא שם") : "כללי"; };
@@ -394,6 +409,7 @@ export function RejectsBoard({ projectId, projectName, projectEnd, printParts, c
   const timer = useRef(null);
   const listsRef = useRef(null);
   listsRef.current = lists;
+  LIVE.lists = lists || [];
   const flash = (t) => { setToast(t); setTimeout(() => setToast(""), 1900); };
 
   useEffect(() => {
@@ -453,6 +469,7 @@ export function RejectsBoard({ projectId, projectName, projectEnd, printParts, c
     setLists((cur) => {
       const next = (cur || []).map((l) => (l.id === id ? fn(structuredClone(l)) : l));
       listsRef.current = next;
+      LIVE.lists = next;
       return next;
     });
     dirty.current[id] = true;
@@ -487,7 +504,8 @@ export function RejectsBoard({ projectId, projectName, projectEnd, printParts, c
     const { error } = await supabase.from("rejects_lists").delete().eq("id", l.id);
     if (error) { setErr("המחיקה נכשלה: " + (error.message || "")); return; }
     const paths = (l.rows || []).flatMap((r) => (r.photos || []).concat(r.plans || [])).map((p) => p && p.path).filter(Boolean);
-    if (paths.length) supabase.storage.from(BUCKET).remove(paths).catch(() => {});
+    LIVE.lists = (LIVE.lists || []).filter((x) => x.id !== l.id);
+    dropFiles(paths);
     delete dirty.current[l.id];
     if (openId === l.id) setOpenId(null);
     setLists((cur) => (cur || []).filter((x) => x.id !== l.id));
@@ -652,8 +670,8 @@ function ListEditor({ list, projectId, projectName, subs, contractor, edit, flas
   const delRow = (r) => {
     if (!confirm(`למחוק את שורה ${rows.indexOf(r) + 1}?`)) return;
     const paths = (r.photos || []).concat(r.plans || []).map((p) => p && p.path).filter(Boolean);
-    if (paths.length) supabase.storage.from(BUCKET).remove(paths).catch(() => {});
     edit((l) => { l.rows = (l.rows || []).filter((x) => x.id !== r.id); return l; });
+    dropFiles(paths);
   };
   const setCol = (k, v) => edit((l) => { l.cols = { ...(l.cols || {}), [k]: v }; return l; });
   // 05.11.26 — the column title is the switch, as on the other boards: dark
@@ -805,8 +823,8 @@ function Shots({ items, projectId, projectName, libLabel, listId, flash, rowEdit
   };
   const remove = (p) => {
     if (!confirm("להסיר את התמונה?")) return;
-    if (p.path) supabase.storage.from(BUCKET).remove([p.path]).catch(() => {});
     rowEdit((cur) => cur.filter((x) => x.id !== p.id));
+    dropFiles([p.path]);
   };
   // A box per picture, and always one empty box after them: click it, then
   // Ctrl+V — or the two small buttons inside it. A filled box opens the picture.
