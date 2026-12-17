@@ -580,7 +580,7 @@ var CLIENT_CARDS = ["schedule", "rooms", "sd", "submittal", "lli"];
 // which they read and never edit (build 57). LEED is the administrator's.
 // (7.9.26)
 var CONTRACTOR_CARDS = CLIENT_CARDS.concat(["contacts", "rfi", "changeInstructions"]);
-var APP_BUILD = "15.12.2026 · build 353";
+var APP_BUILD = "17.12.2026 · build 354";
 // 28.8.26 — the frame does not move. Switching the language used to mirror the
 // whole site: the logo crossed to the other side, the menu button jumped, the
 // nine cards re-ordered themselves. Nothing about that is information — it is
@@ -13493,6 +13493,16 @@ function LliCard({ appIsRTL, boqData, boqFlags, onChangeBoqFlags, rows, onChange
       model: String(lead.modelCode || "").trim()
     };
   };
+  // 17.12.26 — a product with a submittal and no picture on its LLI row shows
+  // the submittal's own picture, as the submittal board did before the boards
+  // were joined. Shown only: nothing is written to the row.
+  const sbPicOf = (r) => {
+    if (!sbOn) return null;
+    const b = sbOfRow(r);
+    if (!b) return null;
+    const x = [b.lead].concat(b.hits || []).find((y) => y && y.image && y.image.thumb);
+    return x ? x.image.thumb : null;
+  };
   // Searching the board by the mark she gave a row.
   // Ctrl-F, in the board. She types a word and the table walks her to every row
   // it appears in, one at a time, marking the cell it was found in — the way a
@@ -14262,7 +14272,7 @@ function LliCard({ appIsRTL, boqData, boqFlags, onChangeBoqFlags, rows, onChange
           r.qty == null ? "" : r.qty,
           r.unit ? boqUnit(r.unit, lg) : ""
         ].concat(...parts.map((k) => byPart[k]())));
-        imgs.push(v.image || null);
+        imgs.push(v.image || sbPicOf(r));
         tone.push(REP.kind === "sub" ? ((sbOn && (sbOfRow(r) || {}).approved) ? "ok" : "") : REP.kind === "sd" ? (sdWord(r) === W("אושר", "Approved") ? "ok" : "") : (v.ordered ? "ok" : ""));
         catSecs.push(cat(r.category) || T("noCatSection"));
         catRank.push(boardCatRank(r.category));
@@ -15073,7 +15083,7 @@ var LLI_CONTRACTOR_KEYS = ["section", "category", "typeMark", "desc", "image", "
                           onPaste: canEdit ? (e) => onImagePaste(r.code, e) : void 0,
                           ...imgPickProps({ projectId, enabled: canEdit, onFile: (f) => { setPasteAt(r.code); putLliImage(r.code, f); } })
                         },
-                        v.image ? sbH("img", { src: v.image, alt: "" }) : sbH(ImagePlus, { size: 15, strokeWidth: 1.8 }),
+                        v.image || sbPicOf(r) ? sbH("img", { src: v.image || sbPicOf(r), alt: "" }) : sbH(ImagePlus, { size: 15, strokeWidth: 1.8 }),
                         busyRow === r.code ? sbH("span", { className: "lliImgBusy" }, sbH("span", { className: "sbSpin" })) : null,
                         canEdit
                           ? sbH(
