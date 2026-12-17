@@ -580,7 +580,7 @@ var CLIENT_CARDS = ["schedule", "rooms", "sd", "submittal", "lli"];
 // which they read and never edit (build 57). LEED is the administrator's.
 // (7.9.26)
 var CONTRACTOR_CARDS = CLIENT_CARDS.concat(["contacts", "rfi", "changeInstructions"]);
-var APP_BUILD = "17.12.2026 · build 354";
+var APP_BUILD = "17.12.2026 · build 355";
 // 28.8.26 — the frame does not move. Switching the language used to mirror the
 // whole site: the logo crossed to the other side, the menu button jumped, the
 // nine cards re-ordered themselves. Nothing about that is information — it is
@@ -13867,7 +13867,18 @@ function LliCard({ appIsRTL, boqData, boqFlags, onChangeBoqFlags, rows, onChange
   // A row she removed from this list is off it until she puts it back. It is
   // not deleted from the bill of quantities: the routing table still shows it,
   // with a grey tick (30.8.26).
-  const isRemoved = (r) => !!(data[r.code] || {}).removed;
+  // 17.12.26 — and a bill line that is here only for a submittal she had already
+  // taken off the submittal list (its V removed there), with no LLI, no SD, no
+  // submittal filed and nothing written on it, is off this list too. It waits
+  // in "החזרת סעיפים"; bringing it back there returns it.
+  const offWithSubmittal = (r) => {
+    if (!sbOn || r.source !== "boq" || !r.product) return false;
+    const own = data[r.code];
+    if (own && (own.removed === false || own.lliLineOn || own.ordered || own.image || String(own.desc || "").trim() || String(own.typeMark || "").trim())) return false;
+    const f = r.product.flags || {};
+    return !f.lli && !f.sd && !!f.submittal && sbChkIsOff(r) && !((sbOfRow(r) || {}).lead);
+  };
+  const isRemoved = (r) => !!(data[r.code] || {}).removed || offWithSubmittal(r);
   const removedCount = all.filter(isRemoved).length;
   // 05.11.26 — "החזרת סעיפים" opens the list of what was removed.
   const [restoreAsk, setRestoreAsk] = useState6(false);
