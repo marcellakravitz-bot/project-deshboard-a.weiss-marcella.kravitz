@@ -788,7 +788,9 @@ var landing = `
         }
         .landingMarkImg { max-height: 82px; max-width: 220px; width: auto; height: auto; object-fit: contain; }
         .landingMarkImg.binaLanding { height: 64px; max-width: 260px; }
-        .langToggle.loginLang { width: max-content; margin: 10px auto 4px; }
+        /* Her call (21.12.2026): on the login the language switch stays where it
+           always was, top right, just without the bar around it. */
+        .langToggle.loginLang { position: fixed; top: 12px; right: 28px; z-index: 40; background: var(--surface); }
         .landingDashboardCaption.binaPillars { text-transform: none; letter-spacing: 0.02em; word-spacing: 0.15em; }
         .landingDashboardCaption {
           font-size: 14px; font-weight: 800; color: var(--ink);
