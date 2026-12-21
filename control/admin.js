@@ -70,7 +70,7 @@ const num = (v) => { if (v === "" || v == null) return null; const n = Number(St
 const fmtNum = (v) => (v == null || v === "" ? "" : Number(v).toLocaleString("en-US", { maximumFractionDigits: 2 }));
 const fmtMoney = (v) => (v == null || v === "" ? "" : "₪" + Number(v).toLocaleString("en-US", { maximumFractionDigits: 0 }));
 const blankDoc = () => ({ v: 2, rows: {}, orders: {}, vos: {}, history: {}, notes: {} });
-const PARTS = ["rows", "orders", "vos"];
+const PARTS = ["rows", "orders", "vos", "splits"];
 
 // The fixed BiNA status colours.
 const ST = { approved: "#3f805d", pending: "#c68d35", rejected: "#b94a48", action: "#d97736", info: "#46779d", draft: "#919191" };
@@ -121,6 +121,7 @@ const L = {
   starNote: ["הערה שנכתבה בהפקת ה-Submittal", "Note written when the submittal was made"], noNote: ["לא נכתבה הערה.", "No note was written."],
   fullDesc: ["לחיצה מציגה את הסעיף המלא מכתב הכמויות", "Click to see the full BOQ line"],
   fullTitle: ["הסעיף המלא מכתב הכמויות", "The full BOQ line"],
+  marks: ["אפיונים", "types"], splitSum: ["סכום האפיונים", "Sum of the types"], splitQty: ["כמות לאפיון", "Quantity of this type"],
   linkedSub: ["Submittals בסעיף", "Submittals on this line"], linkedSd: ["SD בסעיף", "SD on this line"],
   linkAdd: ["שיוך Submittal נוסף…", "Link another submittal…"], linkAddSd: ["שיוך SD נוסף…", "Link another SD…"],
   linkOwn: ["משויך מהטופס", "Linked from the form"], linkNone: ["אין שיוך.", "Nothing linked."], unlink: ["הסרת שיוך", "Unlink"],
@@ -366,6 +367,10 @@ const css = `
 .ctlT tr.ch td.d,.ctlT tr.sb td.d{cursor:pointer}
 .ctlT tr.vo td{background:#fdf6d8 !important}
 .ctlT tr.nt td{background:#f6f6f7;color:var(--steel,#5b5e66);font-weight:600;cursor:pointer}
+.ctlT tr.spl td{background:#fafbfc;font-size:12.5px}
+.ctlT tr.spl td.d{padding-inline-start:28px}
+.ctlT tr.spl td .code{display:block;max-width:80px;margin:auto;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ctlSum{margin-top:2px}.ctlSum.ok{color:#3F805D}.ctlSum.bad{color:#B94A48;font-weight:600}
 .ctlPills{display:inline-flex;flex-direction:column;gap:3px;align-items:center}
 .ctlLink{display:flex;align-items:center;gap:8px;justify-content:space-between;padding:4px 0;border-bottom:1px solid #eee}
 .ctlLink>span:first-child{flex:1;text-align:start}
@@ -571,7 +576,7 @@ export function ControlTable({ projectId, projectName, currentEmail, isRTL = tru
   const schedule = () => { clearTimeout(timerRef.current); timerRef.current = setTimeout(() => saveRef.current(), 900); };
 
   // One field of one record. Every change leaves a line in the history.
-  const histKey = (part, id) => (part === "rows" ? id : part === "orders" ? "order:" + id : "vo:" + id);
+  const histKey = (part, id) => (part === "rows" ? id : part === "orders" ? "order:" + id : part === "splits" ? "split:" + id : "vo:" + id);
   const setRec = (part, id, f, raw, base) => {
     const value = raw === "" || raw === undefined ? null : raw;
     setDoc((cur) => {
@@ -669,6 +674,11 @@ export function ControlTable({ projectId, projectName, currentEmail, isRTL = tru
   const ownSubs = (code) => { const by = latestSubs(); return Object.keys(by).filter((k) => !by[k].boqLink && by[k].boqCode === code); };
   const subKeysOf = (code) => { const own = ownSubs(code); return own.concat(listOf(rowOf(code).sbLinks).filter((k) => own.indexOf(k) < 0)); };
   const sdKeysOf = (code) => { const own = (sdRows || {})[code] && !(sdRows || {})[code].removed ? [code] : []; return own.concat(listOf(rowOf(code).sdLinks).filter((k) => k !== code)); };
+  // Her rule (21.12.2026): a line with several submittals (several types or
+  // colours of the same quantity) opens like a tree, one row per submittal,
+  // each with its own quantity; the line shows their sum against its BOQ qty.
+  const splitKeys = (code) => subKeysOf(code);
+  const splitId = (code, k) => code + "|" + k;
   const pills = (list) => {
     const ps = list.filter(Boolean);
     if (!ps.length) return dash;
@@ -787,12 +797,18 @@ export function ControlTable({ projectId, projectName, currentEmail, isRTL = tru
     const total = it.price != null && it.qty != null ? it.price * it.qty : null;
     return {
       code: html`<span className="code">${it.code}</span>`,
-      mark: markOf(it.code),
+      mark: splitKeys(it.code).length > 1 ? html`<span className="sm">${splitKeys(it.code).length} ${t("marks")}</span>` : markOf(it.code),
       desc: shortDesc(it),
       img: imgOf(it.code),
       unit: it.unit || "",
       supplier: supplierIn(it.code, parents),
-      qtyBoq: locked(it.qty, fmtNum),
+      qtyBoq: (() => {
+        const ks = splitKeys(it.code);
+        if (ks.length < 2) return locked(it.qty, fmtNum);
+        const sum = ks.reduce((m, k) => { const v = num(((doc.splits || {})[splitId(it.code, k)] || {}).qty); return v == null ? m : (m || 0) + v; }, null);
+        const ok = sum != null && it.qty != null && Math.abs(sum - it.qty) < 1e-9;
+        return html`<span>${locked(it.qty, fmtNum)}<div className="sm num ctlSum" style=${{ color: sum == null ? "#9a9da5" : ok ? "#3F805D" : "#B94A48", fontWeight: ok || sum == null ? 400 : 600 }} title=${t("splitSum")}>Σ ${sum == null ? "—" : fmtNum(sum)}</div></span>`;
+      })(),
       planQty: numIn("rows", it.code, "planQty"),
       qtyPmo: numIn("rows", it.code, "pmoQty"),
       qtyGap: gapCell(pmo == null || it.qty == null ? null : pmo - it.qty, fmtNum),
@@ -895,8 +911,27 @@ export function ControlTable({ projectId, projectName, currentEmail, isRTL = tru
         if (!isOpen(sb.code) || (shown.length === 1 && has("handover"))) return;
         sb.items.forEach((it) => {
           const cells = itemCells(it, [sb.code, ch.code]);
+          const sk = splitKeys(it.code);
+          const spk = "split:" + it.code;
+          if (sk.length > 1) cells.cmd = html`<button type="button" className="ctlIco" title=${t("marks")} onClick=${() => toggle(spk)}><${isOpen(spk) ? ChevronDown : (he ? ChevronLeft : ChevronRight)} size=${16} /></button>`;
           if (picks("orders")) cells.cmd = html`<button type="button" className="ctlIco" title=${t("addOrder")} onClick=${() => addOrder(it.code)}><${Plus} size=${16} /></button>`;
           rows.push(tr_("i" + it.code, "it", cells));
+          if (sk.length > 1 && isOpen(spk)) {
+            const by = latestSubs();
+            sk.forEach((k) => {
+              const x = by[k] || {};
+              const id = splitId(it.code, k);
+              rows.push(tr_("sp" + id, "spl", {
+                mark: x.typeId ? html`<span className="code">${x.typeId}</span>` : "",
+                desc: html`<span className="sm" dir="auto">${x.itemDescription || x.modelCode || subLabel(x)}</span>`,
+                img: x.image && x.image.thumb ? html`<img className="ctlThumb" src=${x.image.thumb} alt="" />` : "",
+                unit: it.unit || "",
+                qtyBoq: html`<input className="ctlIn ltr" inputMode="decimal" title=${t("splitQty")} value=${((doc.splits || {})[id] || {}).qty ?? ""}
+                  onChange=${(e) => { const v = e.target.value.replace(/[^\d.\-]/g, ""); setRec("splits", id, "qty", v, { id, code: it.code, key: k }); }} />`,
+                sub: pill(subMap["sb:" + k]),
+              }));
+            });
+          }
           if (picks("orders")) ordersOf(it.code).forEach((o) => rows.push(tr_("o" + o.id, "ord", orderCells(o, it))));
         });
       });
