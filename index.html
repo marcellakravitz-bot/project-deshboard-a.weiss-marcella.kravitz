@@ -22167,7 +22167,7 @@ function sbMeasureInfoBox(rec, lang, brand, sigs) {
     setTimeout(() => finish(null), 6000);
   });
 }
-function SubmittalForm({ onNewRevision, onSignAsClient, onSwitchLang, siteRTL, rec, lang, isRTL, langSwitch, canEdit, canSign, projectId, scopeOptions, onSave, onCancel, onDelete, queue, onQueueChange, printBrand, userSignatures, currentEmail }) {
+function SubmittalForm({ boqData, onNewRevision, onSignAsClient, onSwitchLang, siteRTL, rec, lang, isRTL, langSwitch, canEdit, canSign, projectId, scopeOptions, onSave, onCancel, onDelete, queue, onQueueChange, printBrand, userSignatures, currentEmail }) {
   const [printAsk, setPrintAsk] = useState6(null);
   const [d, setD] = useState6(rec);
   const [busy, setBusy] = useState6(null);
@@ -22177,6 +22177,16 @@ function SubmittalForm({ onNewRevision, onSignAsClient, onSwitchLang, siteRTL, r
   const [teachOpen, setTeachOpen] = useState6(false);
   // The check against the BOQ line (22.10.26).
   const [boqPop, setBoqPop] = useState6(null);
+  // 21.12.26 — the change orders of the control table, read only, so a
+  // submittal can be filed under one of them.
+  const [ctlVos, setCtlVos] = useState6(null);
+  React15.useEffect(() => {
+    if (!projectId) return;
+    let live = true;
+    supabase.from("app_state").select("value").eq("key", "project-control:" + projectId).maybeSingle()
+      .then(({ data }) => { if (live) setCtlVos(Object.values(((data || {}).value || {}).vos || {}).filter((v) => v && !v.removed && v.no)); });
+    return () => { live = false; };
+  }, [projectId]);
   const [boqBusy, setBoqBusy] = useState6(false);
   // Past submittals like the one just filled, offered after the fill (22.10.26).
   const [libAsk, setLibAsk] = useState6(null);
@@ -23182,6 +23192,73 @@ function SubmittalForm({ onNewRevision, onSignAsClient, onSwitchLang, siteRTL, r
           });
         })()
       ),
+      // 21.12.26 — her rule: a submittal is filed under a BOQ chapter and a
+      // line. Below the lines: "change order" (one of the control table's VO
+      // numbers) or "no line number" — both land at the end of the chapter in
+      // the control table, marked with a star whose note is written here.
+      // A submittal opened from the Item Tracker keeps its line.
+      (() => {
+        const chs = ((boqData && boqData.chapters) || []).map((ch) => {
+          const code = ch.code || String(ch.c).padStart(2, "0");
+          const items = [];
+          (ch.subs || []).forEach((sb) => (sb.items || []).forEach((it) => {
+            if (/^(\u05d4\u05e2\u05e8|note)/i.test(String(it.unit || "").trim())) return;
+            items.push({ code: it.code, he: it.he || it.en || "", en: it.en || it.he || "" });
+          }));
+          return { code, he: ch.he || ch.en || "", en: ch.en || ch.he || "", items };
+        }).filter((ch) => ch.items.length);
+        if (!chs.length) return null;
+        const fixed = ro || !!d.lliKey;
+        const chOf = d.boqChapter || (d.boqCode ? String(d.boqCode).split(".")[0] : "");
+        const ch = chs.find((c) => c.code === chOf) || null;
+        const pick = d.boqLink === "vo" ? "__vo" : d.boqLink === "free" ? "__free" : d.boqCode || "";
+        const nm = (x) => (isHe ? x.he : x.en);
+        const short = (x) => { const t = nm(x).split(/[,\u060c]/)[0].trim(); return t.length > 70 ? t.slice(0, 70) + "\u2026" : t; };
+        const vos = (ctlVos || []).filter((v) => v.ch === chOf).sort((a, b) => String(a.no).localeCompare(String(b.no)));
+        const sel = { ...inS, background: fixed ? "#f6f7f9" : "#fff" };
+        const lbl = (t) => sbH("span", { className: "sbFieldLbl" }, t);
+        return sbH(
+          "div",
+          { className: "sbField sbBoqLink", key: "boqLink", style: { gridColumn: "1 / -1", display: "grid", gap: 6 } },
+          lbl(isHe ? "\u05e9\u05d9\u05d5\u05da \u05dc\u05db\u05ea\u05d1 \u05db\u05de\u05d5\u05d9\u05d5\u05ea" : "BOQ link"),
+          sbH("div", { style: { display: "grid", gridTemplateColumns: "minmax(140px, 1fr) minmax(220px, 3fr)", gap: 8 } },
+            sbH("select", {
+              value: chOf, disabled: fixed, style: sel,
+              onChange: (e) => set({ boqChapter: e.target.value, boqCode: "", boqText: "", boqLink: "", voNo: "" })
+            },
+              sbH("option", { value: "" }, isHe ? "\u05e4\u05e8\u05e7" : "Chapter"),
+              chs.map((c) => sbH("option", { key: c.code, value: c.code }, c.code + " \u00b7 " + nm(c)))
+            ),
+            sbH("select", {
+              value: pick, disabled: fixed || !ch, style: sel,
+              onChange: (e) => {
+                const v = e.target.value;
+                if (v === "__vo") return set({ boqLink: "vo", boqCode: "", boqText: "" });
+                if (v === "__free") return set({ boqLink: "free", boqCode: "", boqText: "", voNo: "" });
+                const it = ch && ch.items.find((x) => x.code === v);
+                set({ boqLink: "", voNo: "", boqCode: v, boqText: it ? it.he || it.en : "" });
+              }
+            },
+              sbH("option", { value: "" }, isHe ? "\u05de\u05e1\u05e4\u05e8 \u05e1\u05e2\u05d9\u05e3" : "Line number"),
+              ch ? ch.items.map((x) => sbH("option", { key: x.code, value: x.code }, x.code + " \u00b7 " + short(x))) : null,
+              ch ? sbH("option", { value: "__vo" }, isHe ? "\u05d4\u05d5\u05e1\u05e4\u05d4 \u05dc\u05d4\u05d5\u05e8\u05d0\u05ea \u05e9\u05d9\u05e0\u05d5\u05d9" : "Add to a change order") : null,
+              ch ? sbH("option", { value: "__free" }, isHe ? "\u05d4\u05d5\u05e1\u05e4\u05d4 \u05dc\u05dc\u05d0 \u05de\u05e1\u05e4\u05e8 \u05e1\u05e2\u05d9\u05e3" : "Add without a line number") : null
+            )
+          ),
+          d.boqLink === "vo"
+            ? sbH("select", { value: d.voNo || "", disabled: fixed, style: sel, onChange: (e) => set({ voNo: e.target.value }) },
+                sbH("option", { value: "" }, isHe ? "\u05d4\u05d5\u05e8\u05d0\u05ea \u05e9\u05d9\u05e0\u05d5\u05d9 \u05d1\u05dc\u05d9 \u05de\u05e1\u05e4\u05e8 \u05e2\u05d3\u05d9\u05d9\u05df" : "Change order, no number yet"),
+                vos.map((v) => sbH("option", { key: v.id, value: v.no }, v.no + (v.desc ? " \u00b7 " + v.desc : ""))))
+            : null,
+          d.boqLink === "vo" || d.boqLink === "free"
+            ? sbH("textarea", {
+                value: d.linkNote || "", readOnly: fixed, rows: 2, style: { ...sel, resize: "vertical" },
+                placeholder: isHe ? "\u05d4\u05e2\u05e8\u05d4: \u05ea\u05d5\u05e6\u05d2 \u05d1\u05db\u05d5\u05db\u05d1 \u05d1\u05d8\u05d1\u05dc\u05ea \u05d4\u05e9\u05dc\u05d9\u05d8\u05d4" : "Note: shown on the star in the control table",
+                onChange: (e) => set({ linkNote: e.target.value })
+              })
+            : null
+        );
+      })(),
       field("submittedBy"),
       // Sub-category: picked from the catalogue for this discipline, but still
       // typeable — a product nobody foresaw must not be blocked by a list.
@@ -25529,6 +25606,7 @@ function SubmittalCard({
       });
     }
     return sbH(SubmittalForm, {
+      boqData,
       rec: sbWhoFix(draft, lang),
       onNewRevision: draft && draft.sent && canEdit ? () => startRevision(draft) : null,
       onSwitchLang: (lg) => setLang(lg),

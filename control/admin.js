@@ -53,7 +53,7 @@ import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from "re
 import htm from "https://esm.sh/htm@3.1.1";
 import {
   ChevronDown, ChevronLeft, ChevronRight, History, MessageSquarePlus, Search, Lock, Plus, Trash2,
-  LayoutGrid, Info, Ruler, BadgeCheck, ShoppingCart, FilePen, Wallet, CalendarDays, KeyRound,
+  LayoutGrid, Info, Ruler, Star, BadgeCheck, ShoppingCart, FilePen, Wallet, CalendarDays, KeyRound,
 } from "lucide-react";
 import { supabase, SB_DECISIONS, SD_STATUSES, sbStatusOf, sdApprovalOf } from "../sign.js";
 
@@ -117,6 +117,8 @@ const L = {
   openAll: ["פתיחת הכל", "Open all"], closeAll: ["סגירת הכל", "Close all"],
   notesGroup: ["הערות", "Notes"],
   addOrder: ["הוספת הזמנה", "Add order"], addVo: ["הוספת הוראת שינוי", "Add change order"], voRow: ["הוראות שינוי", "Change orders"],
+  starTitle: ["Submittal ללא מספר סעיף", "Submittal without a line number"], starVo: ["הוראת שינוי, בלי מספר עדיין", "Change order, no number yet"],
+  starNote: ["הערה שנכתבה בהפקת ה-Submittal", "Note written when the submittal was made"], noNote: ["לא נכתבה הערה.", "No note was written."],
   fullDesc: ["לחיצה מציגה את הסעיף המלא מכתב הכמויות", "Click to see the full BOQ line"],
   fullTitle: ["הסעיף המלא מכתב הכמויות", "The full BOQ line"], boqHe: ["עברית", "Hebrew"], boqEn: ["אנגלית", "English"],
   shortLbl: ["תיאור מקוצר בטבלת השליטה", "Short description in the control table"],
@@ -226,7 +228,8 @@ function subHitsByCode(submittals, approvals) {
   (submittals || []).forEach((x) => {
     if (!x || x.hidden) return;
     const rec = mergeApproval(x, approvals);
-    [x.boqCode, x.lliKey].filter(Boolean).forEach((k, i, arr) => { if (arr.indexOf(k) !== i) return; (by[k] = by[k] || []).push(rec); });
+    const keys = [x.boqLink ? "" : x.boqCode, x.lliKey, x.boqLink === "vo" && x.voNo ? "vo:" + x.voNo : "", "sb:" + x.category + ":" + x.seq];
+    keys.filter(Boolean).forEach((k, i, arr) => { if (arr.indexOf(k) !== i) return; (by[k] = by[k] || []).push(rec); });
   });
   return by;
 }
@@ -359,6 +362,8 @@ const css = `
 .ctlT tr.ch td.d,.ctlT tr.sb td.d{cursor:pointer}
 .ctlT tr.vo td{background:#fdf6d8 !important}
 .ctlT tr.nt td{background:#f6f6f7;color:var(--steel,#5b5e66);font-weight:600;cursor:pointer}
+.ctlT tr.star td{background:#fffaf0}
+.ctlT .ctlStar svg{color:#C68D35;fill:#C68D35}
 .ctlT tr.ntl td{background:#fbfbfb;color:#6b6e75;font-size:12.5px}
 .ctlT tr.ntl .ctlDesc{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;text-align:start}
 .ctlT tr.voHead td{background:#faeeb4 !important;font-weight:700}
@@ -487,7 +492,8 @@ export function ControlTable({ projectId, projectName, currentEmail, isRTL = tru
     return () => window.removeEventListener("resize", measure);
   });
   const [noteText, setNoteText] = useState("");
-  const [descFor, setDescFor] = useState(null);     // BOQ item shown in full
+  const [descFor, setDescFor] = useState(null);
+  const [starFor, setStarFor] = useState(null);     // submittal behind a star row     // BOQ item shown in full
   const docRef = useRef(null); docRef.current = doc;
   const touchedRef = useRef({});
   const dirtyRef = useRef(false);
@@ -623,6 +629,19 @@ export function ControlTable({ projectId, projectName, currentEmail, isRTL = tru
   const { cols, bands, groupOf } = layoutFor(shown);
   const rowOf = (code) => (doc.rows || {})[code] || {};
   const ordersOf = (code) => Object.values(doc.orders || {}).filter((o) => o.code === code && !o.removed).sort((a, b) => String(a.date || "").localeCompare(String(b.date || "")) || String(a.id).localeCompare(String(b.id)));
+  // Her rule (21.12.2026): a submittal filed under a chapter with no line
+  // number (or under a change order that has no number yet) sits at the end
+  // of the chapter, marked with a star; the star opens the note written on it.
+  const starsOf = (ch) => {
+    const by = {};
+    (submittals || []).forEach((x) => {
+      if (!x || x.hidden || x.boqChapter !== ch) return;
+      if (!(x.boqLink === "free" || (x.boqLink === "vo" && !x.voNo))) return;
+      const k = x.category + ":" + x.seq;
+      if (!by[k] || (Number(x.rev) || 0) > (Number(by[k].rev) || 0)) by[k] = x;
+    });
+    return Object.values(by).sort((a, b) => String(a.category).localeCompare(String(b.category)) || (Number(a.seq) || 0) - (Number(b.seq) || 0));
+  };
   const vosOf = (ch) => Object.values(doc.vos || {}).filter((v) => v.ch === ch && !v.removed).sort((a, b) => voSeq(a) - voSeq(b) || String(a.reqDate || a.id).localeCompare(String(b.reqDate || b.id)));
   const name = (n) => (he ? n.he || n.en : n.en || n.he);
   const dash = html`<span className="ctlDash">—</span>`;
@@ -794,6 +813,7 @@ export function ControlTable({ projectId, projectName, currentEmail, isRTL = tru
     code: html`<span className="code">VO</span>`,
     desc: textIn("vos", v.id, "desc"),
     vNo: v.no ? html`<span className="code">${v.no}</span>` : dash,
+    sub: v.no ? pill(subMap["vo:" + v.no]) : dash,
     vReq: dateIn("vos", v.id, "reqDate"), vSub: dateIn("vos", v.id, "subDate"),
     vReqAmt: numIn("vos", v.id, "reqAmt"), vApprAmt: numIn("vos", v.id, "apprAmt"),
     vStatus: selectIn("vos", v.id, "status", VO_STATUS), vApprDate: dateIn("vos", v.id, "apprDate"),
@@ -846,6 +866,12 @@ export function ControlTable({ projectId, projectName, currentEmail, isRTL = tru
         });
       });
     }
+    if (isOpen(ch.code)) starsOf(ch.code).forEach((x) => rows.push(tr_("st" + x.id, "star", {
+      cmd: html`<button type="button" className="ctlIco ctlStar" title=${t("starNote")} onClick=${() => setStarFor(x)}><${Star} size=${16} strokeWidth=${1.75} /></button>`,
+      code: x.boqLink === "vo" ? html`<span className="sm">VO</span>` : "",
+      desc: html`<button type="button" className="ctlDesc" dir="auto" title=${t("starNote")} onClick=${() => setStarFor(x)}>${x.typeId || x.itemDescription || t("starTitle")}</button>`,
+      sub: pill(subMap["sb:" + x.category + ":" + x.seq]),
+    })));
     // Change orders: a yellow row at the end of every chapter, with +.
     if (picks("changes")) {
       const vos = vosOf(ch.code);
@@ -933,6 +959,16 @@ export function ControlTable({ projectId, projectName, currentEmail, isRTL = tru
           <div className="sm" style=${{ marginTop: 4, color: "#9a9da5", fontSize: 12 }}>${t("shortHint")}</div>
         </div>
         <div className="foot"><button type="button" className="ctlBtn" onClick=${() => setDescFor(null)}>${t("close")}</button></div>
+      </div></div>` : null}
+    ${starFor ? html`<div className="ctlScrim" onClick=${() => setStarFor(null)}>
+      <div className="ctlModal" onClick=${(e) => e.stopPropagation()}>
+        <h3>${t(starFor.boqLink === "vo" ? "starVo" : "starTitle")}</h3>
+        <div className="sub">${starFor.typeId || starFor.itemDescription || ""}${" · Rev." + (Number(starFor.rev) || 0)}</div>
+        <div className="body">
+          <div className="ctlFullLbl">${t("starNote")}</div>
+          <p className="ctlFull" dir="auto">${String(starFor.linkNote || "").trim() || t("noNote")}</p>
+        </div>
+        <div className="foot"><button type="button" className="ctlBtn" onClick=${() => setStarFor(null)}>${t("close")}</button></div>
       </div></div>` : null}
     ${histFor ? html`<div className="ctlScrim" onClick=${() => setHistFor(null)}>
       <div className="ctlModal" onClick=${(e) => e.stopPropagation()}>
