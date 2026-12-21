@@ -195,16 +195,16 @@ export function mergeTaskDocs(remote, local) {
 // 06.11.26 — a traffic light: a new task starts "טרם בוצע" in red, "בטיפול"
 // is orange, "בוצע" green; "לידיעה בלבד" is grey.
 export const TASK_STATUS = [
-  ["open", "טרם בוצע", "#fff", "#d93a3a"],
-  ["progress", "בטיפול", "#3d2a00", "#f5a524"],
-  ["done", "בוצע", "#fff", "#2f9e57"],
+  ["open", "טרם בוצע", "#fff", "#b94a48"],
+  ["progress", "בטיפול", "#30220d", "#cf9b4a"],
+  ["done", "בוצע", "#fff", "#3f805d"],
   ["info", "לידיעה בלבד", "#fff", "#8a8d94"],
 ];
 const ST = Object.fromEntries(TASK_STATUS.map((s) => [s[0], s]));
 
 const css = `
-.tsk{font-family:'Assistant','Inter',sans-serif;color:var(--ink,#17181c);font-size:14px;width:100%;box-sizing:border-box;max-width:1440px;margin:0 auto;padding:0 16px 28px}
-.tsk .tskBar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:var(--surface,#fff);border:1px solid var(--line,#e6e6e9);border-radius:12px;padding:8px 12px;margin-bottom:10px}
+.tsk{font-family:'DM Sans','Rubik',sans-serif;color:var(--ink,#333333);font-size:14px;width:100%;box-sizing:border-box;max-width:1440px;margin:0 auto;padding:0 16px 28px}
+.tsk .tskBar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:var(--surface,#fff);border:1px solid var(--line,#dadada);border-radius:12px;padding:8px 12px;margin-bottom:10px}
 /* 06.11.26 — every category in the bar, small and plain, wrapping onto a
    second line when needed and always centred; the tools on their own line, left. */
 .tsk .tskBar .sbCatBar{margin:0;flex:1 1 100%;display:flex;flex-wrap:wrap;justify-content:center;gap:4px 6px}
@@ -215,60 +215,60 @@ const css = `
 .tsk .tskBar .sbCatBar.even .sbCatBtn{flex:0 0 calc((100% - (var(--per) - 1) * 5px) / var(--per));box-sizing:border-box;margin:0;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .tsk .tskBar .sbCatBar .sbCatBtn.on{font-weight:600}
 .tsk .tskTools{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-inline-start:auto}
-.tsk .tskFind{position:relative;display:flex;align-items:center;gap:6px;flex:0 1 360px;margin-inline:auto;border:1px solid var(--line,#e6e6e9);border-radius:999px;padding:5px 12px;background:#fff;color:#8a8d94}
+.tsk .tskFind{position:relative;display:flex;align-items:center;gap:6px;flex:0 1 360px;margin-inline:auto;border:1px solid var(--line,#dadada);border-radius:999px;padding:5px 12px;background:#fff;color:#8a8d94}
 .tsk .tskFind input{border:none;outline:none;flex:1;font:inherit;font-size:13px;text-align:center;background:none;color:#1d2129}
 .tsk .tskFindX{border:none;background:none;color:#8a8d94;cursor:pointer;padding:0;display:inline-flex}
-.tsk .tskFindN{font-size:11.5px;font-weight:700;color:#1A559E}
+.tsk .tskFindN{font-size:11.5px;font-weight:700;color:#4A6A84}
 .tsk .tskBell{position:relative}
 .tsk .tskBellN{position:absolute;top:-7px;inset-inline-end:-7px;min-width:17px;height:17px;padding:0 4px;border-radius:999px;background:#b45309;color:#fff;font-size:10.5px;line-height:17px;text-align:center}
 .tsk .tskPop.tskRem{width:min(860px,95vw);max-height:84vh;overflow:auto}
 .tsk .tskRem h3{text-align:center;margin:0 0 4px}
 .tsk .tskRemSub{text-align:center;font-size:12px;color:#6b6f77;margin:0 0 12px}
 .tsk .tskRemTbl{width:100%;border-collapse:collapse;font-size:13px}
-.tsk .tskRemTbl th{background:#f3f6fa;color:#5b5e66;font-weight:700;padding:7px 8px;text-align:start;border-bottom:1px solid #e3e6ea}
+.tsk .tskRemTbl th{background:#f3f7fa;color:#5b5e66;font-weight:700;padding:7px 8px;text-align:start;border-bottom:1px solid #e3e6ea}
 .tsk .tskRemTbl td{padding:7px 8px;border-bottom:1px solid #eef0f3;vertical-align:top}
 .tsk .tskRemTbl td.d{white-space:pre-wrap}
 .tsk .tskRemTbl tbody tr{cursor:pointer}
-.tsk .tskRemTbl tbody tr:hover td{background:#f6f9fd}
-.tsk .tskRemTbl tr.late td:first-child{color:#d93a3a;font-weight:700}
+.tsk .tskRemTbl tbody tr:hover td{background:#f7fafc}
+.tsk .tskRemTbl tr.late td:first-child{color:#b94a48;font-weight:700}
 .tsk .tskRemSt{display:inline-block;border-radius:999px;padding:2px 9px;font-size:11.5px;font-weight:700;white-space:nowrap}
-.tsk tr.tskFlash td{background:#fff4d6 !important;transition:background .3s}
-.tsk .tskBtn{display:inline-flex;align-items:center;gap:6px;font:inherit;font-size:13px;font-weight:700;padding:6px 12px;border-radius:9px;border:1px solid var(--line,#e6e6e9);background:#fff;color:var(--ink,#17181c);cursor:pointer;white-space:nowrap}
-.tsk .tskBtn:hover{border-color:var(--accent,#17181c)}
-.tsk .tskBtn.primary{background:var(--accent,#14265e);border-color:var(--accent,#14265e);color:#fff}
+.tsk tr.tskFlash td{background:#fdefd8 !important;transition:background .3s}
+.tsk .tskBtn{display:inline-flex;align-items:center;gap:6px;font:inherit;font-size:13px;font-weight:700;padding:6px 12px;border-radius:9px;border:1px solid var(--line,#dadada);background:#fff;color:var(--ink,#333333);cursor:pointer;white-space:nowrap}
+.tsk .tskBtn:hover{border-color:var(--accent,#333333)}
+.tsk .tskBtn.primary{background:var(--accent,#354d61);border-color:var(--accent,#354d61);color:#fff}
 .tsk .tskBtn.icon{padding:5px 7px}
 .tsk .tskBtn:disabled{opacity:.45;cursor:default}
-.tsk .tskWin{background:var(--surface,#fff);border:1px solid var(--line,#e6e6e9);border-radius:12px;padding:12px}
+.tsk .tskWin{background:var(--surface,#fff);border:1px solid var(--line,#dadada);border-radius:12px;padding:12px}
 .tsk .tskGrp{margin-bottom:12px}
 .tsk .tskHead{width:100%;box-sizing:border-box;gap:6px}
 .tsk .tskHead{position:relative;cursor:grab}
 .tsk .tskHead.dragging{opacity:.45}
-.tsk .tskHead.dropBefore::before,.tsk .tskHead.dropAfter::after{content:"";position:absolute;left:0;right:0;height:3px;border-radius:3px;background:var(--accent,#14265e)}
+.tsk .tskHead.dropBefore::before,.tsk .tskHead.dropAfter::after{content:"";position:absolute;left:0;right:0;height:3px;border-radius:3px;background:var(--accent,#354d61)}
 .tsk .tskHead.dropBefore::before{top:-7px}
 .tsk .tskHead.dropAfter::after{bottom:-7px}
 .tsk .tskHeadBtn{flex:1 1 auto;display:flex;align-items:center;gap:8px;border:0;background:none;cursor:pointer;font:inherit;font-weight:800;color:inherit;text-align:start;padding:0}
-.tsk .tskAddIn{display:inline-flex;align-items:center;gap:4px;border:1px solid var(--line,#e6e6e9);background:#fff;border-radius:7px;cursor:pointer;font:inherit;font-size:12px;font-weight:700;padding:2px 8px;color:#3f434b}
-.tsk .tskAddIn:hover{border-color:var(--accent,#14265e)}
-.tsk .tskCatDel{border:0;background:none;cursor:pointer;color:#b02a37;display:flex;padding:3px;border-radius:6px;opacity:.55}
+.tsk .tskAddIn{display:inline-flex;align-items:center;gap:4px;border:1px solid var(--line,#dadada);background:#fff;border-radius:7px;cursor:pointer;font:inherit;font-size:12px;font-weight:700;padding:2px 8px;color:#3f434b}
+.tsk .tskAddIn:hover{border-color:var(--accent,#354d61)}
+.tsk .tskCatDel{border:0;background:none;cursor:pointer;color:#b94a48;display:flex;padding:3px;border-radius:6px;opacity:.55}
 .tsk .tskCatDel:hover{opacity:1;background:#fff}
 .tsk .tskGrip{cursor:grab;color:#8a8d94;display:flex}
 .tsk .tskMove{display:flex;gap:2px}
-.tsk .tskMove button{border:1px solid var(--line,#e6e6e9);background:#fff;border-radius:6px;cursor:pointer;display:flex;padding:2px 4px;color:#3f434b}
+.tsk .tskMove button{border:1px solid var(--line,#dadada);background:#fff;border-radius:6px;cursor:pointer;display:flex;padding:2px 4px;color:#3f434b}
 .tsk .tskMove button:disabled{opacity:.35;cursor:default}
 .tsk .tskGrp .contactsSecChev{color:var(--steel,#5b5e66)}
 .tsk table{border-collapse:collapse;width:100%;table-layout:fixed;background:#fff}
-.tsk th{background:var(--accent,#14265e);color:#fff;font-size:11.5px;font-weight:800;padding:7px 5px;text-align:center;line-height:1.2}
+.tsk th{background:var(--accent,#354d61);color:#fff;font-size:11.5px;font-weight:800;padding:7px 5px;text-align:center;line-height:1.2}
 .tsk td{font-size:13px;padding:5px 4px;border-bottom:1px solid #eceef1;text-align:center;vertical-align:middle}
-.tsk tr.done td{background:#e3f3e6}
+.tsk tr.done td{background:#e3f3ea}
 .tsk tr.info td{background:#f4f4f6;color:#6b6e75}
-.tsk tr.late td.due input{color:#b02a37;font-weight:800}
-.tsk .tskIn{width:100%;min-width:0;box-sizing:border-box;border:1px solid var(--line,#e6e6e9);border-radius:7px;padding:5px 7px;font:inherit;font-size:13px;background:#fff}
+.tsk tr.late td.due input{color:#b94a48;font-weight:800}
+.tsk .tskIn{width:100%;min-width:0;box-sizing:border-box;border:1px solid var(--line,#dadada);border-radius:7px;padding:5px 7px;font:inherit;font-size:13px;background:#fff}
 .tsk textarea.tskIn{resize:vertical;min-height:32px;line-height:1.4}
 .tsk textarea.tskArea{display:block}
 .tsk input[type=date].tskIn{padding:5px 4px;font-size:12.5px}
 .tsk tr.done .tskIn{background:transparent}
 .tsk select.tskSt{font-weight:800;border-radius:99px;text-align:center;padding:4px 6px;border:0}
-.tsk select.tskSt option{background:#fff;color:#17181c}
+.tsk select.tskSt option{background:#fff;color:#333333}
 .tsk .tskUpd{display:flex;align-items:center;justify-content:center;gap:4px}
 .tsk .tskUpd .last{font-size:11px;color:#5b5e66;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .tsk .tskFixed{text-align:start;font-weight:400;padding:5px 7px;font-size:13px;line-height:1.4}
@@ -278,11 +278,11 @@ const css = `
 .tsk .tskRfi.on{background:#7C3AED;color:#fff}
 .tsk .tskBy{font-size:11px;color:#9aa0a8;margin-top:3px;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .tsk .tskEmpty{padding:22px;text-align:center;color:var(--mist,#9a9da5)}
-.tsk .tskErr{color:#b02a37;font-weight:600;font-size:13px;text-align:center;margin:10px 0}
+.tsk .tskErr{color:#b94a48;font-weight:600;font-size:13px;text-align:center;margin:10px 0}
 .tsk .tskSave{display:flex;justify-content:center;align-items:center;gap:10px;margin-top:14px}
-.tsk .tskSaved{font-size:12.5px;color:#1f7a3e;font-weight:700}
-.tsk .tskScrim{position:fixed;inset:0;background:rgba(16,17,20,.32);z-index:880;display:flex;align-items:center;justify-content:center;padding:16px}
-.tsk .tskPop{background:#fff;border-radius:14px;box-shadow:0 18px 48px rgba(0,0,0,.22);width:min(460px,100%);max-height:86vh;overflow:auto;padding:14px 16px;position:relative}
+.tsk .tskSaved{font-size:12.5px;color:#3f805d;font-weight:700}
+.tsk .tskScrim{position:fixed;inset:0;background:;z-index:880;display:flex;align-items:center;justify-content:center;padding:16px}
+.tsk .tskPop{background:#fff;border-radius:14px;box-shadow:0 18px 48px ;width:min(460px,100%);max-height:86vh;overflow:auto;padding:14px 16px;position:relative}
 .tsk .tskPop h3{margin:0 0 4px;text-align:center;font-size:16px;font-weight:800}
 .tsk .tskPop .sub{text-align:center;font-size:12.5px;color:#5b5e66;margin-bottom:10px}
 .tsk .tskPop .x{position:absolute;top:10px;inset-inline-end:10px;border:0;background:none;cursor:pointer;color:#8a8d94;display:flex}
@@ -290,10 +290,10 @@ const css = `
 .tsk .tskPop .row{display:flex;gap:8px;justify-content:center;margin-top:6px}
 .tsk .tskLog{display:flex;flex-direction:column;gap:8px}
 .tsk .tskLog .it{border:1px solid #eceef1;border-radius:10px;padding:8px 10px;background:#fafbfc}
-.tsk .tskLog .d{font-size:11.5px;font-weight:800;color:var(--accent,#14265e);display:flex;align-items:center;gap:6px}
-.tsk .tskLog .d button{margin-inline-start:auto;border:0;background:none;cursor:pointer;color:#b02a37;display:flex;padding:0}
+.tsk .tskLog .d{font-size:11.5px;font-weight:800;color:var(--accent,#354d61);display:flex;align-items:center;gap:6px}
+.tsk .tskLog .d button{margin-inline-start:auto;border:0;background:none;cursor:pointer;color:#b94a48;display:flex;padding:0}
 .tsk .tskLog .t{white-space:pre-wrap;font-size:13px;margin-top:3px;line-height:1.5}
-.tsk .tskToast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:#101114;color:#fff;padding:9px 16px;border-radius:10px;font-weight:600;font-size:13px;z-index:900}
+.tsk .tskToast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:#354d61;color:#fff;padding:9px 16px;border-radius:10px;font-weight:600;font-size:13px;z-index:900}
 @media (max-width:760px){.tsk .tskTblWrap{overflow-x:auto}.tsk table{min-width:860px}}
 `;
 
@@ -706,7 +706,7 @@ export function TasksBoard({ projectId, projectName, currentEmail, catalog, onCa
                 </div>${last && html`<div className="tskUpd"><span className="last" title=${last.text}>${fmt(last.date)}</span></div>`}</td>
                 <td>${onCreateRfi && html`<button type="button" className=${`tskRfi ${t.rfi ? "on" : ""}`} title=${t.rfi ? `נפתח RFI ${t.rfi.no} — לחיצה פותחת RFI נוסף` : "פתיחת שורה בלחצן RFI ללקוח / פיקוח"}
                     onClick=${() => toRfi(t)}>${t.rfi ? `RFI ${t.rfi.no}` : "RFI"}</button>`}</td>
-                <td>${!(isFixed(t)) && html`<button type="button" className="tskBtn icon" style=${{ border: 0 }} title="מחיקת המשימה" onClick=${() => remove(t)}><${Trash2} size=${14} color="#b02a37" /></button>`}</td>
+                <td>${!(isFixed(t)) && html`<button type="button" className="tskBtn icon" style=${{ border: 0 }} title="מחיקת המשימה" onClick=${() => remove(t)}><${Trash2} size=${14} color="#b94a48" /></button>`}</td>
               </tr>`;
             })}</tbody>
           </table></div>`}
@@ -807,7 +807,7 @@ function AddUpdate({ task, onSave, onClose }) {
     <button type="button" className="x" title="סגירה" onClick=${onClose}><${X} size=${17} /></button>
     <h3>עדכון חדש</h3>
     <div className="sub">${String(task.desc || "").slice(0, 90)}</div>
-    <label>תאריך העדכון<input className="tskIn" value=${fmt(d)} readOnly style=${{ background: "#f4f6f9", fontWeight: 800 }} /></label>
+    <label>תאריך העדכון<input className="tskIn" value=${fmt(d)} readOnly style=${{ background: "#f4f7f9", fontWeight: 800 }} /></label>
     <label>העדכון<textarea className="tskIn" rows=${4} autoFocus value=${text} onChange=${(e) => setText(e.target.value)} placeholder="מה התעדכן" /></label>
     <div className="row">
       <button type="button" className="tskBtn primary" disabled=${!text.trim()} onClick=${() => onSave({ date: d, text: text.trim() })}><${Save} size=${15} /> שמירת עדכון</button>

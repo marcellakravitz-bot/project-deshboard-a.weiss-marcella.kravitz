@@ -15,9 +15,9 @@
 var PMTasks = (function(){
   var E=AW.esc, S=AW.state;
   var ST=[
-    {k:"open",     t:"טרם בוצע",    c:"#b42318", bg:"#fde4e2", bd:"#f6c5c0"},
-    {k:"progress", t:"בטיפול",      c:"#a35c00", bg:"#feecd6", bd:"#f6d3a5"},
-    {k:"done",     t:"סגורות",      c:"#1f7a3e", bg:"#e0f2e6", bd:"#b6dfc3"},
+    {k:"open",     t:"טרם בוצע",    c:"#b94a48", bg:"#fbe5e4", bd:"#f5c2c1"},
+    {k:"progress", t:"בטיפול",      c:"#815c22", bg:"#fdeed7", bd:"#f6d6a5"},
+    {k:"done",     t:"סגורות",      c:"#3f805d", bg:"#e0f2e8", bd:"#b9dcc9"},
     {k:"info",     t:"לידיעה",      c:"#5f6672", bg:"#eff1f4", bd:"#dde1e6"}
   ];
   var STATUS_HE={open:"טרם בוצע", progress:"בטיפול", done:"בוצע", info:"לידיעה בלבד"};
@@ -33,10 +33,10 @@ var PMTasks = (function(){
       '.tkSq button{border:1px solid;border-radius:10px;padding:8px 2px 7px;font:inherit;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:2px}'+
       '.tkSq button span{font-size:11.5px;font-weight:600}'+
       '.tkSq button b{font-size:17px;font-weight:700;font-family:Inter,sans-serif}'+
-      '.tkCat{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;margin:0 0 6px;border:1px solid rgba(16,52,96,.16);'+
-        'background:rgba(16,52,96,.07);border-radius:10px;padding:10px 12px;font:inherit;font-size:14px;font-weight:700;color:var(--navy);cursor:pointer;text-align:right}'+
+      '.tkCat{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;margin:0 0 6px;border:1px solid rgba(53,77,97,.16);'+
+        'background:rgba(53,77,97,.07);border-radius:10px;padding:10px 12px;font:inherit;font-size:14px;font-weight:700;color:var(--navy);cursor:pointer;text-align:right}'+
       '.tkCat.h{cursor:default;margin-top:8px}'+
-      '.tkNew{display:inline-flex;align-items:center;gap:4px;font-size:11.5px;font-weight:800;color:#1a5fd0;animation:tkBlink 1.1s ease-in-out infinite}'+
+      '.tkNew{display:inline-flex;align-items:center;gap:4px;font-size:11.5px;font-weight:800;color:#537897;animation:tkBlink 1.1s ease-in-out infinite}'+
       '@keyframes tkBlink{0%,100%{opacity:1}50%{opacity:.25}}'+
       '@media (prefers-reduced-motion: reduce){.tkNew{animation:none}}'+
       '.tkRow{display:flex;align-items:center;gap:8px;width:100%;margin:0 0 6px;border:1px solid;border-radius:10px;padding:9px 11px;font:inherit;color:var(--ink);cursor:pointer;text-align:right}'+

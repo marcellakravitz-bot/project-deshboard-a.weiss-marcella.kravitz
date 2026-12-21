@@ -49,11 +49,11 @@ const W = {
   },
 };
 const STATUS = {
-  certain: { he: "ודאי", c: "#1f7a3e", bg: "#e5f4ea" },
-  estimated: { he: "משוער", c: "#9a5b00", bg: "#fff1d9" },
-  conflict: { he: "סתירה", c: "#b02a37", bg: "#fbe4e6" },
+  certain: { he: "ודאי", c: "#3f805d", bg: "#e5f4ec" },
+  estimated: { he: "משוער", c: "#795721", bg: "#fef0da" },
+  conflict: { he: "סתירה", c: "#b94a48", bg: "#fbe5e4" },
   missing: { he: "חסר", c: "#5b5e66", bg: "#eceef2" },
-  single: { he: "מקור אחד", c: "#1d5fa8", bg: "#e3eefb" },
+  single: { he: "מקור אחד", c: "#4a6a84", bg: "#e7f0f7" },
 };
 const CHANGE = { new: "חדש", changed: "שונה", removed: "נמחק", same: "ללא שינוי" };
 const FILE_ST = { pending: "ממתין", uploading: "מעלה", uploaded: "הועלה", processing: "מעבד", ready: "מוכן", failed: "נכשל", removed: "הוסר" };
@@ -71,31 +71,31 @@ const kindToName = (k) => { try { return String(k).slice(2).match(/.{3}/g).map((
 const catHe = (k) => FIELD_HE[k] ?? CATS.find((c) => c.key === k)?.he ?? (/^h-/.test(k ?? "") ? kindToName(k) : k);
 
 const css = `
-.bra{font-family:'Assistant','Inter',sans-serif;color:var(--ink,#17181c);font-size:14px}
+.bra{font-family:'DM Sans','Rubik',sans-serif;color:var(--ink,#333333);font-size:14px}
 .bra h2{font-size:20px;margin:0 0 4px}.bra h3{font-size:16px;margin:16px 0 8px}
-.bra-tabs{display:flex;gap:4px;border-bottom:1px solid #e6e6e9;margin:10px 0 14px;flex-wrap:wrap}
+.bra-tabs{display:flex;gap:4px;border-bottom:1px solid #dadada;margin:10px 0 14px;flex-wrap:wrap}
 .bra-tab{padding:9px 14px;border:0;background:none;font:inherit;cursor:pointer;border-bottom:3px solid transparent;color:#5b5e66}
-.bra-tab.on{color:var(--accent,#17181c);border-bottom-color:var(--accent,#17181c);font-weight:600}
-.bra-btn{font:inherit;padding:7px 13px;border-radius:8px;border:1px solid #cfd3db;background:#fff;cursor:pointer;color:#17181c}
-.bra-btn.primary{background:var(--accent,#17181c);border-color:var(--accent,#17181c);color:#fff}.bra-btn:disabled{opacity:.45;cursor:default}
+.bra-tab.on{color:var(--accent,#333333);border-bottom-color:var(--accent,#333333);font-weight:600}
+.bra-btn{font:inherit;padding:7px 13px;border-radius:8px;border:1px solid #cfd3db;background:#fff;cursor:pointer;color:#333333}
+.bra-btn.primary{background:var(--accent,#333333);border-color:var(--accent,#333333);color:#fff}.bra-btn:disabled{opacity:.45;cursor:default}
 .bra-btn.small{padding:4px 9px;font-size:13px}
 .bra-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
-.bra-card{background:#fff;border:1px solid #e6e6e9;border-radius:12px;padding:14px;margin-bottom:12px}
+.bra-card{background:#fff;border:1px solid #dadada;border-radius:12px;padding:14px;margin-bottom:12px}
 .bra table{border-collapse:collapse;width:100%;background:#fff}
 .bra th,.bra td{border-bottom:1px solid #eceef2;padding:7px 8px;text-align:start;vertical-align:top}
 .bra th{font-size:12px;color:#5b5e66;font-weight:600;background:#f6f6f7;position:sticky;top:0;z-index:1}
 .bra-pill{display:inline-block;padding:2px 8px;border-radius:999px;font-size:12px;font-weight:600;white-space:nowrap}
 .bra-drop{border:2px dashed #c3c8d2;border-radius:12px;padding:26px;text-align:center;color:#5b5e66;cursor:pointer;background:#fafafa}
-.bra-drop.over{border-color:var(--accent,#17181c);background:var(--accent-soft,#eceef1)}
+.bra-drop.over{border-color:var(--accent,#333333);background:var(--accent-soft,#eceef1)}
 .bra-bar{height:6px;background:#eceef2;border-radius:3px;overflow:hidden;min-width:120px}
-.bra-bar>i{display:block;height:100%;background:var(--accent,#17181c)}
-.bra-warn{background:#fff6e0;border:1px solid #f1d38c;border-radius:10px;padding:10px 12px;margin:8px 0}
-.bra-err{color:#b02a37}
+.bra-bar>i{display:block;height:100%;background:var(--accent,#333333)}
+.bra-warn{background:#fef3e1;border:1px solid #e4c699;border-radius:10px;padding:10px 12px;margin:8px 0}
+.bra-err{color:#b94a48}
 .bra-rooms tr.rw{cursor:pointer}.bra-rooms tr.rw:hover td{background:#f6f7f9}
-.bra-rooms tr.rw.on td{background:#dfe9f7;font-weight:600}.bra-rooms tr.rw.on td:first-child{box-shadow:inset -4px 0 0 #1d5fa8}
-.bra-rooms tr.det>td{background:#f4f8fd;box-shadow:inset -4px 0 0 #1d5fa8;border-bottom:2px solid #1d5fa8;padding:10px 14px}
-.bra-rooms .arr{font-size:11px;color:#1d5fa8}.bra-rooms tr.rw.on .arr{color:#14181f}
-.bra-rooms thead th{position:sticky;top:0;background:#fff;z-index:2;box-shadow:0 1px 0 #e6e6e9}
+.bra-rooms tr.rw.on td{background:#e2ecf4;font-weight:600}.bra-rooms tr.rw.on td:first-child{box-shadow:inset -4px 0 0 #4a6a84}
+.bra-rooms tr.det>td{background:#f5f9fc;box-shadow:inset -4px 0 0 #4a6a84;border-bottom:2px solid #4a6a84;padding:10px 14px}
+.bra-rooms .arr{font-size:11px;color:#4a6a84}.bra-rooms tr.rw.on .arr{color:#333333}
+.bra-rooms thead th{position:sticky;top:0;background:#fff;z-index:2;box-shadow:0 1px 0 #dadada}
 .bra-rooms tr.grp td{background:#f4f2fd;border-bottom:1px solid #d9d4f5}.bra-rooms tr.grp td:first-child{box-shadow:inset -4px 0 0 #534AB7}
 .bra-rooms tr.grp.on td{background:#ebe8fb}.bra-rooms tr.grp .arr{color:#534AB7}
 .bra-rooms .gtag{background:#534AB7;color:#fff;border-radius:6px;padding:1px 7px;font-size:11px;font-weight:600}
@@ -105,31 +105,31 @@ const css = `
 .bra-gnew{border:1px solid #AFA9EC;background:#faf9ff;border-radius:12px;padding:12px 14px;margin-bottom:10px}
 .bra-gcols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px}.bra-gedit .gh{font-weight:700;margin-bottom:6px;color:#26215C}
 .bra-gchip{display:inline-flex;align-items:center;gap:4px;border:1px solid #d9d4f5;background:#fff;border-radius:8px;padding:2px 6px;margin:0 0 4px 4px;font-size:12.5px}
-.bra-gchip button{border:0;background:none;color:#9a9da5;cursor:pointer;font-size:15px;line-height:1;padding:0 2px}.bra-gchip button:hover{color:#b02a37}
-.bra-glist{max-height:260px;overflow:auto;border:1px solid #e6e6e9;border-radius:8px;background:#fff}
+.bra-gchip button{border:0;background:none;color:#9a9da5;cursor:pointer;font-size:15px;line-height:1;padding:0 2px}.bra-gchip button:hover{color:#b94a48}
+.bra-glist{max-height:260px;overflow:auto;border:1px solid #dadada;border-radius:8px;background:#fff}
 .bra-glist label{display:flex;align-items:center;gap:6px;padding:4px 8px;border-bottom:1px solid #f2f2f4;font-size:13px;cursor:pointer}.bra-glist label.on{background:#f4f2fd}
 .bra-glist .fc{color:#9a9da5;font-size:11.5px;margin-inline-start:auto}
-.bra-sug{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12.5px;padding:4px 0;border-bottom:1px dashed #e6e6e9}
-.bra-appx{margin-top:14px;border:1px solid #e6e6e9;border-radius:12px;padding:10px 14px;background:#fff}
+.bra-sug{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12.5px;padding:4px 0;border-bottom:1px dashed #dadada}
+.bra-appx{margin-top:14px;border:1px solid #dadada;border-radius:12px;padding:10px 14px;background:#fff}
 .bra-rooms td.rdel{width:34px;text-align:center}.bra-rooms td.rdel .bra-trash{opacity:.55}.bra-rooms tr.rw:hover td.rdel .bra-trash{opacity:1}
 .bra-rooms td.ntc{max-width:220px;font-size:12px;color:#5b5e66;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.bra-mk.nodet b{color:#8a6d1f;border-bottom:1px dashed #c9a24a}
-.bra-pend{background:#fff1d6;color:#8a5a00;border-radius:8px;padding:1px 7px;font-size:11px;font-weight:600;white-space:nowrap}
-.bra-pbox{background:#fffaf0;border:1px solid #f1d38c;border-radius:10px;padding:8px 10px;margin-bottom:10px}
-.bra-pline{display:flex;gap:10px;align-items:flex-start;padding:8px 10px 8px 0;border-bottom:1px solid #f0f1f4;border-inline-start:4px solid #f0a020;padding-inline-start:10px;margin:2px 0}
-.bra-pline input[type=checkbox]{margin-top:3px;accent-color:#f0a020}
-.bra-approvebar{background:#fffaf0;border:1px solid #f1d38c;border-radius:10px;padding:6px 10px;margin-bottom:8px}
+.bra-mk.nodet b{color:#855f24;border-bottom:1px dashed #cd9846}
+.bra-pend{background:#fdefd8;color:#6d4e1d;border-radius:8px;padding:1px 7px;font-size:11px;font-weight:600;white-space:nowrap}
+.bra-pbox{background:#fef9f1;border:1px solid #e4c699;border-radius:10px;padding:8px 10px;margin-bottom:10px}
+.bra-pline{display:flex;gap:10px;align-items:flex-start;padding:8px 10px 8px 0;border-bottom:1px solid #f0f1f4;border-inline-start:4px solid #c68d35;padding-inline-start:10px;margin:2px 0}
+.bra-pline input[type=checkbox]{margin-top:3px;accent-color:#c68d35}
+.bra-approvebar{background:#fef9f1;border:1px solid #e4c699;border-radius:10px;padding:6px 10px;margin-bottom:8px}
 .bra-rooms .bra-scroll{max-height:calc(var(--appvh, 100vh) - 230px);min-height:420px}
 .bra-hc{font-size:11px;font-weight:400;color:#5b5e66;margin-top:2px;white-space:nowrap}
-.bra-warn{position:relative}.bra-x{position:absolute;top:6px;left:8px;border:0;background:none;font-size:17px;line-height:1;color:#8a6d1f;cursor:pointer;padding:2px 4px}
+.bra-warn{position:relative}.bra-x{position:absolute;top:6px;left:8px;border:0;background:none;font-size:17px;line-height:1;color:#855f24;cursor:pointer;padding:2px 4px}
 .bra-x:hover{color:#000}
 .bra input,.bra select{font:inherit;padding:6px 8px;border:1px solid #cfd3db;border-radius:8px;background:#fff}
 .bra-cell{min-width:90px}.bra-cell .v{font-weight:600}.bra-cell .cur{color:#9a9da5;text-decoration:line-through;font-size:12px}
 .bra-cell .alt{font-size:12px;color:#5b5e66}
-.bra-scroll{max-height:68vh;overflow:auto;border:1px solid #e6e6e9;border-radius:10px}
+.bra-scroll{max-height:68vh;overflow:auto;border:1px solid #dadada;border-radius:10px}
 .bra-src{font-size:12px;color:#5b5e66;margin:2px 0}
 .bra-qrgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:12px}
-.bra-qr{border:1px solid #e6e6e9;border-radius:10px;padding:10px;text-align:center;background:#fff}
+.bra-qr{border:1px solid #dadada;border-radius:10px;padding:10px;text-align:center;background:#fff}
 .bra-qr img{width:140px;height:140px}
 .bra{width:100%}
 table.bra-files{table-layout:fixed}
@@ -138,42 +138,42 @@ table.bra-files td{overflow-wrap:anywhere}
 .bra-acts{display:flex;gap:6px;flex-wrap:nowrap;justify-content:flex-end}
 .bra-acts .bra-btn{white-space:nowrap}
 .bra-trash{border:0;background:none;cursor:pointer;color:#9a9da5;padding:4px;border-radius:6px;display:inline-flex}
-.bra-trash:hover:not(:disabled){color:#c0392b;background:#fbe4e6}
+.bra-trash:hover:not(:disabled){color:#b94a48;background:#fbe5e4}
 .bra-trash:disabled{opacity:.35;cursor:default}
-.bra-panel{background:#fff;border:1px solid var(--line,#e6e6e9);border-radius:14px;padding:16px 18px;min-height:calc(var(--appvh, 760px) - 250px);width:100%;box-sizing:border-box}
+.bra-panel{background:#fff;border:1px solid var(--line,#dadada);border-radius:14px;padding:16px 18px;min-height:calc(var(--appvh, 760px) - 250px);width:100%;box-sizing:border-box}
 .bra-panel table{table-layout:auto}
 .bra-foot{display:flex;justify-content:center;margin:16px 0 4px}
-.bra-foot .ghostBtn{background:#14181f;color:#fff;border-color:#14181f;padding:10px 22px;font-size:13.5px}
+.bra-foot .ghostBtn{background:#333333;color:#fff;border-color:#333333;padding:10px 22px;font-size:13.5px}
 .bra-stamp{text-align:center;font-size:10.5px;color:#9a9da5;margin-top:6px}
-.bra-phone{height:min(660px,calc(100vh - 140px));height:min(660px,calc(100dvh - 140px));aspect-ratio:9/19;width:auto;max-width:94vw;border-radius:30px;border:8px solid #101114;overflow:hidden;background:#fff;box-shadow:0 24px 60px rgba(0,0,0,.35)}
+.bra-phone{height:min(660px,calc(100vh - 140px));height:min(660px,calc(100dvh - 140px));aspect-ratio:9/19;width:auto;max-width:94vw;border-radius:30px;border:8px solid #354d61;overflow:hidden;background:#fff;box-shadow:0 24px 60px }
 .bra-menu{display:flex;gap:10px;flex-wrap:wrap;margin:12px 0 16px}
-.bra-menu button{font:inherit;font-size:15px;padding:12px 18px;border-radius:12px;border:1px solid #d8dbe2;background:#fff;color:#17181c;cursor:pointer;min-width:150px;font-weight:600}
-.bra-menu button.on{background:var(--accent,#17181c);border-color:var(--accent,#17181c);color:#fff}
+.bra-menu button{font:inherit;font-size:15px;padding:12px 18px;border-radius:12px;border:1px solid #d8dbe2;background:#fff;color:#333333;cursor:pointer;min-width:150px;font-weight:600}
+.bra-menu button.on{background:var(--accent,#333333);border-color:var(--accent,#333333);color:#fff}
 .bra-form{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-bottom:12px}
 .bra-form label{display:flex;flex-direction:column;gap:4px;font-size:12px;color:#5b5e66}
 .bra-form label.wide{grid-column:1/-1}
 .bra-form textarea{font:inherit;padding:6px 8px;border:1px solid #cfd3db;border-radius:8px;min-height:54px;resize:vertical}
-.bra-sec{margin-top:22px;border-top:1px solid #e6e6e9;padding-top:4px}
+.bra-sec{margin-top:22px;border-top:1px solid #dadada;padding-top:4px}
 .bra-mk{display:inline-flex;flex-direction:column;margin:0 0 4px 8px;vertical-align:top}
 .bra-mk b{font-size:13px}.bra-mk span{font-size:11px;color:#5b5e66;max-width:180px}
 .bra-mkrow{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-bottom:1px solid #f0f1f4}
-.bra-mkrow.ver img,.bra-mkrow.ver .noimg{outline:2px solid #2e9e57;outline-offset:1px}
+.bra-mkrow.ver img,.bra-mkrow.ver .noimg{outline:2px solid #3f805d;outline-offset:1px}
 .bra-mkside{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;width:34px;flex:none;align-self:center}
 .bra-vc{width:26px;height:26px;border-radius:50%;border:2px solid #b9bcc4;background:#fff;color:transparent;font-weight:800;font-size:14px;line-height:1;cursor:pointer;padding:0}
-.bra-vc:hover{border-color:#2e9e57;color:#9fd3b1}.bra-vc.on{background:#2e9e57;border-color:#2e9e57;color:#fff}
+.bra-vc:hover{border-color:#3f805d;color:#a1d1b7}.bra-vc.on{background:#3f805d;border-color:#3f805d;color:#fff}
 .bra-mknote{width:520px;max-width:42%;flex:none}.bra-mknote textarea{min-height:64px}.bra-mknote textarea{width:100%;box-sizing:border-box;font-family:inherit;font-size:12.5px;border:1px solid #dfe1e6;border-radius:8px;padding:5px 7px;resize:vertical}
-.bra-mknote .st{font-size:11px;color:#8a6d1f;min-height:14px}
-.bra-link{border:0;background:none;color:#1d5fa8;cursor:pointer;font-size:12px;margin-inline-start:8px;padding:0}
+.bra-mknote .st{font-size:11px;color:#855f24;min-height:14px}
+.bra-link{border:0;background:none;color:#4a6a84;cursor:pointer;font-size:12px;margin-inline-start:8px;padding:0}
 .bra-edit{display:flex;flex-direction:column;gap:5px;margin-top:4px;max-width:640px}.bra-edit input,.bra-edit textarea{font-family:inherit;font-size:13px;border:1px solid #cfd2d8;border-radius:8px;padding:5px 7px}
-.bra-mk.ok b::after{content:" ✓";color:#2e9e57}
-.bra-mkrow img{width:96px;height:96px;object-fit:contain;background:#fff;border-radius:8px;border:1px solid #e6e6e9;align-self:center;flex:none}
+.bra-mk.ok b::after{content:" ✓";color:#3f805d}
+.bra-mkrow img{width:96px;height:96px;object-fit:contain;background:#fff;border-radius:8px;border:1px solid #dadada;align-self:center;flex:none}
 .bra-mkrow .noimg{width:96px;height:96px;border-radius:8px;background:#f2f3f6;align-self:center;flex:none}
 .bra-combo{position:relative;display:inline-block}.bra-combo input{width:190px;padding-inline-end:22px}.bra-combo .arr{position:absolute;inset-inline-end:7px;top:50%;transform:translateY(-50%);pointer-events:none;color:#5b5e66;font-size:12px}
-.bra-combo-list{position:absolute;top:calc(100% + 3px);inset-inline-start:0;min-width:100%;max-height:260px;overflow:auto;background:#fff;border:1px solid #cfd2d8;border-radius:8px;box-shadow:0 6px 18px rgba(0,0,0,.12);z-index:30;padding:3px}
+.bra-combo-list{position:absolute;top:calc(100% + 3px);inset-inline-start:0;min-width:100%;max-height:260px;overflow:auto;background:#fff;border:1px solid #cfd2d8;border-radius:8px;box-shadow:0 6px 18px ;z-index:30;padding:3px}
 .bra-combo-list button{display:block;width:100%;text-align:start;border:0;background:none;padding:6px 9px;border-radius:6px;cursor:pointer;font:inherit;font-size:13px;white-space:nowrap}
-.bra-combo-list button:hover,.bra-combo-list button.on{background:#eef3fb}.bra-combo-list .new{color:#1d5fa8;border-top:1px solid #eee}.bra-combo-list .empty{padding:6px 9px;color:#9a9da5;font-size:12px}
-.bra-tag{font-size:10px;font-weight:700;color:#1d5fa8;background:#e3eefb;border-radius:6px;padding:1px 5px;margin-inline-start:4px}
-.bra-msgbox{white-space:pre-wrap;background:#f6f6f7;border:1px solid #e6e6e9;border-radius:10px;padding:12px;font-size:14px;line-height:1.55}
+.bra-combo-list button:hover,.bra-combo-list button.on{background:#f0f5f9}.bra-combo-list .new{color:#4a6a84;border-top:1px solid #eee}.bra-combo-list .empty{padding:6px 9px;color:#9a9da5;font-size:12px}
+.bra-tag{font-size:10px;font-weight:700;color:#4a6a84;background:#e7f0f7;border-radius:6px;padding:1px 5px;margin-inline-start:4px}
+.bra-msgbox{white-space:pre-wrap;background:#f6f6f7;border:1px solid #dadada;border-radius:10px;padding:12px;font-size:14px;line-height:1.55}
 @media print{.bra-noprint{display:none!important}.bra-qrgrid{grid-template-columns:repeat(3,1fr)}.bra-qr{break-inside:avoid}}
 `;
 
@@ -735,7 +735,7 @@ function Review({ set, files, onApproved, L }) {
     const p = prev?.counts?.[col];
     const d = p ? c.certain - p.certain : null;
     return html`<th key=${col}>${label}${c.total ? html`<div className="bra-hc" title=${`ודאי מתוך כל השורות בעמודה${p ? ` · בגרסה הקודמת (${prev.name}${prev.revision ? " " + prev.revision : ""}): ${p.certain}/${p.total}` : ""}`}>
-      ודאי ${c.certain}/${c.total}${d ? html` <span style=${{ color: d > 0 ? "#1f7a3a" : "#b02a37" }}>${d > 0 ? "▲" : "▼"}${Math.abs(d)}</span>` : p ? html` <span style=${{ color: "#5b5e66" }}>=</span>` : null}</div>` : null}</th>`;
+      ודאי ${c.certain}/${c.total}${d ? html` <span style=${{ color: d > 0 ? "#3f805d" : "#b94a48" }}>${d > 0 ? "▲" : "▼"}${Math.abs(d)}</span>` : p ? html` <span style=${{ color: "#5b5e66" }}>=</span>` : null}</div>` : null}</th>`;
   };
 
   const cell = (it) => {
@@ -789,7 +789,7 @@ function Review({ set, files, onApproved, L }) {
               ${f.room && f.room.decision === "pending" ? html`<input type="checkbox" title="V" checked=${tick.has(f.room.id)} onClick=${(e) => e.stopPropagation()} onChange=${() => toggle(f.room.id)} />` : null}
               <b> ${r}</b>${f.room?.rvt_verified ? html`<span style=${{ fontSize: "11px" }}> ·RVT</span>` : null}
               <div>${f.room ? pill(f.room.status) : null} ${f.room && f.room.change_type !== "same" ? CHANGE[f.room.change_type] : ""}</div>
-              <div style=${{ fontSize: "12px", color: "#1d5fa8" }}>${open === r ? "▲" : "▼"} ${L.sources}</div>
+              <div style=${{ fontSize: "12px", color: "#4a6a84" }}>${open === r ? "▲" : "▼"} ${L.sources}</div>
             </td>
             ${FIELDS.map((k) => html`<${React.Fragment} key=${k}>${cell(k === "other" ? Object.values(f).filter((i) => !BASE_FIELDS.includes(i.field)) : f[k])}</${React.Fragment}>`)}
             <td style=${{ fontSize: "12px", maxWidth: "260px" }}>${notes.join(" · ")}</td>
@@ -953,7 +953,7 @@ function MarkLine({ projectId, kind, code, lookup, manual, onRemove, lliAll, onT
     </div>
     ${m?.image ? html`<img src=${m.image} alt="" />` : html`<div className="noimg" />`}
     <div style=${{ flex: 1, minWidth: 0 }}>
-      <div><b dir="ltr">${code}</b>${m?.via ? html`<span style=${{ fontSize: "12px", color: "#5b5e66" }}> (ב-LLI: <span dir="auto">${m.via}</span>)</span>` : null}${m?.name && m.name !== code && m.name !== m.via && !edit ? html` · ${m.name}` : null}${m?.fromLli ? html`<span className="bra-tag">LLI</span>` : null}${m?.edited ? html`<span className="bra-tag" style=${{ color: "#8a5a00", background: "#fff1d6" }} title=${`נערך ב-By Room${m.edited.by ? " · " + m.edited.by : ""}${m.edited.at ? " · " + fmtDate(m.edited.at) : ""} — ה-LLI לא השתנה`}>נערך</span>` : null}${manual ? html`<span className="bra-tag" style=${{ color: "#8a3f07", background: "#f7efe3" }}>נוסף ידנית</span>` : null}
+      <div><b dir="ltr">${code}</b>${m?.via ? html`<span style=${{ fontSize: "12px", color: "#5b5e66" }}> (ב-LLI: <span dir="auto">${m.via}</span>)</span>` : null}${m?.name && m.name !== code && m.name !== m.via && !edit ? html` · ${m.name}` : null}${m?.fromLli ? html`<span className="bra-tag">LLI</span>` : null}${m?.edited ? html`<span className="bra-tag" style=${{ color: "#6d4e1d", background: "#fdefd8" }} title=${`נערך ב-By Room${m.edited.by ? " · " + m.edited.by : ""}${m.edited.at ? " · " + fmtDate(m.edited.at) : ""} — ה-LLI לא השתנה`}>נערך</span>` : null}${manual ? html`<span className="bra-tag" style=${{ color: "#7a3e17", background: "#f7efe3" }}>נוסף ידנית</span>` : null}
         ${m && !edit && editsOk ? html`<button type="button" className="bra-link" title="עריכת השם והתיאור ב-By Room בלבד — ה-LLI לא משתנה" onClick=${() => setEdit({ name: m.name && m.name !== code ? m.name : "", desc: m.desc ?? "" })}>✎ עריכה</button>` : null}</div>
       ${edit ? html`<div className="bra-edit">
           <input value=${edit.name} placeholder="שם האיפיון" onInput=${(e) => setEdit({ ...edit, name: e.target.value })} />
@@ -965,14 +965,14 @@ function MarkLine({ projectId, kind, code, lookup, manual, onRemove, lliAll, onT
         </div>`
       : html`${m?.desc ? html`<div style=${{ fontSize: "13px", color: "#3b3e45", whiteSpace: "pre-wrap" }}>${m.desc}</div>` : null}
       ${m?.supplier ? html`<div style=${{ fontSize: "12px", color: "#5b5e66" }}>ספק: ${m.supplier}</div>` : null}`}
-      ${!m ? (hit && !hit.ticked ? html`<div style=${{ fontSize: "12px", color: "#8a6d1f" }}>קיים ב-LLI${hit.mark !== String(code).trim().toUpperCase() ? ` (${hit.mark})` : ""} אבל לא מסומן BY ROOM
+      ${!m ? (hit && !hit.ticked ? html`<div style=${{ fontSize: "12px", color: "#855f24" }}>קיים ב-LLI${hit.mark !== String(code).trim().toUpperCase() ? ` (${hit.mark})` : ""} אבל לא מסומן BY ROOM
           ${onTickByRoom ? html` <button className="bra-btn small" style=${{ marginInlineStart: "6px" }} onClick=${() => onTickByRoom(hit.mark)}>סימון BY ROOM</button>` : null}</div>`
         : html`<div style=${{ fontSize: "12px", color: "#9a9da5" }}>לא קיים ב-LLI — אין שורה עם האיפיון הזה</div>`) : null}
       ${!m && onPick ? html`<${Variants} list=${variants} onPick=${onPick} />` : null}
     </div>
     ${onMeta ? html`<div className="bra-mknote">
       <textarea rows="2" value=${note} placeholder="הערה לאיפיון בחדר הזה" onInput=${(e) => setNote(e.target.value)} onBlur=${saveNote} />
-      <div className="st">${noteSt === "saving" ? "שומר…" : noteSt === "saved" ? html`<span style=${{ color: "#1f7a3a" }}>נשמר</span>` : note !== (meta?.note ?? "") ? "יישמר ביציאה מהשדה" : ""}</div>
+      <div className="st">${noteSt === "saving" ? "שומר…" : noteSt === "saved" ? html`<span style=${{ color: "#3f805d" }}>נשמר</span>` : note !== (meta?.note ?? "") ? "יישמר ביציאה מהשדה" : ""}</div>
     </div>` : null}
   </div>`;
 }
@@ -1186,24 +1186,24 @@ function exportPdf(rows, title, projectName, brand, floor, groupOf = () => null,
     .pg>thead{display:table-header-group}.pg>tfoot{display:table-footer-group}
     .cat{break-inside:avoid;page-break-inside:avoid}.it tr{break-inside:avoid;page-break-inside:avoid}
     .page:last-child{break-after:auto;page-break-after:auto}
-    header{display:flex;align-items:center;justify-content:space-between;border-bottom:2.5px solid #14181f;padding-bottom:4mm;margin-bottom:5mm}
+    header{display:flex;align-items:center;justify-content:space-between;border-bottom:2.5px solid #333333;padding-bottom:4mm;margin-bottom:5mm}
     header .r,header .l{width:55mm}header .l{text-align:center;display:flex;flex-direction:column;align-items:center;margin-inline-start:auto;max-width:40mm}header .c{flex:1;text-align:center}
     .logo{max-height:18mm;max-width:55mm;object-fit:contain}.logo-t{font-size:16px}
     .pn{font-size:18px;font-weight:700}.rnm{font-size:16px;font-weight:600;margin-top:1mm}
     .fl{font-size:13px;color:#5b5e66}.rn{font-size:30px;font-weight:800;line-height:1.1}.rn.gr{font-size:20px}
     .gtitle{text-align:center;font-weight:700;font-size:13px;margin:-1mm 0 2mm}
     .ggrid{display:grid;gap:2mm 2.5mm;justify-content:center;margin:0 auto 4mm;direction:rtl}
-    .ggrid span{display:block;text-align:center;border:1px solid #b5d4f4;background:#e6f1fb;color:#0c447c;border-radius:4mm;padding:1mm 0;font-size:12px;font-weight:600}
+    .ggrid span{display:block;text-align:center;border:1px solid #c1d6e8;background:#eaf1f7;color:#304658;border-radius:4mm;padding:1mm 0;font-size:12px;font-weight:600}
     .appx{font-size:13px;line-height:1.8;white-space:normal}
     
-    h3{font-size:14px;margin:3mm 0 1.5mm;padding:1mm 2mm;background:#eef1f5;border-radius:1.5mm}
+    h3{font-size:14px;margin:3mm 0 1.5mm;padding:1mm 2mm;background:#eef2f5;border-radius:1.5mm}
     table.it{width:100%;border-collapse:collapse}.it th{font-size:10.5px;color:#5b5e66;text-align:right;font-weight:600;border-bottom:1px solid #c9ccd2;padding:1mm 1.5mm}
     .it td{vertical-align:top;padding:2mm 1.5mm;border-bottom:1px solid #e6e8ec;font-size:11.5px}
-    .v{width:7mm;text-align:center}.it td.v{vertical-align:middle}.vc{display:inline-block;width:5mm;height:5mm;border-radius:50%;background:#2e9e57;color:#fff;font-size:10px;line-height:5mm;text-align:center}.vc.no{background:#c9ccd2}
+    .v{width:7mm;text-align:center}.it td.v{vertical-align:middle}.vc{display:inline-block;width:5mm;height:5mm;border-radius:50%;background:#3f805d;color:#fff;font-size:10px;line-height:5mm;text-align:center}.vc.no{background:#c9ccd2}
     td.code,th.code{width:22mm;text-align:center}td.code{font-weight:700}th.img,td.img{width:26mm;text-align:center}td.img img{width:24mm;height:24mm;object-fit:contain}th.nt,td.nt{width:40mm}td.nt{color:#3b3e45}
     .sup{color:#5b5e66;margin-top:1mm}.none{color:#9a9da5;font-size:12px}
     .gnote{margin-top:5mm;border:1px solid #c9ccd2;border-radius:2mm;padding:3mm;font-size:12px}
-    .st{font-size:9.5px;border-radius:8px;padding:0 6px;white-space:nowrap}.st.ok{background:#e7eef8;color:#1d5fa8}.st.wait{background:#fff1d6;color:#8a5a00}
+    .st{font-size:9.5px;border-radius:8px;padding:0 6px;white-space:nowrap}.st.ok{background:#e8f0f7;color:#4a6a84}.st.wait{background:#fdefd8;color:#6d4e1d}
     footer{margin-top:5mm;font-size:9.5px;color:#9a9da5;text-align:center;border-top:1px solid #e6e8ec;padding-top:1.5mm}
   </style>${pages}`);
 }
@@ -1227,7 +1227,7 @@ async function saveChoice(projectId, floor, room, kind, from, to) {
   if (error) alert("ההחלפה נעשתה, אבל הבחירה לא נשמרה לגרסאות הבאות (צריך להריץ ב-Supabase את 003_notes_choices.sql): " + error.message);
 }
 const Variants = ({ list, onPick }) => list.length ? html`<div style=${{ fontSize: "12px", marginTop: "3px" }}>
-  <span style=${{ color: "#1d5fa8" }}>אולי התכוונת ל: </span>${list.map((v) => html`<button key=${v} className="bra-btn small" dir="ltr" style=${{ marginInlineStart: "4px" }}
+  <span style=${{ color: "#4a6a84" }}>אולי התכוונת ל: </span>${list.map((v) => html`<button key=${v} className="bra-btn small" dir="ltr" style=${{ marginInlineStart: "4px" }}
     title="החלפה לאיפיון הזה בחדר הזה — והבחירה נזכרת בגרסאות הבאות" onClick=${() => onPick(v)}>${v}</button>`)}</div>` : null;
 
 /** One proposal waiting for V, inside the room list. */
@@ -1539,10 +1539,10 @@ function RoomsTab({ projectId, projectName, marks, brand, lliAll, onTickByRoom, 
               variants=${lookup(k, f.code) ? [] : variantsOf(f.code, catalog, lliAll)} onPick=${(v) => pickApproved(r, k, f.code, v)}
               meta=${meta.get(mkey(r, k, f.code))} onMeta=${metaOk ? (patch) => saveMeta(r, k, f.code, patch) : null} editsOk=${editsOk} onEdited=${onEdited} />`)}</div>`)}
           ${pp.length ? html`<div className="bra-row" style=${{ justifyContent: "center", gap: "8px", margin: "6px 0 10px" }}>
-            <span style=${{ fontSize: "12px", color: "#8a5a00" }}>${pp.length === 1 ? "שורה אחת עם פס כתום ממתינה" : `${pp.length} שורות עם פס כתום ממתינות`} לאישור</span>
+            <span style=${{ fontSize: "12px", color: "#6d4e1d" }}>${pp.length === 1 ? "שורה אחת עם פס כתום ממתינה" : `${pp.length} שורות עם פס כתום ממתינות`} לאישור</span>
             <button className="bra-btn small" onClick=${() => setSel((t) => new Set([...t, ...pp.map((i) => i.id)]))}>סימון כל החדר</button>
             <button className="bra-btn primary small" disabled=${busy || !pp.some((i) => sel.has(i.id))} onClick=${approve}>${L.approveSel}</button></div>` : null}
-          ${!metaOk && r.fin.length ? html`<div style=${{ fontSize: "12px", color: "#8a6d1f" }}>V ירוק והערה לכל איפיון: צריך להריץ פעם אחת ב-Supabase את <code>004_mark_edits.sql</code>.</div>` : null}
+          ${!metaOk && r.fin.length ? html`<div style=${{ fontSize: "12px", color: "#855f24" }}>V ירוק והערה לכל איפיון: צריך להריץ פעם אחת ב-Supabase את <code>004_mark_edits.sql</code>.</div>` : null}
           ${!r.fin.length && !r.pendingOnly ? html`<p style=${{ color: "#9a9da5" }}>אין איפיונים לחדר הזה.</p>` : null}
           ${r.pendingOnly ? html`<p style=${{ color: "#5b5e66" }}>החדר עדיין לא אושר — אחרי אישור V אפשר להוסיף לו איפיונים ידנית.</p>` : html`<${AddMark} projectId=${projectId} room=${r} catalog=${catalog} kindsInUse=${kindsAll} onDone=${() => setTick((t) => t + 1)} />`}
           <${RoomNote} projectId=${projectId} room=${r} note=${notes.get(key(r))} ok=${notesOk} onSaved=${(n) => setNotes((m) => new Map(m).set(key(r), n))} />
@@ -1577,7 +1577,7 @@ function RoomsTab({ projectId, projectName, marks, brand, lliAll, onTickByRoom, 
       <div className="bra-row" style=${{ marginBottom: "8px" }}><button className="bra-btn" onClick=${() => { setMapFloor(null); setMap(null); }}>${L.back}</button>
         ${floors.length > 1 ? html`<select value=${mapFloor} onChange=${(e) => setMapFloor(e.target.value)}>${floors.map((f) => html`<option key=${f} value=${f}>${L.floor} ${f}</option>`)}</select>` : html`<b>${L.floor} ${mapFloor}</b>`}
         ${sel1 ? html`<span>${L.room} <b>${sel1.room_no}</b> ${sel1.name ?? ""}</span>` : html`<span style=${{ color: "#5b5e66" }}>לחיצה על חדר במפה פותחת אותו ברשימה</span>`}</div>
-      <div className="brv" style=${{ height: "calc(var(--appvh, 100vh) - 230px)", border: "1px solid #e6e6e9", borderRadius: "12px", overflow: "hidden" }}>
+      <div className="brv" style=${{ height: "calc(var(--appvh, 100vh) - 230px)", border: "1px solid #dadada", borderRadius: "12px", overflow: "hidden" }}>
         <${FloorMap} map=${map} selected=${sel1?.room_no ?? null} onPick=${(n) => { const r = rooms.find((x) => x.floor === mapFloor && x.room_no === n); if (r) { setOpen(r.id); setMapFloor(null); setFloor(r.floor); setQ(""); } }} /></div></div>`;
   }
   return html`<div className="bra-rooms">
@@ -1618,14 +1618,14 @@ function RoomNote({ projectId, room, note, ok, onSaved, title = "הערות כל
     if (error) { setState(null); alert("ההערה לא נשמרה: " + error.message); return; }
     onSaved(row); setState("saved"); setTimeout(() => setState(null), 1800);
   };
-  if (!ok) return html`<div style=${{ marginTop: "10px", fontSize: "12px", color: "#8a6d1f" }}>הערות לחדר: צריך להריץ פעם אחת ב-Supabase את <code>003_notes_choices.sql</code>.</div>`;
+  if (!ok) return html`<div style=${{ marginTop: "10px", fontSize: "12px", color: "#855f24" }}>הערות לחדר: צריך להריץ פעם אחת ב-Supabase את <code>003_notes_choices.sql</code>.</div>`;
   return html`<div style=${{ marginTop: "12px" }}>
     <div style=${{ fontWeight: 700, marginBottom: "4px" }}>${title}</div>
     <textarea value=${v} rows=${rows} style=${{ width: "100%", boxSizing: "border-box", fontFamily: "inherit", fontSize: "13px" }} placeholder=${placeholder}
       onClick=${(e) => e.stopPropagation()} onInput=${(e) => setV(e.target.value)} />
     <div style=${{ display: "flex", flexDirection: "column", alignItems: "center", gap: "4px", marginTop: "6px", textAlign: "center" }}>
       <button className="bra-btn primary" style=${{ minWidth: "140px" }} disabled=${!dirty || state === "saving"} onClick=${save}>${state === "saving" ? "שומר…" : "שמירה"}</button>
-      ${state === "saved" ? html`<span style=${{ color: "#1f7a3a", fontSize: "12px" }}>נשמר</span>` : dirty ? html`<span style=${{ color: "#8a6d1f", fontSize: "12px" }}>לא נשמר</span>` : null}
+      ${state === "saved" ? html`<span style=${{ color: "#3f805d", fontSize: "12px" }}>נשמר</span>` : dirty ? html`<span style=${{ color: "#855f24", fontSize: "12px" }}>לא נשמר</span>` : null}
       ${note?.updated_at ? html`<span style=${{ color: "#5b5e66", fontSize: "12px" }}>עודכן ע"י ${note.updated_email || "—"} · ${fmtDate(note.updated_at)}</span>` : null}
     </div></div>`;
 }
@@ -1696,7 +1696,7 @@ function printPage(title, body) {
   const w = window.open("", "_blank");
   if (!w) { alert("הדפדפן חסם את חלון ההדפסה. אפשרו חלונות קופצים לאתר ונסו שוב."); return; }
   w.document.write(`<!doctype html><html dir="rtl" lang="he"><head><meta charset="utf-8"><title>${title}</title><style>
-    body{font-family:Assistant,Arial,sans-serif;color:#17181c;margin:12mm}
+    body{font-family:Rubik,Arial,sans-serif;color:#333333;margin:12mm}
     .poster{text-align:center;padding-top:10mm}.poster h1{font-size:30px;margin:0 0 4mm}.poster h2{font-size:20px;font-weight:500;margin:0 0 10mm;color:#5b5e66}
     .poster img{width:90mm;height:90mm}.poster p{font-size:17px;line-height:1.6;max-width:150mm;margin:8mm auto 0}
     .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:6mm}.q{border:1px solid #ccc;border-radius:3mm;padding:4mm;text-align:center;break-inside:avoid}
@@ -1883,7 +1883,7 @@ function GeneralTab({ projectId, marks }) {
     </div>
     ${!all.length ? html`<div style=${{ textAlign: "center" }}>אין איפיונים מוגדרים בפרויקט (LLI)</div>` : null}
     ${[...byKind.entries()].sort((a, b) => kindOrder(a[0], b[0])).map(([k, list]) => html`<div key=${k} style=${{ marginBottom: "12px" }}>
-      <div style=${{ fontWeight: 800, color: "#103460", margin: "6px 0" }}>${catHe(k)}</div>
+      <div style=${{ fontWeight: 800, color: "#354d61", margin: "6px 0" }}>${catHe(k)}</div>
       <div style=${{ display: "grid", gridTemplateColumns: "repeat(auto-fill,minmax(260px,1fr))", gap: "4px 14px" }}>
         ${list.map((m) => html`<label key=${m.code} style=${{ display: "flex", gap: "8px", alignItems: "center", cursor: "pointer", fontSize: "14px" }}>
           <input type="checkbox" checked=${sel.has(m.code)} onChange=${() => toggle(m.code)} />
@@ -1933,7 +1933,7 @@ export function ByRoomAdmin({ projectId, projectName, marks: lliMarks, categorie
   const [busy, setBusy] = useState(false);
   const api = useMemo(() => previewApi(projectId, projectName, marks, brand), [projectId, projectName, marks, brand]);
   const tabs = [["upload", L.upload], ["versions", "גרסאות"], ["rooms", L.roomsList], ["general", "חומרים כלליים בפרויקט"], ["qr", L.qr]];
-  const on = { background: "#14181f", color: "#fff", borderColor: "#14181f" };
+  const on = { background: "#333333", color: "#fff", borderColor: "#333333" };
   return html`<div className="bra" dir="rtl">
     <style>${css}${viewCss}</style>
     <div className="lliBar bra-noprint" style=${{ marginBottom: "12px" }}>
@@ -1949,7 +1949,7 @@ export function ByRoomAdmin({ projectId, projectName, marks: lliMarks, categorie
     </div>
     <div className="bra-foot bra-noprint"><button type="button" className="ghostBtn" disabled=${busy}
       onClick=${async () => { setBusy(true); await publishNow(projectId, projectName, marks, brand); setBusy(false); }}>${busy ? "מפרסם…" : "פרסום ללקוח"}</button></div>
-    ${preview ? html`<div style=${{ position: "fixed", inset: 0, zIndex: 1000, background: "rgba(16,17,20,.55)", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: "10px", padding: "16px 0" }}
+    ${preview ? html`<div style=${{ position: "fixed", inset: 0, zIndex: 1000, background: "", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: "10px", padding: "16px 0" }}
         onClick=${(e) => e.target === e.currentTarget && setPreview(false)}>
       <div style=${{ display: "flex", alignItems: "center", gap: "12px", color: "#fff", fontSize: "12.5px", fontWeight: 700 }}>
         <span>תצוגה מקדימה — כך יראו הלקוח, האדריכל והפיקוח את הקישור</span>
@@ -1962,7 +1962,7 @@ export function ByRoomAdmin({ projectId, projectName, marks: lliMarks, categorie
 /** For a signed-in client or contractor inside the dashboard: the same viewer the QR opens, published data only. */
 export function ByRoomMember({ projectId, projectName }) {
   const api = useMemo(() => tablesApi(projectId, projectName), [projectId, projectName]);
-  return html`<div style=${{ height: "78vh", border: "1px solid #e6e6e9", borderRadius: "14px", overflow: "hidden" }}><${ByRoomViewer} api=${api} embedded=${true} /></div>`;
+  return html`<div style=${{ height: "78vh", border: "1px solid #dadada", borderRadius: "14px", overflow: "hidden" }}><${ByRoomViewer} api=${api} embedded=${true} /></div>`;
 }
 
 export default ByRoomAdmin;

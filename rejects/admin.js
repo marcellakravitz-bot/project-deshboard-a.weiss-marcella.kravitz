@@ -212,101 +212,101 @@ async function openPhoto(p) {
 
 // ----------------------------------------------------------------------------- styles
 const css = `
-.rj{font-family:'Assistant','Inter',sans-serif;color:var(--ink,#17181c);font-size:14px;max-width:1640px;margin:0 auto;padding:0 12px 28px}
-.rj .rjBar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:var(--surface,#fff);border:1px solid var(--line,#e6e6e9);border-radius:12px;padding:8px 12px;margin-bottom:10px}
-.rj .rjWho{gap:4px;padding-inline-end:6px}.rj .rjWho select{border:0;background:transparent;font:inherit;font-weight:700;color:inherit;cursor:pointer;outline:none;max-width:200px}.rj .rjWho.on{background:#fff4e5;border-color:#B45309;color:#7a3d06}.rj .rjWhoX{border:0;background:none;cursor:pointer;display:inline-flex;padding:2px;color:inherit}
+.rj{font-family:'DM Sans','Rubik',sans-serif;color:var(--ink,#333333);font-size:14px;max-width:1640px;margin:0 auto;padding:0 12px 28px}
+.rj .rjBar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:var(--surface,#fff);border:1px solid var(--line,#dadada);border-radius:12px;padding:8px 12px;margin-bottom:10px}
+.rj .rjWho{gap:4px;padding-inline-end:6px}.rj .rjWho select{border:0;background:transparent;font:inherit;font-weight:700;color:inherit;cursor:pointer;outline:none;max-width:200px}.rj .rjWho.on{background:#fef5e6;border-color:#B45309;color:#6c3714}.rj .rjWhoX{border:0;background:none;cursor:pointer;display:inline-flex;padding:2px;color:inherit}
 .rj .rjTop{display:flex;justify-content:center;align-items:center;gap:8px;flex-wrap:wrap;margin:2px 0 12px}
 .rj .rjOrient{display:inline-flex;border:1px solid #d5d9df;border-radius:8px;overflow:hidden;background:#fff}
 .rj .rjOrient button{display:inline-flex;align-items:center;gap:5px;border:0;background:transparent;padding:6px 10px;font:inherit;font-size:12.5px;font-weight:600;color:#4b5160;cursor:pointer}
 .rj .rjOrient button+button{border-inline-start:1px solid #d5d9df}
-.rj .rjOrient button.on{background:#1A559E;color:#fff}
+.rj .rjOrient button.on{background:#4A6A84;color:#fff}
 .rj .rjOrient .pgIco{display:inline-block;border:1.6px solid currentColor;border-radius:2px}
-.rj .rjBtn.on{background:#eef3fa;border-color:#1A559E;color:#1A559E}
-.rj .rjLayout{max-width:820px;margin:0 auto 14px;border:1px solid #d5d9df;border-radius:12px;background:#fff;padding:12px 14px;box-shadow:0 2px 10px rgba(16,52,96,.06)}
-.rj .rjLayHead{text-align:center;margin-bottom:10px}.rj .rjLayHead b{display:block;color:#103460;font-size:14px}
+.rj .rjBtn.on{background:#eff4f9;border-color:#4A6A84;color:#4A6A84}
+.rj .rjLayout{max-width:820px;margin:0 auto 14px;border:1px solid #d5d9df;border-radius:12px;background:#fff;padding:12px 14px;box-shadow:0 2px 10px rgba(53,77,97,.06)}
+.rj .rjLayHead{text-align:center;margin-bottom:10px}.rj .rjLayHead b{display:block;color:#354d61;font-size:14px}
 .rj .rjLayHint{font-size:12px;color:#6b7280}
-.rj .rjLayBar{position:relative;display:flex;margin:0 auto;border:1.5px solid #1A559E;border-radius:6px;overflow:visible;height:64px;user-select:none;touch-action:none}
+.rj .rjLayBar{position:relative;display:flex;margin:0 auto;border:1.5px solid #4A6A84;border-radius:6px;overflow:visible;height:64px;user-select:none;touch-action:none}
 .rj .rjLayBar.wide{width:100%}.rj .rjLayBar.tall{width:72%}
-.rj .rjLaySeg{display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden;background:#f4f6f9;border-inline-start:1px solid #d5d9df;font-size:11px;min-width:0}
-.rj .rjLaySeg:first-child{border-inline-start:0}.rj .rjLaySeg.ph{background:#e6eef8}
-.rj .rjLaySeg .t{font-weight:700;color:#103460;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;padding:0 2px}
+.rj .rjLaySeg{display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden;background:#f4f7f9;border-inline-start:1px solid #d5d9df;font-size:11px;min-width:0}
+.rj .rjLaySeg:first-child{border-inline-start:0}.rj .rjLaySeg.ph{background:#e7f0f7}
+.rj .rjLaySeg .t{font-weight:700;color:#354d61;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;padding:0 2px}
 .rj .rjLaySeg .p{color:#6b7280;font-size:10px}
 .rj .rjLayDiv{position:absolute;top:-4px;bottom:-4px;width:10px;cursor:col-resize;z-index:2}
-.rj .rjLayDiv::after{content:"";position:absolute;top:0;bottom:0;left:4px;width:2px;background:#1A559E;border-radius:2px}
+.rj .rjLayDiv::after{content:"";position:absolute;top:0;bottom:0;left:4px;width:2px;background:#4A6A84;border-radius:2px}
 .rj .rjLayDiv:hover::after{left:3px;width:4px}
 .rj .rjLayRow{display:flex;justify-content:center;align-items:center;gap:10px;flex-wrap:wrap;margin-top:12px;font-size:12.5px}
 .rj .rjLayLbl{font-weight:700;color:#3d4350}.rj .rjLaySize{color:#6b7280}
 .rj .rjMin{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0 0 8px}
-.rj .rjMinBox{background:#f4f6f9;border:1px solid #dfe3ea;border-radius:12px;padding:8px 10px;display:flex;flex-direction:column;gap:6px}
-.rj .rjMinTtl{display:flex;align-items:center;justify-content:center;gap:8px;font-size:13px;color:#17181c}
-.rj .rjMinAdd{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:50%;border:1px solid #1A559E;background:#fff;color:#1A559E;cursor:pointer}
+.rj .rjMinBox{background:#f4f7f9;border:1px solid #dfe3ea;border-radius:12px;padding:8px 10px;display:flex;flex-direction:column;gap:6px}
+.rj .rjMinTtl{display:flex;align-items:center;justify-content:center;gap:8px;font-size:13px;color:#333333}
+.rj .rjMinAdd{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:50%;border:1px solid #4A6A84;background:#fff;color:#4A6A84;cursor:pointer}
 .rj .rjMinRow{display:grid;grid-template-columns:1fr 2fr 28px;gap:6px;align-items:center}
 .rj .rjMinRow .lliIn,.rj .rjMinSum{font-size:13px;text-align:start;width:100%;box-sizing:border-box}
 .rj .rjMinSum{flex:1;min-height:70px;resize:vertical;font:inherit;font-size:13px}
-.rj .rjMinDel{border:0;background:transparent;color:#9aa0aa;cursor:pointer;padding:2px}.rj .rjMinDel:hover{color:#c0392b}
+.rj .rjMinDel{border:0;background:transparent;color:#9aa0aa;cursor:pointer;padding:2px}.rj .rjMinDel:hover{color:#b94a48}
 @media (max-width:760px){.rj .rjMin{grid-template-columns:1fr}}
-.rjPrev{position:fixed;inset:0;z-index:1000;background:rgba(15,23,42,.55);display:flex;align-items:center;justify-content:center;padding:18px}
-.rjPrevBox{background:#fff;border-radius:14px;width:min(1180px,100%);height:100%;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 10px 40px rgba(0,0,0,.3)}
+.rjPrev{position:fixed;inset:0;z-index:1000;background:;display:flex;align-items:center;justify-content:center;padding:18px}
+.rjPrevBox{background:#fff;border-radius:14px;width:min(1180px,100%);height:100%;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 10px 40px }
 .rjPrevHead{display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;padding:10px 14px;border-bottom:1px solid #e6e8ec}
-.rjPrevHead b{font-size:15px;color:#103460;margin-inline-end:8px}
+.rjPrevHead b{font-size:15px;color:#354d61;margin-inline-end:8px}
 .rjPrevNote{text-align:center;font-size:12px;color:#6b7280;padding:4px 0 6px}
 .rjPrevFrame{flex:1;width:100%;border:0;background:#8a8f98}
 .rjPrevWait{flex:1;display:flex;align-items:center;justify-content:center;color:#6b7280;margin:0}
 .rj .rjOrient .pgIco.tall{width:9px;height:12px}.rj .rjOrient .pgIco.wide{width:12px;height:9px}
-.rj input.rjPick{accent-color:var(--accent,#0F3460)}
+.rj input.rjPick{accent-color:var(--accent,#354D61)}
 .rj .rjTitle{font-weight:800;font-size:16px;margin-inline-end:auto}
-.rj .rjBtn{display:inline-flex;align-items:center;gap:6px;font:inherit;font-size:13px;font-weight:600;padding:6px 12px;border-radius:9px;border:1px solid var(--line,#e6e6e9);background:#fff;color:var(--ink,#17181c);cursor:pointer;white-space:nowrap}
-.rj .rjBtn:hover{border-color:var(--accent,#17181c)}
-.rj .rjBtn.primary{background:var(--accent,#17181c);border-color:var(--accent,#17181c);color:#fff}
+.rj .rjBtn{display:inline-flex;align-items:center;gap:6px;font:inherit;font-size:13px;font-weight:600;padding:6px 12px;border-radius:9px;border:1px solid var(--line,#dadada);background:#fff;color:var(--ink,#333333);cursor:pointer;white-space:nowrap}
+.rj .rjBtn:hover{border-color:var(--accent,#333333)}
+.rj .rjBtn.primary{background:var(--accent,#333333);border-color:var(--accent,#333333);color:#fff}
 .rj .rjBtn.icon{padding:5px 7px}
 .rj .rjBtn:disabled{opacity:.45;cursor:default}
-.rj .rjWin{background:var(--surface,#fff);border:1px solid var(--line,#e6e6e9);border-radius:12px;overflow:auto}
+.rj .rjWin{background:var(--surface,#fff);border:1px solid var(--line,#dadada);border-radius:12px;overflow:auto}
 .rj table{border-collapse:collapse;width:100%}
-.rj th{background:#f4f6f9;font-weight:800;font-size:12.5px;padding:7px 8px;border-bottom:1px solid var(--line,#e6e6e9);text-align:center;white-space:nowrap}
-.rj td{padding:6px 8px;border-bottom:1px solid var(--line,#e6e6e9);text-align:center;vertical-align:top;font-size:13.5px}
+.rj th{background:#f4f7f9;font-weight:800;font-size:12.5px;padding:7px 8px;border-bottom:1px solid var(--line,#dadada);text-align:center;white-space:nowrap}
+.rj td{padding:6px 8px;border-bottom:1px solid var(--line,#dadada);text-align:center;vertical-align:top;font-size:13.5px}
 .rj tr.rjList td{vertical-align:middle;cursor:pointer}
 .rj tr.rjList:hover td{background:#f7f8fa}
-.rj tr.rjList.open td{background:#eef1f5;font-weight:700}
-.rj tr.ok td{background:#e3f3e6}
+.rj tr.rjList.open td{background:#eef2f5;font-weight:700}
+.rj tr.ok td{background:#e3f3ea}
 .rj td.lbl{text-align:start}
-.rj .rjIn{width:100%;min-width:70px;border:1px solid var(--line,#e6e6e9);border-radius:7px;padding:5px 7px;font:inherit;font-size:13px;background:#fff;box-sizing:border-box}
+.rj .rjIn{width:100%;min-width:70px;border:1px solid var(--line,#dadada);border-radius:7px;padding:5px 7px;font:inherit;font-size:13px;background:#fff;box-sizing:border-box}
 .rj textarea.rjIn{min-height:54px;resize:vertical}
-.rj tr.ok .rjIn{background:#f4fbf5}
-.rj input[type=checkbox]{width:17px;height:17px;cursor:pointer;accent-color:#1f7a3e}
-.rj .rjHead{display:grid;grid-template-columns:3fr 1fr;gap:10px;background:#fff;border:1px solid var(--line,#e6e6e9);border-radius:12px;padding:10px 12px;margin:8px 0}
+.rj tr.ok .rjIn{background:#f4fbf7}
+.rj input[type=checkbox]{width:17px;height:17px;cursor:pointer;accent-color:#3f805d}
+.rj .rjHead{display:grid;grid-template-columns:3fr 1fr;gap:10px;background:#fff;border:1px solid var(--line,#dadada);border-radius:12px;padding:10px 12px;margin:8px 0}
 .rj .rjHead label{display:flex;flex-direction:column;gap:3px;font-size:11.5px;font-weight:700;color:var(--steel,#5b5e66);text-align:start}
 .rj .rjOpen{padding:10px 10px 16px;background:#fafbfc}
 .rj .shots{display:flex;flex-wrap:wrap;gap:5px;justify-content:center;align-items:center;min-height:40px;outline:none;border-radius:8px;padding:3px}
-.rj .shots:focus{box-shadow:0 0 0 2px #9fd3ae}
-.rj .shot{position:relative;width:62px;height:62px;border-radius:7px;overflow:hidden;border:1px solid var(--line,#e6e6e9);cursor:zoom-in;background:#fff}
+.rj .shots:focus{box-shadow:0 0 0 2px #a1d1b7}
+.rj .shot{position:relative;width:62px;height:62px;border-radius:7px;overflow:hidden;border:1px solid var(--line,#dadada);cursor:zoom-in;background:#fff}
 .rj .shot img{width:100%;height:100%;object-fit:cover;display:block}
-.rj .shot button{position:absolute;top:1px;inset-inline-end:1px;border:0;border-radius:99px;background:rgba(0,0,0,.55);color:#fff;width:18px;height:18px;line-height:16px;font-size:12px;cursor:pointer;padding:0}
+.rj .shot button{position:absolute;top:1px;inset-inline-end:1px;border:0;border-radius:99px;background:;color:#fff;width:18px;height:18px;line-height:16px;font-size:12px;cursor:pointer;padding:0}
 .rj .shotAdd{display:flex;gap:3px}
 .rj .notes{display:flex;flex-direction:column;align-items:center;gap:4px}
 .rj .note{width:100%;font-size:12.5px;line-height:1.4;padding:3px 0;border-bottom:1px dashed #e3e5ea}
 .rj .noteTop{display:flex;justify-content:center;align-items:center;gap:4px}
 .rj .note b{color:var(--steel,#5b5e66);font-weight:800;font-size:11.5px;white-space:nowrap;direction:ltr}
 .rj .note span{display:block;white-space:pre-wrap;word-break:break-word}
-.rj .note button{border:0;background:none;color:#b02a37;cursor:pointer;padding:0 2px;font-size:14px;line-height:1}
+.rj .note button{border:0;background:none;color:#b94a48;cursor:pointer;padding:0 2px;font-size:14px;line-height:1}
 .rj .noteIco{position:relative;border:0;background:none;cursor:pointer;color:#B45309;padding:4px;border-radius:8px;display:inline-flex}
-.rj .noteIco:hover,.rj .noteIco.on{background:#fff4e5}
+.rj .noteIco:hover,.rj .noteIco.on{background:#fef5e6}
 .rj .noteIco .plus{position:absolute;bottom:1px;inset-inline-start:0;width:14px;height:14px;border-radius:99px;background:#B45309;color:#fff;display:flex;align-items:center;justify-content:center}
 .rj .noteNew{width:100%;display:flex;flex-direction:column;gap:4px;align-items:center}
 .rj .noteNew textarea{resize:vertical;min-height:44px;line-height:1.35}
 .rj .noteNewActs{display:flex;gap:4px;justify-content:center}
 .rj .thV{display:flex;flex-direction:column;align-items:center;gap:2px}
 .rj .thV input{width:14px;height:14px}
-.rj .rjErr{color:#b02a37;font-weight:600;text-align:center;margin:8px 0}
-.rj .rjSaved{font-size:12.5px;color:#1f7a3e;font-weight:700}
+.rj .rjErr{color:#b94a48;font-weight:600;text-align:center;margin:8px 0}
+.rj .rjSaved{font-size:12.5px;color:#3f805d;font-weight:700}
 .rj .rjEmpty{padding:20px;text-align:center;color:var(--mist,#9a9da5)}
-.rj .rjToast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:#101114;color:#fff;padding:9px 16px;border-radius:10px;font-weight:600;font-size:13px;z-index:900}
+.rj .rjToast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:#354d61;color:#fff;padding:9px 16px;border-radius:10px;font-weight:600;font-size:13px;z-index:900}
 /* 03.11.26 — the boards' own look: the LLI table (lliTable / lliIn / sbColTick,
    defined by the dashboard), every box on one middle line. */
 .rj .lliTable td{vertical-align:middle}
-.rj .lliTable tbody tr.ok td{background:#e3f3e6}
+.rj .lliTable tbody tr.ok td{background:#e3f3ea}
 .rj .lliTable tbody tr.rjList td{cursor:pointer}
 .rj .lliTable tbody tr.rjList:hover td{background:#f7f8fa}
-.rj .lliTable tbody tr.rjList.open td{background:#eef1f5;font-weight:800}
+.rj .lliTable tbody tr.rjList.open td{background:#eef2f5;font-weight:800}
 .rj .lliTable .lliIn{box-sizing:border-box}
 .rj .lliTable input[type=date].lliIn{text-align:center}
 .rj .rjTableWrap{max-height:none}
@@ -323,18 +323,18 @@ const css = `
 .rj .rjRows td{overflow:hidden}
 .rj .rjSubBar{display:flex;align-items:center;justify-content:center;gap:10px;margin:2px 0 8px}
 .rj .rjSubHint{font-size:11.5px;color:#7a7f89}
-.rj tr.rjSubHead>td{background:#eef3fa;border-top:2px solid var(--accent,#0F3460);padding:6px 10px}
+.rj tr.rjSubHead>td{background:#eff4f9;border-top:2px solid var(--accent,#354D61);padding:6px 10px}
 .rj .rjSubIn{display:flex;align-items:center;gap:10px;justify-content:center}
-.rj .rjSubFold{border:0;background:none;cursor:pointer;display:inline-flex;color:var(--accent,#0F3460);padding:2px}
+.rj .rjSubFold{border:0;background:none;cursor:pointer;display:inline-flex;color:var(--accent,#354D61);padding:2px}
 .rj .rjSubName{max-width:280px;font-weight:800;font-size:14px;text-align:center}
-.rj .rjSubGen{font-size:14px;color:var(--accent,#0F3460);min-width:120px;text-align:center}
+.rj .rjSubGen{font-size:14px;color:var(--accent,#354D61);min-width:120px;text-align:center}
 .rj .rjSubCnt{font-size:12px;color:#5b5e66}
 .rj .rjSubActs{display:flex;gap:4px;align-items:center;margin-inline-start:auto}
-.rj .rjSubPick{width:100%;margin-top:4px;font:inherit;font-size:11.5px;border:1px solid var(--line,#e6e6e9);border-radius:6px;padding:2px;background:#fff;color:#5b5e66;text-align:center}
+.rj .rjSubPick{width:100%;margin-top:4px;font:inherit;font-size:11.5px;border:1px solid var(--line,#dadada);border-radius:6px;padding:2px;background:#fff;color:#5b5e66;text-align:center}
 .rj th.prColTh{cursor:grab}
 .rj th.rjDragging{opacity:.45}
-.rj th.rjDropAt{box-shadow:inset -3px 0 0 var(--accent,#0F3460);background:#e8eef7}
-.rj .rjLink{border:0;background:none;color:var(--accent,#0F3460);text-decoration:underline;cursor:pointer;font:inherit;font-size:11.5px;padding:0 4px}
+.rj th.rjDropAt{box-shadow:inset -3px 0 0 var(--accent,#354D61);background:#e8f0f7}
+.rj .rjLink{border:0;background:none;color:var(--accent,#354D61);text-decoration:underline;cursor:pointer;font:inherit;font-size:11.5px;padding:0 4px}
 .rj .rjBox .rjLoading{color:#9aa0a9;font-size:18px}
 .rj .rjColHint{text-align:center;font-size:11.5px;color:#7a7f89;margin:10px 0 4px}
 .rj .rjRows th.prColTh.off{color:#a3aab5 !important;text-decoration:line-through;text-decoration-thickness:1.5px}
@@ -344,27 +344,27 @@ const css = `
 .rj .rjRows .lliIn::placeholder{text-align:inherit}
 .rj .rjAlign{display:flex;justify-content:center;gap:2px;margin-top:4px}
 .rj .rjAlign button{border:1px solid transparent;background:none;border-radius:5px;padding:1px 3px;cursor:pointer;color:#9aa0a9;display:inline-flex}
-.rj .rjAlign button:hover{color:var(--accent,#0F3460);border-color:#d5dbe4}
-.rj .rjAlign button.on{color:var(--accent,#0F3460);background:#e8eef7;border-color:#c9d4e4}
+.rj .rjAlign button:hover{color:var(--accent,#354D61);border-color:#d5dbe4}
+.rj .rjAlign button.on{color:var(--accent,#354D61);background:#e8f0f7;border-color:#c9d8e4}
 .rj .note{text-align:inherit}
-.rj input.sbColTick{width:13px;height:13px;accent-color:var(--accent,#0F3460)}
+.rj input.sbColTick{width:13px;height:13px;accent-color:var(--accent,#354D61)}
 /* photo boxes: half the LLI picture box; one empty box is always the next one */
 .rj .rjBoxes{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;align-items:center}
-.rj .rjBox{position:relative;width:92px;height:80px;border:1px dashed var(--line,#e6e6e9);border-radius:8px;background:#fff;
+.rj .rjBox{position:relative;width:92px;height:80px;border:1px dashed var(--line,#dadada);border-radius:8px;background:#fff;
   display:flex;align-items:center;justify-content:center;overflow:hidden;cursor:pointer;color:var(--mist,#9a9da5);outline:none}
 .rj .rjBox img{width:100%;height:100%;object-fit:contain}
-.rj .rjBox:hover{border-color:var(--accent,#17181c)}
-.rj .rjBox.sel,.rj .rjBox:focus{border-style:solid;border-color:var(--accent,#0F3460);box-shadow:0 0 0 2px var(--accent-soft,#e6ecf5)}
-.rj .rjBox .x{position:absolute;top:2px;inset-inline-end:2px;border:0;border-radius:99px;background:rgba(0,0,0,.55);color:#fff;
+.rj .rjBox:hover{border-color:var(--accent,#333333)}
+.rj .rjBox.sel,.rj .rjBox:focus{border-style:solid;border-color:var(--accent,#354D61);box-shadow:0 0 0 2px var(--accent-soft,#e6eef5)}
+.rj .rjBox .x{position:absolute;top:2px;inset-inline-end:2px;border:0;border-radius:99px;background:;color:#fff;
   width:17px;height:17px;line-height:15px;font-size:12px;cursor:pointer;padding:0}
 .rj .rjBox .acts{position:absolute;bottom:2px;inset-inline:2px;display:flex;justify-content:center;gap:3px}
-.rj .rjBox .acts button{width:22px;height:20px;border:1px solid var(--line,#e6e6e9);border-radius:4px;background:#fff;color:var(--steel,#5b5e66);
+.rj .rjBox .acts button{width:22px;height:20px;border:1px solid var(--line,#dadada);border-radius:4px;background:#fff;color:var(--steel,#5b5e66);
   padding:0;display:flex;align-items:center;justify-content:center;cursor:pointer}
 .rj .rjBox .hint{font-size:10px;line-height:1.2;text-align:center;padding:0 4px 18px}
-.rj .rjView{display:flex;align-items:flex-start;gap:8px;flex-wrap:wrap;background:#fff;border:1px solid var(--line,#e6e6e9);border-radius:12px;padding:8px 12px;margin-bottom:10px}
-.rj .rjView .who{display:inline-flex;align-items:center;gap:5px;font-size:12.5px;border:1px solid var(--line,#e6e6e9);border-radius:99px;padding:3px 10px;background:#fff;cursor:pointer}
-.rj .rjView .who.on{background:#e3f3e6;border-color:#9fd3ae}
-.rj .rjView .who.pm{background:#f4f6f9;color:var(--steel,#5b5e66);cursor:default}
+.rj .rjView{display:flex;align-items:flex-start;gap:8px;flex-wrap:wrap;background:#fff;border:1px solid var(--line,#dadada);border-radius:12px;padding:8px 12px;margin-bottom:10px}
+.rj .rjView .who{display:inline-flex;align-items:center;gap:5px;font-size:12.5px;border:1px solid var(--line,#dadada);border-radius:99px;padding:3px 10px;background:#fff;cursor:pointer}
+.rj .rjView .who.on{background:#e3f3ea;border-color:#a1d1b7}
+.rj .rjView .who.pm{background:#f4f7f9;color:var(--steel,#5b5e66);cursor:default}
 @media (max-width:760px){.rj .rjHead{grid-template-columns:1fr}.rj .rjBtn .lbl{display:none}}
 `;
 
@@ -427,7 +427,7 @@ function PrintPreview({ build, wide, setOrient, onExport, onClose }) {
     build().then((d) => {
       if (off || !d) return;
       // grey desk, pages with a shadow, all of a page in view at the panel's width
-      const extra = `<style>html,body{background:#8a8f98!important}#pages{padding:14px 0}#pages .page{margin:0 auto 14px;box-shadow:0 2px 12px rgba(0,0,0,.35)}</style>
+      const extra = `<style>html,body{background:#8a8f98!important}#pages{padding:14px 0}#pages .page{margin:0 auto 14px;box-shadow:0 2px 12px }</style>
 <script>(function(){function fit(){var p=document.querySelector("#pages .page");var el=document.getElementById("pages");if(!p||!el)return;el.style.zoom="";var z=Math.min(1,(window.innerWidth-28)/p.offsetWidth);el.style.zoom=z;}window.addEventListener("resize",fit);var t=setInterval(function(){if(window.__awPaged){clearInterval(t);fit();}},120);})();<\/script>`;
       setDoc(d.replace("</head>", extra + "</head>"));
     }).catch((e) => console.warn("[rejects] preview", e));
@@ -719,8 +719,8 @@ export function RejectsBoard({ projectId, projectName, projectEnd, printParts, c
                 ${open ? html`<${ChevronDown} size=${15} />` : html`<${ChevronLeft} size=${15} />`} ${l.name || html`<i style=${{ color: "#9a9da5" }}>ללא שם</i>`}</span></td>
               <td style=${{ direction: "ltr" }}>${fmt(l.list_date) || "—"}</td>
               <td>${n}</td>
-              <td style=${{ color: n && d === n ? "#1f7a3e" : undefined, fontWeight: n && d === n ? 800 : undefined }}>${d}/${n}</td>
-              <td onClick=${(e) => e.stopPropagation()}><button type="button" className="rjBtn icon" title="מחיקת הרשימה" onClick=${() => removeList(l)}><${Trash2} size=${14} color="#b02a37" /></button></td>
+              <td style=${{ color: n && d === n ? "#3f805d" : undefined, fontWeight: n && d === n ? 800 : undefined }}>${d}/${n}</td>
+              <td onClick=${(e) => e.stopPropagation()}><button type="button" className="rjBtn icon" title="מחיקת הרשימה" onClick=${() => removeList(l)}><${Trash2} size=${14} color="#b94a48" /></button></td>
             </tr>
             ${open && html`<tr><td colSpan="6" className="rjOpen">
               <div className="rjOpenIn"><${ListEditor} list=${l} projectId=${projectId} projectName=${projectName} subs=${subs || []} contractor=${contractor} edit=${(fn) => editList(l.id, fn)} flash=${flash}
@@ -851,7 +851,7 @@ function ListEditor({ list, projectId, projectName, subs, contractor, edit, flas
               onChange=${(fn) => edit((l) => { l.rows = (l.rows || []).map((x) => (x.id === r.id ? { ...x, notes: fn(x.notes || []) } : x)); return l; })} /></td>`,
       ico: () => html`<td><button type="button" className=${"noteIco" + (noteFor === r.id ? " on" : "")} title="הוספת הערה — נשמרת עם תאריך הכתיבה" onClick=${() => setNoteFor(noteFor === r.id ? null : r.id)}>
               <${StickyNote} size=${20} strokeWidth=${1.8} /><span className="plus"><${Plus} size=${9} strokeWidth=${3.2} /></span></button></td>`,
-      trash: () => html`<td><button type="button" className="rjBtn icon" title="מחיקת השורה" onClick=${() => delRow(r)}><${Trash2} size=${14} color="#b02a37" /></button></td>`,
+      trash: () => html`<td><button type="button" className="rjBtn icon" title="מחיקת השורה" onClick=${() => delRow(r)}><${Trash2} size=${14} color="#b94a48" /></button></td>`,
       done: () => html`<td><input type="checkbox" title="טופל" checked=${!!r.done} onChange=${(e) => setRow(r.id, { done: e.target.checked })} /></td>`,
   });
   const rowTr = (r, i) => {
@@ -903,7 +903,7 @@ function ListEditor({ list, projectId, projectName, subs, contractor, edit, flas
                 <button type="button" className="rjBtn" onClick=${() => { setShut({ ...shut, [gid || "_"]: false }); addRow(gid); }}><${Plus} size=${14} strokeWidth=${2.4} /> שורה</button>
                 ${sb && html`<button key="up" type="button" className="rjBtn icon" title="הזזה למעלה" disabled=${subL[0] === sb} onClick=${() => moveSub(sb.id, -1)}>▲</button>
                 <button key="dn" type="button" className="rjBtn icon" title="הזזה למטה" disabled=${subL[subL.length - 1] === sb} onClick=${() => moveSub(sb.id, 1)}>▼</button>
-                <button key="del" type="button" className="rjBtn icon" title="מחיקת תת-הרשימה" onClick=${() => delSub(sb)}><${Trash2} size=${14} color="#b02a37" /></button>`}
+                <button key="del" type="button" className="rjBtn icon" title="מחיקת תת-הרשימה" onClick=${() => delSub(sb)}><${Trash2} size=${14} color="#b94a48" /></button>`}
               </span></div></td></tr>
             ${!closed && vis.map(([r, i]) => rowTr(r, i))}
             ${!closed && sb && !inG.length && html`<tr><td colSpan="13" className="rjEmpty">אין עדיין שורות בתת-הרשימה — "+ שורה"</td></tr>`}
@@ -937,7 +937,7 @@ function Viewers({ value, onChange }) {
   const people = v.filter((x) => String(x).indexOf("trade:") !== 0);
   const toggle = (k) => onChange(on(k) ? v.filter((x) => x !== "trade:" + k) : v.concat(["trade:" + k]));
   return html`<div className="rjView">
-    <span style=${{ fontSize: 12.5, fontWeight: 800, color: "#14181f", alignSelf: "center" }}>סוג קבלן:</span>
+    <span style=${{ fontSize: 12.5, fontWeight: 800, color: "#333333", alignSelf: "center" }}>סוג קבלן:</span>
     <label className=${`who ${!anyTrade ? "on" : ""}`}>
       <input type="checkbox" checked=${!anyTrade} onChange=${() => onChange(people)} />ללא קבלן — רשימה פנימית</label>
     ${REJECT_TRADES.map(([k, he]) => html`<label key=${k} className=${`who ${on(k) ? "on" : ""}`}>
@@ -1015,7 +1015,7 @@ function Notes({ notes, onChange, open, onOpen }) {
         <textarea className="lliIn" rows="2" dir="auto" autoFocus placeholder="הערה חדשה" value=${text} onChange=${(e) => setText(e.target.value)}
           onKeyDown=${(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); add(); } else if (e.key === "Escape") cancel(); }} />
         <div className="noteNewActs">
-          <button type="button" className="rjBtn icon" title="שמירת ההערה (עם תאריך היום)" disabled=${!text.trim()} onClick=${add}><${Check} size=${14} strokeWidth=${2.6} color="#1f7a3e" /></button>
+          <button type="button" className="rjBtn icon" title="שמירת ההערה (עם תאריך היום)" disabled=${!text.trim()} onClick=${add}><${Check} size=${14} strokeWidth=${2.6} color="#3f805d" /></button>
           <button type="button" className="rjBtn icon" title="ביטול" onClick=${cancel}><${X} size=${14} /></button>
         </div></div>` : null}
   </div>`;
@@ -1032,8 +1032,8 @@ function Notes({ notes, onChange, open, onOpen }) {
 //    in pieces, and every piece repeats the number, floor, description and the
 //    rest, so nothing is left blank on the next page
 //  · every photo is a link to the full picture (a signed link valid 12 months)
-const WEISS_NAVY = "#1A559E";        // BRAND_PALETTES "navy" — the submittal form and the contacts sheet
-const WEISS_NAVY_INK = "#103460";
+const WEISS_NAVY = "#4A6A84";        // BRAND_PALETTES "navy" — the submittal form and the contacts sheet
+const WEISS_NAVY_INK = "#354d61";
 const PHOTOS_PER_PIECE = 8;          // two lines of four: the tallest a piece of a row may be
 // 03.11.26 — a photo link is valid until the end of the project (its end date in
 // the project settings, to the end of that day). A project with no end date, or
@@ -1240,9 +1240,9 @@ export async function printLists({ lists, rowPick, contractor, projectName, proj
   const sumHtml = sum0 ? `<div class="minCell"><div class="minTtl">סיכום כללי:</div><div class="minTxt">${esc(sum0).replace(/\n/g, "<br>")}</div></div>` : "";
   const minBlock = pplHtml || sumHtml ? `<div class="sumRow minRow${pplHtml && sumHtml ? " two" : ""}">${pplHtml}${sumHtml}</div>` : "";
   const doc = `<!doctype html><html dir="rtl" lang="he"><head><meta charset="utf-8"><title>${esc(`${projectName || ""} - ${title}`)}</title><style>
-@import url('https://fonts.googleapis.com/css2?family=Assistant:wght@400;500;600;700;800&family=Inter:wght@500;600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;600;700;800&family=DM+Sans:wght@500;600;700&display=swap');
 ${printSheetCss({ landscape: wide, accent: acc, marginMm: geo.marginMm, framePad: geo.framePad })}
-body { font-family: 'Assistant', 'Inter', Arial, sans-serif; color: #17181c; direction: rtl; }
+body { font-family: 'DM Sans', 'Rubik', Arial, sans-serif; color: #333333; direction: rtl; }
 .hdr { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 12px; border-bottom: 2.5px solid #d5d9df; padding-bottom: 6px; margin-bottom: 6px; }
 .hdr img { max-height: 40px; max-width: 140px; object-fit: contain; justify-self: start; }
 .hdr img.clientLogo { justify-self: end; }
@@ -1251,24 +1251,24 @@ body { font-family: 'Assistant', 'Inter', Arial, sans-serif; color: #17181c; dir
 .ttlWrap .sub { font-size: 11.5px; font-weight: 700; color: ${acc}; margin-top: 2px; }
 .ttlWrap .dt { font-size: 11px; font-weight: 700; color: ${acc}; margin-top: 2px; }
 .ttlWrap .inf { font-size: 10.5px; font-weight: 600; color: #3d4350; margin-top: 2px; }
-.pgSec { font-size: 10.5px; font-weight: 800; color: ${WEISS_NAVY_INK}; background: #eef1f5; border: 1px solid #dfe3ea; padding: 3px 8px; border-radius: 5px; margin: 0 0 4px; text-align: center; }
+.pgSec { font-size: 10.5px; font-weight: 800; color: ${WEISS_NAVY_INK}; background: #eef2f5; border: 1px solid #dfe3ea; padding: 3px 8px; border-radius: 5px; margin: 0 0 4px; text-align: center; }
 table { width: 100%; border-collapse: collapse; table-layout: fixed; }
 th { background: ${acc}; color: #fff; font-size: ${wide ? 9.5 : 8.5}px; font-weight: 800; padding: 5px 3px; border: 1px solid ${acc}; }
 td { font-size: ${wide ? 9 : 8.5}px; padding: 3px; border: 1px solid #e3e6eb; text-align: center; vertical-align: middle; word-break: break-word; }
-.minRow { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr; gap: 0; background: #eef1f5; border: 1px solid #dfe3ea; border-radius: 5px; margin-top: 4px; text-align: right; }
+.minRow { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr; gap: 0; background: #eef2f5; border: 1px solid #dfe3ea; border-radius: 5px; margin-top: 4px; text-align: right; }
 .minRow.two { grid-template-columns: 1fr 1fr; }
 .minRow.two .minCell + .minCell { border-inline-start: 1px solid #d5d9df; }
-.minCell { padding: 4px 9px; font-size: 10px; color: #17181c; line-height: 1.45; }
+.minCell { padding: 4px 9px; font-size: 10px; color: #333333; line-height: 1.45; }
 .minTtl { font-weight: 800; font-size: 10.5px; color: #000; margin-bottom: 1px; }
 .minLine b { font-weight: 700; }
-tr.ok td { background: #e3f3e6; }
+tr.ok td { background: #e3f3ea; }
 .phs { display: flex; flex-wrap: wrap; justify-content: center; gap: 2px; }
 .phs a { display: block; line-height: 0; }
 img.ph { width: ${phBox.w}px; height: ${phBox.h}px; object-fit: contain; border: 1px solid #e6e8ec; border-radius: 2px; background: #fff; display: block; }
 img.ph.pl { width: ${plBox.w}px; height: ${plBox.h}px; }
 .cont { font-size: 7.5px; color: #6b7280; font-weight: 600; }
 .nt { margin-bottom: 2px; text-align: inherit; } .nt b { color: #5b5e66; unicode-bidi: isolate; }
-.awTip { position: fixed; top: 0; left: 0; right: 0; z-index: 99; background: #fff7e0; border-bottom: 1px solid #e7c76a; color: #5b4300; font-size: 13px; font-weight: 600; text-align: center; padding: 7px 10px; direction: rtl; }
+.awTip { position: fixed; top: 0; left: 0; right: 0; z-index: 99; background: #fef3e1; border-bottom: 1px solid #dab377; color: #483313; font-size: 13px; font-weight: 600; text-align: center; padding: 7px 10px; direction: rtl; }
 @media print { .awTip { display: none !important; } }
 </style></head><body>${only ? "" : `<div class="awTip">בחלון ההדפסה, ביעד, בחרי <b>"שמירה כ-PDF" / "Save as PDF"</b>. מדפסת PDF אחרת (כמו Foxit) מקטינה את התמונות ומוחקת את הקישורים שלהן.</div>`}<div id="src">
 <div class="hdr">${logo}<div class="ttlWrap"><div class="ttl">${esc(projectName || "")}</div><div class="sub">${esc(title)}</div>${dateLine ? `<div class="dt">${esc(dateLine)}</div>` : ""}</div>${clientLogo}${minBlock}</div>
@@ -1384,8 +1384,8 @@ const XL_W = { n: 6, floor: 16, desc: 46, owner: 14, date: 11, due: 12, notes: 3
 const XL_PIC_ROW = 78;   // row height (points) of a row that carries pictures
 const XL_PIC_W = 16;     // width of one picture slot, in Excel's units
 async function excelListsStyled(ExcelJS, { lists, rowPick, contractor, projectName, accent }) {
-  const ACC = accent || "#1A559E";
-  const LINE = "#D9DEE6", ZEBRA = "#F5F8FC", INK = "#17181C", BAND = "#E8EEF7";
+  const ACC = accent || "#4A6A84";
+  const LINE = "#D9DEE6", ZEBRA = "#F5F9FC", INK = "#333333", BAND = "#E8F0F7";
   const wb = new ExcelJS.Workbook();
   wb.creator = "A. Weiss"; wb.created = new Date();
   const fill = (h) => ({ type: "pattern", pattern: "solid", fgColor: { argb: XL.hex(h) } });
@@ -1483,10 +1483,10 @@ async function excelListsStyled(ExcelJS, { lists, rowPick, contractor, projectNa
         else if (k === "photos" || k === "plans") v = null;
         cell.value = v === "" ? null : v;
         if (numFmt) cell.numFmt = numFmt;
-        cell.font = { name: "Arial", size: 10, bold: k === "n", color: { argb: XL.hex(k === "done" && r.done ? "#1F7A3E" : INK) } };
+        cell.font = { name: "Arial", size: 10, bold: k === "n", color: { argb: XL.hex(k === "done" && r.done ? "#3F805D" : INK) } };
         cell.alignment = { horizontal: ALIGN_KEYS.includes(k) ? alignOf(l, k) : "center", vertical: "middle", wrapText: true, readingOrder: "rtl" };
         cell.border = box;
-        if (r.done) cell.fill = fill("#E3F3E6"); else if (zi % 2 === 1) cell.fill = fill(ZEBRA);
+        if (r.done) cell.fill = fill("#E3F3EA"); else if (zi % 2 === 1) cell.fill = fill(ZEBRA);
       });
       // the pictures, side by side inside their cell, each kept in its own shape
       const rowH = XL.rowPx(ws.getRow(ri).height);

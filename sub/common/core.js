@@ -30,15 +30,15 @@ var AW = (function(){
     hvac:"מיזוג אוויר", plumbing:"אינסטלציה", ceiling:"תקרה", flooring:"ריצוף",
     cladding:"גמרים", architecture:"אדריכלות", av:"מולטימדיה", fire:"גילוי אש" };
   var DECISIONS = {
-    approved:      { t:"מאושר",                  c:"#1a7f4b", bg:"#e3f3e6" },
+    approved:      { t:"מאושר",                  c:"#3f805d", bg:"#e3f3ea" },
     approvedNoted: { t:"מאושר בכפוף להערות",     c:"#2f7d8f", bg:"#e2f1f4" },
-    revise:        { t:"הגשה חדשה בכפוף להערות", c:"#b26a00", bg:"#fdeed8" },
-    rejected:      { t:"לא מאושר",               c:"#c0392b", bg:"#fbe3e3" }
+    revise:        { t:"הגשה חדשה בכפוף להערות", c:"#8c6426", bg:"#fdeed8" },
+    rejected:      { t:"לא מאושר",               c:"#b94a48", bg:"#fae4e4" }
   };
   var SD_STATUS = {
     required:{t:"נדרש"}, requested:{t:"נתבקש"}, submitted:{t:"הוגש"},
-    approved:{t:"מאושר",c:"#1a7f4b",bg:"#e3f3e6"}, approvedNoted:{t:"מאושר בכפוף להערות",c:"#2f7d8f",bg:"#e2f1f4"},
-    revise:{t:"להגשה חוזרת",c:"#b26a00",bg:"#fdeed8"}, rejected:{t:"לא מאושר",c:"#c0392b",bg:"#fbe3e3"}
+    approved:{t:"מאושר",c:"#3f805d",bg:"#e3f3ea"}, approvedNoted:{t:"מאושר בכפוף להערות",c:"#2f7d8f",bg:"#e2f1f4"},
+    revise:{t:"להגשה חוזרת",c:"#8c6426",bg:"#fdeed8"}, rejected:{t:"לא מאושר",c:"#b94a48",bg:"#fae4e4"}
   };
   var ROLE_HE = { pm:"מנהל פרויקט", sub:"קבלן", client:"לקוח / אדריכלים", supervision:"פיקוח" };
   var APP_DIR = { pm:"app-pm", sub:"app-sub", client:"app-client", supervision:"app-client" };
@@ -484,16 +484,16 @@ AW.itemList = function(o){
     if(o.kind==="sd"){ var s=AW.SD_STATUS[r.status]||{t:r.status||"נדרש"}; return {t:s.t,c:s.c||"#5b5e66",bg:s.bg||"#f1f2f4"}; }
     var d=AW.DECISIONS[r.decision];
     if(d) return d;
-    return r.submitted ? {t:"הוגש",c:"#5b5e66",bg:"#eef2f7"} : {t:"טרם הוגש",c:"#9a9da5",bg:"#f4f5f7"};
+    return r.submitted ? {t:"הוגש",c:"#5b5e66",bg:"#eef3f7"} : {t:"טרם הוגש",c:"#9a9da5",bg:"#f4f5f7"};
   };
   // 06.11.26 — the subcontractor's list is plain: free search only, and each
   // row coloured by where it stands — submitted orange, approved green, not
   // approved red.
   var tone=function(r){
     var k = o.kind==="sd" ? r.status : (r.decision || (r.submitted ? "submitted" : ""));
-    if(k==="approved"||k==="approvedNoted") return {bg:"#e0f2e6",bd:"#b6dfc3"};
-    if(k==="rejected") return {bg:"#fde4e2",bd:"#f6c5c0"};
-    if(k==="submitted"||k==="revise"||k==="requested") return {bg:"#feecd6",bd:"#f6d3a5"};
+    if(k==="approved"||k==="approvedNoted") return {bg:"#e0f2e8",bd:"#b9dcc9"};
+    if(k==="rejected") return {bg:"#fbe5e4",bd:"#f5c2c1"};
+    if(k==="submitted"||k==="revise"||k==="requested") return {bg:"#fdeed7",bd:"#f6d6a5"};
     return null;
   };
   var h= o.simple ? '<div class="find"><input id="fq" type="search" placeholder="חיפוש חופשי" value="'+E(f.q||"")+'"></div>' :
@@ -618,8 +618,8 @@ AW.standardsSimple = function(list, withTrade){
     if(!da&&!dc) return 0; if(!da) return 1; if(!dc) return -1; return da<dc?-1:da>dc?1:0;
   });
   return list.map(function(it){
-    return '<div class="rec" style="padding:10px 12px'+(it.done?';background:#e0f2e6;border-color:#b6dfc3':'')+'">'+
-      (withTrade&&it.trade?'<div style="font-size:11.5px;font-weight:800;color:#1d4f91;margin-bottom:3px">קבלן '+E(AW.tradeHe(it.trade))+'</div>':'')+
+    return '<div class="rec" style="padding:10px 12px'+(it.done?';background:#e0f2e8;border-color:#b9dcc9':'')+'">'+
+      (withTrade&&it.trade?'<div style="font-size:11.5px;font-weight:800;color:#4a6a84;margin-bottom:3px">קבלן '+E(AW.tradeHe(it.trade))+'</div>':'')+
       '<div style="font-size:14px;font-weight:700;line-height:1.55;white-space:pre-wrap">'+E(it.text)+'</div>'+
       (it.date?'<div style="font-size:12px;color:var(--steel);margin-top:4px">תאריך לביצוע - <span class="num">'+E(AW.fmt(it.date))+'</span></div>':'')+
     '</div>';

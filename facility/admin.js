@@ -61,7 +61,7 @@ const CHAPTERS = [
   { k: "finishes", he: "רשימת חומרי גמר", icon: Layers, color: "#8B5E3C", kind: "finishes" },
   // 06.11.26 — who to call, and for what, once the keys are handed over: one
   // line per supplier of the finishes list, filled from the suppliers' library.
-  { k: "service", he: "פרטי מחלקת בדק", icon: Wrench, color: "#15803D", kind: "service" },
+  { k: "service", he: "פרטי מחלקת בדק", icon: Wrench, color: "#3F805D", kind: "service" },
   { k: "standards", he: "אישורי מכון התקנים", icon: BadgeCheck, color: "#2563EB", kind: "check", add: "הוספת אישור מכון תקנים", due: true, files: true, items: [
     ["si-921", "921 – תגובה בשריפה של חומרי בנייה"],
     ["si-931", "931 – אטומי אש"], ["si-1001", "1001 – מיזוג אוויר"], ["si-1001-7", "1001-7 – מיזוג אוויר"],
@@ -78,7 +78,7 @@ const CHAPTERS = [
     ["ct-main", "קבלן ראשי – א. וייס"], ["ct-water", "קבלן מערכות מים וביוב"], ["ct-elec", "קבלן חשמל, בודק חשמל ולוחות חשמל"],
     ["ct-hvac", "קבלן מיזוג אוויר"], ["ct-curtain", "קבלן וילונות אש"], ["ct-firestop", "מבצע אטומי אש"],
   ] },
-  { k: "fire", he: "אישור כבאות לאכלוס", icon: Flame, color: "#C0392B", kind: "check", items: [
+  { k: "fire", he: "אישור כבאות לאכלוס", icon: Flame, color: "#B94A48", kind: "check", items: [
     ["fd-safety", "אישור יועץ בטיחות"], ["fd-ops", "משטר הפעלות"],
   ] },
   { k: "systems", he: "תיקי מתקן – קבלני מערכות", icon: FolderOpen, color: "#EA7317", kind: "check", add: "הוספת קבלן מערכות", items: [
@@ -211,7 +211,7 @@ function serviceSuppliers(data) {
 
 // ----------------------------------------------------------------------------- styles
 const css = `
-.fac{font-family:'Assistant','Inter',sans-serif;color:var(--ink,#17181c);font-size:14px;width:100%;box-sizing:border-box;max-width:1100px;margin:0 auto;padding:0 16px 28px}
+.fac{font-family:'DM Sans','Rubik',sans-serif;color:var(--ink,#333333);font-size:14px;width:100%;box-sizing:border-box;max-width:1100px;margin:0 auto;padding:0 16px 28px}
 .fac .facHead{display:flex;align-items:center;justify-content:center;gap:10px;margin:4px 0 12px;flex-wrap:wrap;text-align:center}
 .fac .facHead h2{font-size:19px;font-weight:800;margin:0}
 .fac .facHead .facSub{font-size:12.5px;color:var(--steel,#5b5e66);font-weight:600}
@@ -220,74 +220,74 @@ const css = `
 /* 06.11.26 — the cubes carry their name and a progress line at the foot that
    turns green as the table is ticked; no counts. */
 .fac .facProg{position:absolute;left:12px;right:12px;bottom:7px;height:4px;border-radius:99px;background:var(--line-soft,#eceef1);overflow:hidden}
-.fac .facProg>i{display:block;height:100%;background:#43a06b}
+.fac .facProg>i{display:block;height:100%;background:#5a9a76}
 .fac .facCount{font-size:10.5px;color:var(--mist,#9a9da5);font-weight:600;margin-top:2px}
-.fac .dashCard.facAllDone{border-color:#9fd3ae;background:#f2faf4}
-.fac .facBar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:var(--surface,#fff);border:1px solid var(--line,#e6e6e9);border-radius:12px;padding:8px 12px;margin-bottom:10px}
-.fac .facFrame{background:var(--surface,#fff);border:1px solid var(--line,#e6e6e9);border-radius:14px;padding:14px 16px;width:100%;min-height:620px;box-sizing:border-box}
-.fac .facFrame>.facBar:first-child{border:0;border-bottom:1px solid var(--line,#e6e6e9);border-radius:0;padding:0 0 10px;margin-bottom:12px}
+.fac .dashCard.facAllDone{border-color:#a1d1b7;background:#f2faf6}
+.fac .facBar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:var(--surface,#fff);border:1px solid var(--line,#dadada);border-radius:12px;padding:8px 12px;margin-bottom:10px}
+.fac .facFrame{background:var(--surface,#fff);border:1px solid var(--line,#dadada);border-radius:14px;padding:14px 16px;width:100%;min-height:620px;box-sizing:border-box}
+.fac .facFrame>.facBar:first-child{border:0;border-bottom:1px solid var(--line,#dadada);border-radius:0;padding:0 0 10px;margin-bottom:12px}
 .fac .facFrame .panel{box-shadow:none;border:0;padding:0;margin:0;width:100%;max-width:none;background:transparent}
 .fac .facFrame .contactsAdminBar{margin-top:0}
 .fac .facBack{display:inline-flex;align-items:center;gap:4px;border:0;background:transparent;color:#8a8d94;font:inherit;font-size:13px;font-weight:700;cursor:pointer;padding:2px 4px;margin:0 0 6px;border-radius:6px}
 .fac .facBack:hover{color:#3f434b;background:#f2f3f6}
 .fac .facBar .facTitle{font-weight:800;font-size:15px;margin-inline-end:auto;display:flex;align-items:center;gap:8px}
-.fac .facBtn{display:inline-flex;align-items:center;gap:6px;font:inherit;font-size:13px;font-weight:600;padding:6px 12px;border-radius:9px;border:1px solid var(--line,#e6e6e9);background:#fff;color:var(--ink,#17181c);cursor:pointer}
-.fac .facBtn:hover{border-color:var(--accent,#17181c)}
-.fac .facBtn.primary{background:var(--accent,#17181c);border-color:var(--accent,#17181c);color:#fff}
+.fac .facBtn{display:inline-flex;align-items:center;gap:6px;font:inherit;font-size:13px;font-weight:600;padding:6px 12px;border-radius:9px;border:1px solid var(--line,#dadada);background:#fff;color:var(--ink,#333333);cursor:pointer}
+.fac .facBtn:hover{border-color:var(--accent,#333333)}
+.fac .facBtn.primary{background:var(--accent,#333333);border-color:var(--accent,#333333);color:#fff}
 .fac .facBtn.icon{padding:6px 8px}
 .fac .facBtn:disabled{opacity:.45;cursor:default}
-.fac .facWin{background:var(--surface,#fff);border:1px solid var(--line,#e6e6e9);border-radius:12px;overflow:auto}
+.fac .facWin{background:var(--surface,#fff);border:1px solid var(--line,#dadada);border-radius:12px;overflow:auto}
 .fac table{border-collapse:collapse;width:100%}
-.fac th{background:#f4f6f9;font-weight:800;font-size:12.5px;padding:8px 10px;border-bottom:1px solid var(--line,#e6e6e9);white-space:nowrap;text-align:center}
-.fac td{padding:7px 10px;border-bottom:1px solid var(--line,#e6e6e9);text-align:center;vertical-align:middle;font-size:13.5px}
+.fac th{background:#f4f7f9;font-weight:800;font-size:12.5px;padding:8px 10px;border-bottom:1px solid var(--line,#dadada);white-space:nowrap;text-align:center}
+.fac td{padding:7px 10px;border-bottom:1px solid var(--line,#dadada);text-align:center;vertical-align:middle;font-size:13.5px}
 .fac td.lbl{text-align:start;font-weight:600}
 .fac td.num{color:var(--mist,#9a9da5);width:44px;font-variant-numeric:tabular-nums}
-.fac tr.ok td{background:#e3f3e6}
+.fac tr.ok td{background:#e3f3ea}
 .fac tr.na td{background:#f4f4f6;color:#a6a9b0}
 .fac tr.na td.lbl{text-decoration:line-through;text-decoration-color:#c9ccd2}
-.fac input[type=checkbox]{width:17px;height:17px;cursor:pointer;accent-color:#1f7a3e}
+.fac input[type=checkbox]{width:17px;height:17px;cursor:pointer;accent-color:#3f805d}
 .fac tr.na input.doneBox{cursor:not-allowed}
 .fac input.naBox{accent-color:#8a8d94}
-.fac .facIn{width:100%;min-width:90px;border:1px solid var(--line,#e6e6e9);border-radius:7px;padding:5px 8px;font:inherit;font-size:13px;background:#fff}
+.fac .facIn{width:100%;min-width:90px;border:1px solid var(--line,#dadada);border-radius:7px;padding:5px 8px;font:inherit;font-size:13px;background:#fff}
 .fac tr.na .facIn{background:transparent;color:inherit}
 .fac .facFilesCell{min-width:150px}
 .fac .facFiles{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:4px}
-.fac .facFile{display:inline-flex;align-items:center;gap:2px;background:#eef3fb;border:1px solid #d5e0f2;border-radius:999px;padding:1px 4px 1px 8px;max-width:180px}
-.fac .facFileName{border:0;background:transparent;font:inherit;font-size:12px;font-weight:700;color:#1A559E;cursor:pointer;display:inline-flex;align-items:center;gap:4px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;max-width:150px;padding:0}
+.fac .facFile{display:inline-flex;align-items:center;gap:2px;background:#f0f5f9;border:1px solid #d7e5f0;border-radius:999px;padding:1px 4px 1px 8px;max-width:180px}
+.fac .facFileName{border:0;background:transparent;font:inherit;font-size:12px;font-weight:700;color:#4A6A84;cursor:pointer;display:inline-flex;align-items:center;gap:4px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;max-width:150px;padding:0}
 .fac .facFileX{border:0;background:transparent;cursor:pointer;color:#8a8d94;display:inline-flex;padding:2px}
-.fac .facFileX:hover{color:#b02a37}
-.fac .facUp{display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:7px;cursor:pointer;color:#1f2a44}
+.fac .facFileX:hover{color:#b94a48}
+.fac .facUp{display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:7px;cursor:pointer;color:#2d3c4a}
 .fac .facUp:hover{background:#eceef2}.fac .facUp.busy{opacity:.4;pointer-events:none}
-.facViewScrim{position:fixed;inset:0;background:rgba(15,18,25,.55);z-index:9999;display:flex;align-items:center;justify-content:center;padding:20px}
-.facView{background:#fff;border-radius:14px;width:min(1000px,96vw);height:min(88vh,1100px);display:flex;flex-direction:column;overflow:hidden;box-shadow:0 20px 60px rgba(0,0,0,.3);font-family:'Assistant','Inter',sans-serif}
-.facViewBar{display:flex;align-items:center;gap:8px;padding:10px 14px;border-bottom:1px solid #e6e6e9}
+.facViewScrim{position:fixed;inset:0;background:;z-index:9999;display:flex;align-items:center;justify-content:center;padding:20px}
+.facView{background:#fff;border-radius:14px;width:min(1000px,96vw);height:min(88vh,1100px);display:flex;flex-direction:column;overflow:hidden;box-shadow:0 20px 60px ;font-family:'DM Sans','Rubik',sans-serif}
+.facViewBar{display:flex;align-items:center;gap:8px;padding:10px 14px;border-bottom:1px solid #dadada}
 .facViewName{flex:1;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:14px}
 .facViewBar a.facBtn{text-decoration:none;color:inherit}
 .facViewBody{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;background:#f4f5f7}
 .facViewBody iframe{width:100%;height:100%;border:0;background:#fff}
 .facViewBody img{max-width:100%;max-height:100%;object-fit:contain}
-.fac .tri{min-width:34px;height:28px;border-radius:7px;border:1px solid var(--line,#e6e6e9);background:#fff;font:inherit;font-weight:800;cursor:pointer;color:#1f7a3e}
-.fac .tri.v{background:#cfeAd6;border-color:#9fd3ae}
+.fac .tri{min-width:34px;height:28px;border-radius:7px;border:1px solid var(--line,#dadada);background:#fff;font:inherit;font-weight:800;cursor:pointer;color:#3f805d}
+.fac .tri.v{background:#cfeadb;border-color:#a1d1b7}
 .fac .tri.na{background:#eceef2;color:#8a8d94;font-size:11px;font-weight:700}
-.fac td.cellV{background:#e3f3e6}
+.fac td.cellV{background:#e3f3ea}
 .fac td.cellNa{background:#f4f4f6}
 .fac .facLegend{display:flex;gap:14px;justify-content:center;flex-wrap:wrap;font-size:12px;color:var(--steel,#5b5e66);margin:8px 0 0}
 .fac .facLegend i{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-2px;margin-inline-end:5px;border:1px solid #d9dce2}
 .fac .facSave{display:flex;justify-content:center;align-items:center;gap:10px;margin-top:14px}
-.fac .facSaved{font-size:12.5px;color:#1f7a3e;font-weight:700}
-.fac .facErr{color:#b02a37;font-weight:600;font-size:13px;text-align:center;margin:10px 0}
-.fac .facMsg{background:#fff;border:1px solid var(--line,#e6e6e9);border-radius:12px;padding:10px 12px;margin-bottom:10px}
+.fac .facSaved{font-size:12.5px;color:#3f805d;font-weight:700}
+.fac .facErr{color:#b94a48;font-weight:600;font-size:13px;text-align:center;margin:10px 0}
+.fac .facMsg{background:#fff;border:1px solid var(--line,#dadada);border-radius:12px;padding:10px 12px;margin-bottom:10px}
 .fac .facMsg pre{white-space:pre-wrap;font:inherit;font-size:13px;margin:6px 0 0;line-height:1.55}
-.fac .facMsg textarea{width:100%;min-height:200px;font:inherit;font-size:13px;border:1px solid var(--line,#e6e6e9);border-radius:8px;padding:8px;line-height:1.55}
-.fac .facScrim{position:fixed;inset:0;background:rgba(16,17,20,.32);z-index:880;display:flex;align-items:center;justify-content:center;padding:16px}
-.fac .facMailWin{background:#fff;border-radius:14px;box-shadow:0 18px 48px rgba(0,0,0,.22);width:min(560px,100%);max-height:86vh;overflow:auto;padding:14px 16px;position:relative}
+.fac .facMsg textarea{width:100%;min-height:200px;font:inherit;font-size:13px;border:1px solid var(--line,#dadada);border-radius:8px;padding:8px;line-height:1.55}
+.fac .facScrim{position:fixed;inset:0;background:;z-index:880;display:flex;align-items:center;justify-content:center;padding:16px}
+.fac .facMailWin{background:#fff;border-radius:14px;box-shadow:0 18px 48px ;width:min(560px,100%);max-height:86vh;overflow:auto;padding:14px 16px;position:relative}
 .fac .facMailWin h3{margin:0 0 12px;text-align:center;font-size:16px;font-weight:800}
 .fac .facMailWin .x{position:absolute;top:10px;inset-inline-end:10px;border:0;background:none;cursor:pointer;color:#8a8d94;display:flex}
 .fac .facMailOpts{display:flex;flex-direction:column;gap:8px;max-width:300px;margin:0 auto}
 .fac .facMailOpts .facBtn{justify-content:flex-start;padding:9px 14px;font-size:14px}
-.fac .facMailOpts .facBtn.on{border-color:var(--accent,#17181c);background:#f4f6f9}
-.fac .facMailWin pre{white-space:pre-wrap;font:inherit;font-size:13px;line-height:1.55;background:#fafbfc;border:1px solid var(--line,#e6e6e9);border-radius:10px;padding:10px;margin:12px 0 0}
-.fac .facMailWin textarea{width:100%;min-height:240px;font:inherit;font-size:13px;border:1px solid var(--line,#e6e6e9);border-radius:10px;padding:10px;line-height:1.55;margin-top:12px;box-sizing:border-box}
+.fac .facMailOpts .facBtn.on{border-color:var(--accent,#333333);background:#f4f7f9}
+.fac .facMailWin pre{white-space:pre-wrap;font:inherit;font-size:13px;line-height:1.55;background:#fafbfc;border:1px solid var(--line,#dadada);border-radius:10px;padding:10px;margin:12px 0 0}
+.fac .facMailWin textarea{width:100%;min-height:240px;font:inherit;font-size:13px;border:1px solid var(--line,#dadada);border-radius:10px;padding:10px;line-height:1.55;margin-top:12px;box-sizing:border-box}
 .fac table.svcTbl{table-layout:fixed}
 .fac table.svcTbl th{white-space:normal;line-height:1.2;padding:7px 5px;font-size:12px}
 .fac table.svcTbl td{padding:8px 6px;vertical-align:middle;text-align:center}
@@ -306,38 +306,38 @@ const css = `
 .fac .svcLogo:hover{border-color:#8a8d94}
 .fac .svcLogo:hover .finPicX{display:flex}
 .fac .svcName{font-weight:800;font-size:13.5px;text-align:center}
-.fac .svcLib{font-size:11px;font-weight:700;color:#15803D;margin-top:3px;text-align:center}
-.fac .svcLib.new{color:#b26b00}
+.fac .svcLib{font-size:11px;font-weight:700;color:#3F805D;margin-top:3px;text-align:center}
+.fac .svcLib.new{color:#8c6426}
 .fac .svcPpl{font-size:12px;text-align:center;line-height:1.45}
 .fac .svcPpl .p{padding:2px 0;border-bottom:1px solid #f0f0f2}
 .fac .svcPpl .p:last-child{border-bottom:0}
 .fac .svcPpl b{font-size:12.5px}
 .fac .svcPpl a{color:inherit;text-decoration:none}
 .fac .svcWar{font-size:12.5px;text-align:center}
-.fac .svcWar .ok{display:inline-flex;align-items:center;gap:4px;color:#1f7a3e;font-weight:800;margin-bottom:3px}
+.fac .svcWar .ok{display:inline-flex;align-items:center;gap:4px;color:#3f805d;font-weight:800;margin-bottom:3px}
 .fac .svcWar div.m{direction:ltr;text-align:center;font-weight:700;line-height:1.5}
-.fac td.svcWarOn{background:#e3f3e6}
+.fac td.svcWarOn{background:#e3f3ea}
 .fac .facSvc td{background:#fafbfc;padding:10px}
 .fac .facSvcGrid{display:grid;grid-template-columns:repeat(4,minmax(120px,1fr));gap:8px;align-items:end;max-width:820px;margin:0 auto}
 .fac .facSvcGrid label{display:flex;flex-direction:column;gap:3px;font-size:11.5px;font-weight:700;color:var(--steel,#5b5e66);text-align:start}
 .fac .facFloors{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
-.fac .chip{display:inline-flex;align-items:center;gap:4px;padding:3px 8px;border-radius:99px;background:#eef1f5;font-weight:700;font-size:12.5px}
+.fac .chip{display:inline-flex;align-items:center;gap:4px;padding:3px 8px;border-radius:99px;background:#eef2f5;font-weight:700;font-size:12.5px}
 .fac .chip button{border:0;background:none;cursor:pointer;padding:0;color:#8a8d94;display:flex}
 .fac .facEmpty{padding:22px;text-align:center;color:var(--mist,#9a9da5)}
-.fac .facToast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:#101114;color:#fff;padding:9px 16px;border-radius:10px;font-weight:600;font-size:13px;z-index:900}
-.fac .facPick{background:#fff;border:1px solid var(--line,#e6e6e9);border-radius:12px;padding:10px 12px;margin-bottom:10px}
+.fac .facToast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:#354d61;color:#fff;padding:9px 16px;border-radius:10px;font-weight:600;font-size:13px;z-index:900}
+.fac .facPick{background:#fff;border:1px solid var(--line,#dadada);border-radius:12px;padding:10px 12px;margin-bottom:10px}
 .fac .facPickBar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:8px}
-.fac .facPickSearch{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line,#e6e6e9);border-radius:8px;padding:4px 8px}
+.fac .facPickSearch{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line,#dadada);border-radius:8px;padding:4px 8px}
 .fac .facPickSearch input{border:0;outline:0;font:inherit;font-size:13px;min-width:160px}
 .fac .facPickAll{display:inline-flex;align-items:center;gap:6px;font-weight:700;font-size:13px;cursor:pointer;margin-inline-start:auto}
-.fac .facPickList{max-height:340px;overflow:auto;border:1px solid var(--line,#e6e6e9);border-radius:10px}
+.fac .facPickList{max-height:340px;overflow:auto;border:1px solid var(--line,#dadada);border-radius:10px}
 .fac .facPickRow{display:grid;grid-template-columns:22px 130px 90px 1fr 150px 52px;gap:8px;align-items:center;padding:6px 10px;border-bottom:1px solid #f0f0f2;cursor:pointer;font-size:13px}
-.fac .facPickRow:hover{background:#f5f7fb}
+.fac .facPickRow:hover{background:#f5f8fb}
 .fac .facPickRow .pic,.fac .finPic{width:46px;height:38px;border-radius:6px;border:1px solid #e3e5ea;background:#f6f7f9;display:flex;align-items:center;justify-content:center;overflow:hidden;margin:0 auto}
 .fac .facPickRow .pic img,.fac .finPic img{width:100%;height:100%;object-fit:contain;background:#fff}
 .fac .finPic{cursor:pointer;color:#a6a9b0;position:relative}
 .fac .finPic:hover{border-color:#8a8d94}
-.fac .finPicX{position:absolute;top:-1px;inset-inline-end:-1px;border:0;background:#fff;border-radius:0 6px 0 6px;padding:1px;cursor:pointer;display:none;color:#b02a37}
+.fac .finPicX{position:absolute;top:-1px;inset-inline-end:-1px;border:0;background:#fff;border-radius:0 6px 0 6px;padding:1px;cursor:pointer;display:none;color:#b94a48}
 .fac .finPic:hover .finPicX{display:flex}
 .fac td.finNote{min-width:150px}
 .fac table.finTbl th{white-space:normal;line-height:1.2;padding:7px 5px;font-size:12px}
@@ -346,12 +346,12 @@ const css = `
 .fac table.finTbl td.lbl{min-width:170px}
 /* 08.11.26 — the finishes table: what came from LLI as text (two lines a row),
    round ticks, narrow tick columns, the heading fixed while the rows scroll. */
-.fac .finSearch{display:flex;align-items:center;gap:6px;border:1px solid var(--line,#e6e6e9);border-radius:9px;padding:5px 10px;margin:0 0 8px;max-width:360px;background:#fff}
+.fac .finSearch{display:flex;align-items:center;gap:6px;border:1px solid var(--line,#dadada);border-radius:9px;padding:5px 10px;margin:0 0 8px;max-width:360px;background:#fff}
 .fac .finSearch input{border:0;outline:0;font:inherit;font-size:13px;flex:1;min-width:0;background:transparent}
 .fac .finSearch button{border:0;background:none;cursor:pointer;color:#8a8d94;display:flex;padding:0}
 .fac .facWin.finWin{max-height:calc(100vh - 210px);overflow:auto}
 .fac table.finTbl{table-layout:auto}
-.fac table.finTbl thead th{position:sticky;top:0;z-index:3;background:#f4f6f9;box-shadow:0 1px 0 var(--line,#e6e6e9)}
+.fac table.finTbl thead th{position:sticky;top:0;z-index:3;background:#f4f7f9;box-shadow:0 1px 0 var(--line,#dadada)}
 .fac table.finTbl td{height:58px;padding:5px 6px}
 .fac table.finTbl th.fK,.fac table.finTbl td.fK{width:62px;padding-inline:2px}
 .fac table.finTbl th.fK{font-size:11px}
@@ -364,7 +364,7 @@ const css = `
 .fac .finTx{font-size:13px;line-height:1.35;white-space:pre-wrap;word-break:break-word}
 .fac .finTx.m{font-weight:800;white-space:nowrap}
 .fac .finTx.d{text-align:start;font-weight:600}
-.fac .finGone{display:inline-block;margin-top:3px;font-size:11px;font-weight:700;color:#b26b00;background:#fdf1dc;border-radius:99px;padding:1px 8px}
+.fac .finGone{display:inline-block;margin-top:3px;font-size:11px;font-weight:700;color:#8c6426;background:#fdf0dc;border-radius:99px;padding:1px 8px}
 .fac .finPic.ro{cursor:default}
 .fac .finPic.ro:hover{border-color:#e3e5ea}
 .fac table.finTbl .tri{min-width:0;width:30px;height:30px;border-radius:50%;padding:0;display:inline-flex;align-items:center;justify-content:center}
@@ -375,7 +375,7 @@ const css = `
 .fac table.finTbl th:first-child,.fac table.finTbl td:first-child{border-inline-start:0}
 .fac .finK{display:flex;align-items:center;justify-content:center;gap:3px}
 .fac .finEye{border:0;background:none;cursor:pointer;color:#c3c6cc;display:flex;padding:2px}
-.fac .finEye.on{color:#1d3f7a}
+.fac .finEye.on{color:#354e62}
 .fac .svcWin{width:min(620px,100%)}
 .fac .svcHead{display:flex;align-items:center;gap:8px;justify-content:center;position:relative;margin-bottom:12px;font-size:15px}
 .fac .svcX{border:0;background:none;cursor:pointer;color:#5b5e66;display:flex;padding:2px;position:absolute;right:0;top:50%;transform:translateY(-50%)}
@@ -799,11 +799,11 @@ function CheckChapter({ ch, data, edit, bar, projectName, flash, boardExport, pr
           <td><input type="checkbox" className="doneBox" checked=${!!s.done} disabled=${!!s.na} onChange=${(e) => set(it.id, { done: e.target.checked })} /></td>
           <td><input type="checkbox" className="naBox" checked=${!!s.na} onChange=${(e) => set(it.id, { na: e.target.checked })} /></td>
           <td style=${{ minWidth: 180 }}><input className="facIn" value=${s.note || ""} placeholder=${s.na ? "סיבה" : ""} onChange=${(e) => set(it.id, { note: e.target.value })} /></td>
-          <td style=${{ width: 40 }}>${it.custom && html`<button type="button" className="facBtn icon" title="הסרה" onClick=${() => remove(it.id)}><${Trash2} size=${14} color="#b02a37" /></button>`}</td>
+          <td style=${{ width: 40 }}>${it.custom && html`<button type="button" className="facBtn icon" title="הסרה" onClick=${() => remove(it.id)}><${Trash2} size=${14} color="#b94a48" /></button>`}</td>
         </tr>`;
       })}</tbody>
     </table></div>
-    <div className="facLegend"><span><i style=${{ background: "#e3f3e6" }} />בוצע</span><span><i style=${{ background: "#f4f4f6" }} />לא רלוונטי — לא נספר</span></div>
+    <div className="facLegend"><span><i style=${{ background: "#e3f3ea" }} />בוצע</span><span><i style=${{ background: "#f4f4f6" }} />לא רלוונטי — לא נספר</span></div>
     ${viewing && html`<${FacFileView} file=${viewing} onClose=${() => setViewing(null)} />`}<//>`;
 }
 
@@ -1015,7 +1015,7 @@ function FinishesChapter({ data, edit, bar, projectName, print, flash, lliItems,
         <button type="button" className="facBtn icon" title="סגירה" onClick=${() => setPicking(false)}><${X} size=${15} /></button>
       </div>
       ${avail.length === 0 && html`<p className="facEmpty">כל המוצרים של LLI כבר ברשימה.</p>`}
-      ${shownAvail.length > 0 && html`<div className="facPickRow" style=${{ cursor: "default", fontWeight: 800, fontSize: 12, color: "#5b5e66", background: "#f4f6f9" }}>
+      ${shownAvail.length > 0 && html`<div className="facPickRow" style=${{ cursor: "default", fontWeight: 800, fontSize: 12, color: "#5b5e66", background: "#f4f7f9" }}>
         <span></span><span className="c">קטגוריה</span><span className="m">איפיון</span><span>תיאור הסעיף</span><span className="s">ספק</span><span style=${{ textAlign: "center" }}>תמונה</span></div>`}
       <div className="facPickList">${shownAvail.map((it) => html`<label key=${it.code} className="facPickRow">
         <input type="checkbox" checked=${!!pick[it.code]} onChange=${(e) => setPick({ ...pick, [it.code]: e.target.checked })} />
@@ -1081,7 +1081,7 @@ function FinishesChapter({ data, edit, bar, projectName, print, flash, lliItems,
             <td className="fA" style=${{ whiteSpace: "nowrap" }}>
               ${mailOf(r.supplier) && html`<button type="button" className="facBtn icon" title="מייל לספק"
                 onClick=${() => openMail({ to: mailOf(r.supplier), subject, body: finMsg })}><${Mail} size=${14} /></button>`}
-              <button type="button" className="facBtn icon" title="הסרה" onClick=${() => remove(r)}><${Trash2} size=${14} color="#b02a37" /></button>
+              <button type="button" className="facBtn icon" title="הסרה" onClick=${() => remove(r)}><${Trash2} size=${14} color="#b94a48" /></button>
             </td>
           </tr>`;
         })}
@@ -1092,7 +1092,7 @@ function FinishesChapter({ data, edit, bar, projectName, print, flash, lliItems,
         na=${(() => { const r = rows.find((x) => x.id === svcFor.rowId); return !!r && finCell(r, "service", lib) === "na"; })()}
         onNa=${() => { const id = svcFor.rowId; patch(id, (x) => ({ ...x, cells: { ...(x.cells || {}), service: ((x.cells || {}).service === "na" ? "" : "na") } })); setSvcFor(null); }} /></div></div>`}
     <div className="facLegend">
-      <span><i style=${{ background: "#cfead6", borderRadius: "50%" }} />V — התקבל</span>
+      <span><i style=${{ background: "#cfeadb", borderRadius: "50%" }} />V — התקבל</span>
       <span><i style=${{ background: "#e9ebef", borderRadius: "50%" }} />לא רלוונטי</span>
       <span>פרטי מחלקת בדק שבמאגר הספקים מסומנים V מעצמם · העין מציגה אותם</span>
     </div><//>`;
@@ -1292,7 +1292,7 @@ function SvcRow({ i, name, lib, reloadLib, flash, projectId, people, warranty, w
         : html`<span style=${{ color: "#a6a9b0" }}>—</span>`}</div></td>
     <td className="svcNoteCell"><textarea className="facIn svcNote" placeholder="הערות" value=${note}
       onChange=${(e) => onNote(e.target.value)} /></td>
-    <td><button type="button" className="facBtn icon" title="הורדה מהרשימה" onClick=${onHide}><${Trash2} size=${14} color="#b02a37" /></button></td>
+    <td><button type="button" className="facBtn icon" title="הורדה מהרשימה" onClick=${onHide}><${Trash2} size=${14} color="#b94a48" /></button></td>
   </tr>`;
 }
 
@@ -1355,7 +1355,7 @@ function AsMadeChapter({ ch, data, edit, bar, floors, projectName, flash, boardE
         </tr>`;
       })}</tbody>
     </table></div>
-    <div className="facLegend"><span><i style=${{ background: "#e3f3e6" }} />הקומה סומנה — השורה ירוקה כשכל הקומות סומנו</span><span><i style=${{ background: "#f4f4f6" }} />לא רלוונטי — לא נספר</span></div><//>`}<//>`;
+    <div className="facLegend"><span><i style=${{ background: "#e3f3ea" }} />הקומה סומנה — השורה ירוקה כשכל הקומות סומנו</span><span><i style=${{ background: "#f4f4f6" }} />לא רלוונטי — לא נספר</span></div><//>`}<//>`;
 }
 
 // ----------------------------------------------------------------------------- service-department sheet (PDF)
@@ -1369,7 +1369,7 @@ export function makeFacilityPrint({ projectName, brand, accent, paginateJs, when
     // products whose warranty came in.
     serviceBook(list) {
       const b = brand || {};
-      const acc = accent || "#14265e";
+      const acc = accent || "#354d61";
       const tel = (x) => (x ? `<a href="tel:${esc(String(x).replace(/[^0-9+]/g, ""))}">${esc(x)}</a>` : "");
       const mail = (x) => (x ? `<a href="mailto:${esc(x)}">${esc(x)}</a>` : "");
       const nl = (x) => esc(x).replace(/\n/g, "<br>");
@@ -1404,9 +1404,9 @@ export function makeFacilityPrint({ projectName, brand, accent, paginateJs, when
       const footBlock = b.footerImg ? `<div class="footImg" id="footimg"><img src="${b.footerImg}" alt="footer"></div>` : "";
       const title = "פרטי מחלקת בדק ושירות";
       const doc = `<!doctype html><html dir="rtl" lang="he"><head><meta charset="utf-8"><title>${esc(`${projectName || ""} - ${title}`)}</title><style>
-@import url('https://fonts.googleapis.com/css2?family=Assistant:wght@400;500;600;700;800&family=Inter:wght@500;600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;600;700;800&family=DM+Sans:wght@500;600;700&display=swap');
 ${printSheetCss({ landscape: false, accent: acc })}
-body { font-family: 'Assistant', 'Inter', Arial, sans-serif; color: #17181c; direction: rtl; }
+body { font-family: 'DM Sans', 'Rubik', Arial, sans-serif; color: #333333; direction: rtl; }
 .hdr { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 12px; border-bottom: 2.5px solid #d5d9df; padding-bottom: 10px; margin-bottom: 12px; }
 .hdr img { max-height: 44px; max-width: 140px; object-fit: contain; justify-self: start; }
 .hdr img.clientLogo { justify-self: end; }
@@ -1420,12 +1420,12 @@ tr.top td { padding: 14px 8px 12px; border-bottom: 0; }
 .supTop { display: flex; flex-direction: column; align-items: center; gap: 8px; }
 .supTop img { max-height: 70px; max-width: 220px; object-fit: contain; }
 .supName { font-size: 20px; font-weight: 800; color: ${acc}; }
-tr.grp td { background: #eef1f6; color: ${acc}; font-weight: 800; font-size: 11.5px; padding: 5px 8px; border-bottom: 1.5px solid ${acc}; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+tr.grp td { background: #eef2f6; color: ${acc}; font-weight: 800; font-size: 11.5px; padding: 5px 8px; border-bottom: 1.5px solid ${acc}; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 td.k { font-weight: 700; color: #3f434b; }
 td.mk { direction: ltr; text-align: right; }
-tr.war td { background: #f0f8f2; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+tr.war td { background: #f0f8f4; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 td.muted { color: #9aa3af; }
-a { color: #17181c; text-decoration: none; }
+a { color: #333333; text-decoration: none; }
 </style></head><body><div id="src">
 <div class="hdr">${logo}<div class="ttlWrap"><div class="ttl">${esc(projectName || "")}</div><div class="sub">${esc(title)}</div></div>${clientLogo}</div>
 <table><colgroup><col style="width:30%"><col style="width:70%"></colgroup><tbody>${rows.join("")}</tbody></table>
@@ -1437,7 +1437,7 @@ ${footBlock}</div><div id="pages"></div>${paginateJs ? paginateJs(printedStampTe
     },
     serviceSheet(list) {
       const b = brand || {};
-      const acc = accent || "#14265e";
+      const acc = accent || "#354d61";
       const rows = (list || []).map((s) => {
         const v = s.service || {};
         const tel = (x) => (x ? `<a href="tel:${esc(String(x).replace(/[^0-9+]/g, ""))}">${esc(x)}</a>` : "");
@@ -1448,9 +1448,9 @@ ${footBlock}</div><div id="pages"></div>${paginateJs ? paginateJs(printedStampTe
       const footBlock = b.footerImg ? `<div class="footImg" id="footimg"><img src="${b.footerImg}" alt="footer"></div>` : "";
       const title = "פרטי מחלקת בדק ושירות";
       const doc = `<!doctype html><html dir="rtl" lang="he"><head><meta charset="utf-8"><title>${esc(`${projectName || ""} - ${title}`)}</title><style>
-@import url('https://fonts.googleapis.com/css2?family=Assistant:wght@400;500;600;700;800&family=Inter:wght@500;600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;600;700;800&family=DM+Sans:wght@500;600;700&display=swap');
 ${printSheetCss({ landscape: false, accent: acc })}
-body { font-family: 'Assistant', 'Inter', Arial, sans-serif; color: #17181c; direction: rtl; }
+body { font-family: 'DM Sans', 'Rubik', Arial, sans-serif; color: #333333; direction: rtl; }
 .hdr { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 12px; border-bottom: 2.5px solid #d5d9df; padding-bottom: 10px; margin-bottom: 14px; }
 .hdr img { max-height: 44px; max-width: 140px; object-fit: contain; justify-self: start; }
 .hdr img.clientLogo { justify-self: end; }
@@ -1460,7 +1460,7 @@ body { font-family: 'Assistant', 'Inter', Arial, sans-serif; color: #17181c; dir
 table { width: 100%; border-collapse: collapse; table-layout: fixed; }
 td { font-size: 9px; padding: 5px 4px; border-bottom: 1px solid #f0f0f2; text-align: center; vertical-align: middle; word-break: break-word; }
 tr.hd td { background: ${acc}; color: #fff; font-weight: 800; }
-a { color: #17181c; text-decoration: none; }
+a { color: #333333; text-decoration: none; }
 </style></head><body><div id="src">
 <div class="hdr">${logo}<div class="ttlWrap"><div class="ttl">${esc(projectName || "")}</div><div class="sub">${esc(title)}</div></div>${clientLogo}</div>
 <table><colgroup><col style="width:18%"><col style="width:18%"><col style="width:17%"><col style="width:14%"><col style="width:14%"><col style="width:19%"></colgroup><tbody>

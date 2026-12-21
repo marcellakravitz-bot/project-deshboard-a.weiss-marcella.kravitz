@@ -3,12 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#101114">
+<meta name="theme-color" content="#354d61">
 <meta name="robots" content="noindex, nofollow">
 <title>אישור מסמך · א. וייס הנדסה</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Assistant:wght@400;500;600;700;800&family=Inter:wght@400;500;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;600;700;800&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
 
 <script type="importmap">
 {
@@ -24,19 +24,19 @@
 
 <style>
   :root{
-    --ink:#17181c; --steel:#5b5e66; --mist:#9a9da5;
-    --line:#e6e6e9; --line-soft:#f0f0f2; --surface:#ffffff; --bg:#f6f6f7;
-    --panel:#101114; --navy:#103460; --ok:#1a7f4b; --warn:#e08a12; --bad:#d02f2f;
+    --ink:#333333; --steel:#5b5e66; --mist:#9a9da5;
+    --line:#dadada; --line-soft:#f0f0f2; --surface:#ffffff; --bg:#f6f6f7;
+    --panel:#354d61; --navy:#354d61; --ok:#3f805d; --warn:#c68d35; --bad:#b94a48;
     --radius:14px;
     /* signCss asks the page it lands on for these three as well. Without them
        the borders and hovers of the signing screen simply do not paint, and
        nothing says so. (15.9.26) */
-    --accent:#17181c; --accent-ink:#000000; --accent-soft:#eceef1;
+    --accent:#333333; --accent-ink:#000000; --accent-soft:#eceef1;
   }
   *{box-sizing:border-box}
   html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);
-    font-family:'Assistant','Inter',sans-serif;-webkit-text-size-adjust:100%}
-  .num{font-family:'Inter',sans-serif;font-variant-numeric:tabular-nums;direction:ltr;unicode-bidi:isolate}
+    font-family:'DM Sans','Rubik',sans-serif;-webkit-text-size-adjust:100%}
+  .num{font-family:'DM Sans',sans-serif;font-variant-numeric:tabular-nums;direction:ltr;unicode-bidi:isolate}
   .bar{position:sticky;top:0;z-index:5;background:var(--panel);color:#fff;
     padding:calc(env(safe-area-inset-top, 0px) + 12px) 18px 12px;
     display:flex;align-items:center;justify-content:center;min-height:52px}
@@ -56,7 +56,7 @@
   .file{display:flex;align-items:center;gap:8px;border:1px solid var(--line);
     border-radius:10px;padding:10px 14px;background:#fafbfc;text-decoration:none;
     color:var(--ink);font-size:13px;font-weight:700;cursor:pointer;font-family:inherit}
-  .file:hover{background:#f2f5f9}
+  .file:hover{background:#f2f6f9}
   .file[disabled]{opacity:.6;cursor:default}
   .grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
   @media (max-width:640px){ .grid2{grid-template-columns:1fr} }
@@ -68,7 +68,7 @@
   .dec{display:flex;align-items:center;gap:10px;border:1px solid var(--line);
     border-radius:12px;padding:12px 14px;cursor:pointer;background:#fff;font-size:14px;font-weight:700}
   .dec input{width:18px;height:18px;accent-color:var(--navy)}
-  .dec.on{border-color:var(--navy);background:#f4f8fd}
+  .dec.on{border-color:var(--navy);background:#f5f9fc}
   .dec .ok{color:var(--ok)} .dec .warn{color:var(--warn)} .dec .bad{color:var(--bad)}
   .drop{border:1px dashed var(--line);border-radius:12px;padding:18px;text-align:center;
     color:var(--steel);font-size:13px;cursor:pointer;background:#fafbfc}
@@ -101,12 +101,12 @@
   .signBtn{width:100%;padding:13px;border:1px solid var(--navy);border-radius:12px;
     background:#fff;color:var(--navy);font:inherit;font-weight:800;font-size:14.5px;
     cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px}
-  .signBtn:hover{background:#f4f8fd}
+  .signBtn:hover{background:#f5f9fc}
   .signBtn[disabled]{opacity:.5;cursor:default}
   .signedOk{display:flex;align-items:center;justify-content:center;gap:9px;
-    border:1px solid #bfe3ce;background:#e9f6ee;color:#14532d;border-radius:12px;
+    border:1px solid #bfe3d0;background:#e9f6ef;color:#224532;border-radius:12px;
     padding:13px;font-size:14px;font-weight:800}
-  .signedOk button{border:none;background:transparent;color:#14532d;font:inherit;
+  .signedOk button{border:none;background:transparent;color:#224532;font:inherit;
     font-size:12.5px;font-weight:700;text-decoration:underline;cursor:pointer;padding:0}
   .hint{margin:10px 0 0;font-size:12.5px;color:var(--steel);line-height:1.7}
   /* The signing screen is fixed to the viewport and paints over everything. */
@@ -247,8 +247,8 @@ function filesBlock(d){
 // --------------------------------------------------------------- the locked view
 function lockedView(d){
   var chosen = DECISIONS.filter(function(x){ return x.key===d.decision })[0];
-  var colour = chosen && chosen.cls==="bad" ? "#fdeaea" : chosen && chosen.cls==="warn" ? "#fdf3e2" : "#e9f6ee";
-  var ink = chosen && chosen.cls==="bad" ? "#a01d1d" : chosen && chosen.cls==="warn" ? "#8a5a08" : "#14532d";
+  var colour = chosen && chosen.cls==="bad" ? "#fceceb" : chosen && chosen.cls==="warn" ? "#fdf2e2" : "#e9f6ef";
+  var ink = chosen && chosen.cls==="bad" ? "#893634" : chosen && chosen.cls==="warn" ? "#73521f" : "#224532";
   var why = d.state==="revoked" ? "הקישור בוטל על ידי מנהלת הפרויקט."
           : d.state==="expired" ? "תוקף הקישור פג."
           : "המסמך כבר נבדק ונשלחה עליו החלטה.";
@@ -547,7 +547,7 @@ function setupPad(d){
   c.height=Math.round(rect.height*2);
   var ctx=c.getContext("2d");
   ctx.scale(2,2);
-  ctx.lineWidth=2; ctx.lineCap="round"; ctx.lineJoin="round"; ctx.strokeStyle="#17181c";
+  ctx.lineWidth=2; ctx.lineCap="round"; ctx.lineJoin="round"; ctx.strokeStyle="#333333";
   if(state.signature){
     var img=new Image();
     img.onload=function(){ ctx.drawImage(img,0,0,rect.width,rect.height); };

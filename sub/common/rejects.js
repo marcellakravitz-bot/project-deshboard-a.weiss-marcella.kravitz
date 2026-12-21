@@ -165,7 +165,7 @@ AW.rejects = (function(){
     }
     if(!row){ history.back(); return; }
     app.innerHTML=AW.head('שורה '+(idx+1))+
-      '<article class="rec"'+(row.done?' style="background:#e3f3e6;border-color:#9fd3ae"':'')+'>'+
+      '<article class="rec"'+(row.done?' style="background:#e3f3ea;border-color:#a1d1b7"':'')+'>'+
       (row.floor?'<div class="rjField">קומה</div><div class="rjVal">'+E(row.floor)+'</div>':'')+
       (row.desc?'<div class="rjField">תיאור</div><div class="rjVal">'+E(row.desc)+'</div>':'')+
       (row.owner?'<div class="rjField">אחריות</div><div class="rjVal">'+E(row.owner)+'</div>':'')+

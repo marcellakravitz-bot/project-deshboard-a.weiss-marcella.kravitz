@@ -52,23 +52,23 @@ const readLang = () => { try { const v = localStorage.getItem(LANG_KEY); return 
 const saveLang = (v) => { try { localStorage.setItem(LANG_KEY, v); } catch {} };
 
 export const viewCss = `
-.brv{--a:#101114;--ai:#103460;--as:#e9eef6;--ink:#17181c;--steel:#5b5e66;--mist:#9a9da5;--ln:#e6e6e9;--bg2:#f6f6f7;
-  font-family:'Assistant','Inter',system-ui,sans-serif;color:var(--ink);background:var(--bg2);min-height:100%;height:100%;display:flex;flex-direction:column;position:relative}
+.brv{--a:#354d61;--ai:#354d61;--as:#e9f0f6;--ink:#333333;--steel:#5b5e66;--mist:#9a9da5;--ln:#dadada;--bg2:#f6f6f7;
+  font-family:'DM Sans','Rubik',system-ui,sans-serif;color:var(--ink);background:var(--bg2);min-height:100%;height:100%;display:flex;flex-direction:column;position:relative}
 .brv *{box-sizing:border-box}
 /* 14.11.26 — no scroll bars: the page moves under the finger, as in an app */
 .brv,.brv *{scrollbar-width:none;-ms-overflow-style:none}
 .brv ::-webkit-scrollbar,.brv::-webkit-scrollbar{display:none;width:0;height:0}
 /* 14.11.26 — "By Room" is no longer on the bar: after "כניסה" it heads the screen, under the bar */
 .brv-title{position:relative;background:#fff;text-align:center;padding:13px 70px 11px;border-bottom:1px solid var(--ln)}
-.brv-title .tt{font-family:'Barlow Condensed','Arial Narrow',sans-serif;font-weight:700;font-size:26px;letter-spacing:.07em;color:#00295c;line-height:1;direction:ltr;display:inline-block}
+.brv-title .tt{font-family:'Barlow Condensed','Arial Narrow',sans-serif;font-weight:700;font-size:26px;letter-spacing:.07em;color:#212f3b;line-height:1;direction:ltr;display:inline-block}
 /* the back button, as in the other apps: "→ חזרה", always to the screen before */
 .brv-back{position:absolute;inset-inline-start:8px;top:50%;transform:translateY(-50%);background:none;border:0;font:inherit;font-size:14px;font-weight:600;color:var(--steel);cursor:pointer;padding:6px 6px;display:inline-flex;align-items:center;gap:5px}
 .brv-out{display:inline-flex;align-items:flex-end;align-self:center;gap:6px;height:28px;padding:0 4px;background:none;border:none;color:#e3e5ea;font:inherit;font-size:13.5px;font-weight:700;line-height:1;cursor:pointer;flex:none;direction:rtl}
 .brv-out svg{display:block;margin-bottom:-1px}
 .brv-out span{line-height:1}
 .brv button{font-family:inherit}
-.brv-bar{display:flex;direction:ltr;align-items:center;gap:6px;padding:calc(env(safe-area-inset-top) + 8px) 12px 8px;background:#101114;color:#fff;min-height:56px;position:sticky;top:0;z-index:4}
-.brv-bar .t{position:absolute;left:50%;top:calc(50% + env(safe-area-inset-top) / 2);transform:translate(-50%,-50%);font-weight:800;font-size:17px;letter-spacing:.3px;white-space:nowrap;pointer-events:none;font-family:'Inter','Assistant',system-ui,sans-serif}
+.brv-bar{display:flex;direction:ltr;align-items:center;gap:6px;padding:calc(env(safe-area-inset-top) + 8px) 12px 8px;background:#354d61;color:#fff;min-height:56px;position:sticky;top:0;z-index:4}
+.brv-bar .t{position:absolute;left:50%;top:calc(50% + env(safe-area-inset-top) / 2);transform:translate(-50%,-50%);font-weight:800;font-size:17px;letter-spacing:.3px;white-space:nowrap;pointer-events:none;font-family:'DM Sans','Rubik',system-ui,sans-serif}
 .brv-bar .logo{height:28px;width:auto;display:block;flex:none}
 .brv-bar .gap{flex:1}
 .brv-splash{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:28px 22px 40px;text-align:center;background:#fff;position:relative;overflow:hidden}
@@ -110,7 +110,7 @@ export const viewCss = `
 .brv-res .fl{font-size:13px;color:var(--steel);white-space:nowrap}
 .brv-msg{padding:28px 18px;text-align:center;color:var(--steel)}
 .brv-grooms{display:flex;flex-wrap:wrap;gap:5px;justify-content:center;margin:8px 0 4px}.brv-grooms span{border:1px solid #d9d4f5;background:#f4f2fd;color:#3C3489;border-radius:8px;padding:1px 8px;font-size:12.5px}.brv-grooms span.on{background:#534AB7;color:#fff;border-color:#534AB7}
-.brv-note{margin-top:16px;padding:10px 12px;border:1px solid #f1d38c;background:#fffaf0;border-radius:12px;font-size:14px;white-space:pre-wrap;text-align:start}.brv-note b{display:block;margin-bottom:3px}
+.brv-note{margin-top:16px;padding:10px 12px;border:1px solid #e4c699;background:#fef9f1;border-radius:12px;font-size:14px;white-space:pre-wrap;text-align:start}.brv-note b{display:block;margin-bottom:3px}
 .brv-chips{display:flex;flex-wrap:wrap;gap:8px;padding:10px 14px;background:#fff;border-bottom:1px solid var(--ln);justify-content:center}
 .brv-search .brv-chips{border-bottom:0;padding:0 0 12px}
 .brv-search .brv-chip{padding:7px 14px;font-size:14px}
@@ -120,10 +120,10 @@ export const viewCss = `
 .brv-map{flex:1;position:relative;overflow:hidden;touch-action:none;background:#fff;min-height:55vh}
 .brv-map svg{position:absolute;inset:0;width:100%;height:100%;display:block;user-select:none}
 .brv-zoom{position:absolute;bottom:14px;inset-inline-start:14px;display:flex;flex-direction:column;gap:8px}
-.brv-zoom button{width:46px;height:46px;border-radius:14px;border:1px solid var(--ln);background:#fff;font-size:22px;color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.08)}
-.brv-hint{position:absolute;top:12px;left:50%;transform:translateX(-50%);background:rgba(23,24,28,.78);color:#fff;font-size:14px;padding:6px 14px;border-radius:999px;pointer-events:none;white-space:nowrap}
-.brv-shade{position:absolute;inset:0;background:rgba(23,24,28,.45);z-index:20;display:flex;align-items:center;justify-content:center;padding:14px}
-.brv-modal{background:#fff;border-radius:20px;width:100%;max-width:560px;max-height:88vh;overflow:auto;position:relative;box-shadow:0 20px 50px rgba(0,0,0,.25)}
+.brv-zoom button{width:46px;height:46px;border-radius:14px;border:1px solid var(--ln);background:#fff;font-size:22px;color:var(--ink);box-shadow:0 1px 3px }
+.brv-hint{position:absolute;top:12px;left:50%;transform:translateX(-50%);background:;color:#fff;font-size:14px;padding:6px 14px;border-radius:999px;pointer-events:none;white-space:nowrap}
+.brv-shade{position:absolute;inset:0;background:;z-index:20;display:flex;align-items:center;justify-content:center;padding:14px}
+.brv-modal{background:#fff;border-radius:20px;width:100%;max-width:560px;max-height:88vh;overflow:auto;position:relative;box-shadow:0 20px 50px }
 /* 14.11.26 — on the phone a room (or an item) opens over the whole screen, starting right under "BY ROOM";
    everything behind it, the bar and the "BY ROOM" heading included, is under the dark shade. */
 .brv-head{position:sticky;top:0;z-index:30}
@@ -138,7 +138,7 @@ export const viewCss = `
 .brv-card h2{margin:0;font-size:26px;font-weight:800;color:var(--ink);text-align:center;padding:0 48px}
 .brv-card .sub{color:var(--steel);font-size:15px;margin:2px 0 14px;text-align:center}
 /* 15.11.26 — a room in an open space (several rooms in one walled area): its name and the rooms in it */
-.brv-os{text-align:center;font-family:'Barlow Condensed','Arial Narrow',sans-serif;font-weight:700;font-size:17px;letter-spacing:.05em;color:#00295c;margin:-6px 0 8px}
+.brv-os{text-align:center;font-family:'Barlow Condensed','Arial Narrow',sans-serif;font-weight:700;font-size:17px;letter-spacing:.05em;color:#212f3b;margin:-6px 0 8px}
 .brv-cat{margin:16px 0 6px;font-size:14px;font-weight:800;color:var(--ai);letter-spacing:.2px;text-align:center}
 .brv-item{display:flex;gap:12px;align-items:center;width:100%;text-align:start;padding:10px;border-radius:14px;border:1px solid var(--ln);background:#fff;margin:6px 0;cursor:pointer;color:var(--ink)}
 .brv-item img,.brv-item .ph{width:62px;height:62px;border-radius:10px;object-fit:cover;flex:none;background:var(--as)}
@@ -153,7 +153,7 @@ export const viewCss = `
 .brv-full .b{padding:16px 18px}
 .brv-full h3{margin:0;font-size:24px;font-weight:800;text-align:center}
 .brv-full .n{font-size:18px;margin-top:2px;text-align:center}
-.brv-full .cat{font-size:13px;color:#103460;font-weight:800;text-align:center}
+.brv-full .cat{font-size:13px;color:#354d61;font-weight:800;text-align:center}
 .brv-full .d{font-size:16px;line-height:1.55;margin-top:12px;white-space:pre-wrap}
 .brv-full .kv{display:flex;gap:8px;margin-top:10px;font-size:15px}.brv-full .kv span{color:var(--steel)}
 @media (min-width:900px){.brv-home h1,.brv-splash h1{font-size:34px}.brv-list{max-width:760px;width:100%;margin:0 auto}}
@@ -252,15 +252,15 @@ export function FloorMap({ map, selected, onPick }) {
         // rooms is chosen; it is picked by its rooms' numbers, the shape of a single room by itself too
         const on = ns.includes(selected), solo = ns.length === 1;
         return html`<path key=${dd.slice(0, 40) + ns[0]} d=${dd} onClick=${solo ? () => { if (!moved.current) onPick(ns[0]); } : null}
-          style=${{ fill: on ? "#e9eef6" : "rgba(255,255,255,.01)", stroke: on ? "#103460" : (solo ? "transparent" : "rgba(16,52,96,.35)"), strokeWidth: on ? 10 : (solo ? 0 : 4), strokeDasharray: solo || on ? "none" : "18 12", cursor: solo ? "pointer" : "default", pointerEvents: solo ? "auto" : "none" }} />`;
+          style=${{ fill: on ? "#e9f0f6" : "", stroke: on ? "#354d61" : (solo ? "transparent" : "rgba(53,77,97,.35)"), strokeWidth: on ? 10 : (solo ? 0 : 4), strokeDasharray: solo || on ? "none" : "18 12", cursor: solo ? "pointer" : "default", pointerEvents: solo ? "auto" : "none" }} />`;
       })}
       ${map.rooms.map((r) => {
         const on = r.n === selected;
         const pick = () => { if (!moved.current) onPick(r.n); };
         const rad = fs * (String(r.n).length > 3 ? 1.25 : 1.05);
         return html`<g key=${r.n} onClick=${pick} style=${{ cursor: "pointer" }}>
-          <circle cx=${r.x} cy=${r.y} r=${rad} style=${{ fill: on ? "#103460" : "#fff", stroke: "#103460", strokeWidth: fs / 7 }} />
-          <text x=${r.x} y=${r.y + fs / 3} fontSize=${fs * 0.9} textAnchor="middle" fontWeight="800" style=${{ fill: on ? "#fff" : "#103460", fontFamily: "Assistant, Inter, sans-serif" }}>${r.n}</text>
+          <circle cx=${r.x} cy=${r.y} r=${rad} style=${{ fill: on ? "#354d61" : "#fff", stroke: "#354d61", strokeWidth: fs / 7 }} />
+          <text x=${r.x} y=${r.y + fs / 3} fontSize=${fs * 0.9} textAnchor="middle" fontWeight="800" style=${{ fill: on ? "#fff" : "#354d61", fontFamily: "Rubik, Inter, sans-serif" }}>${r.n}</text>
         </g>`;
       })}
     </svg>

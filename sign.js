@@ -157,7 +157,7 @@ function printSheetCss(o) {
   const w = wide ? PRINT_WIDE_MM : PRINT_PAGE_MM;
   const h = wide ? PRINT_PAGE_MM : PRINT_WIDE_MM;
   const m = opts.marginMm == null ? PRINT_MARGIN_MM : opts.marginMm;
-  const accent = opts.accent || "#14265e";
+  const accent = opts.accent || "#354d61";
   const pad = opts.framePad || "5mm 6mm";
   return `
 @page { size: A4 ${wide ? "landscape" : "portrait"}; margin: 0; }
@@ -187,8 +187,8 @@ body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 .pageStamp { text-align: center; font-size: 7.5px; font-weight: 600; color: #9aa3af;
   letter-spacing: .2px; direction: ltr; unicode-bidi: plaintext; padding-top: 1.5mm; }
 @media screen {
-  body { background: #eef1f5; padding: 8mm 0; }
-  .page { margin: 0 auto 8mm; box-shadow: 0 2px 14px -6px rgba(0,0,0,.35); }
+  body { background: #eef2f5; padding: 8mm 0; }
+  .page { margin: 0 auto 8mm; box-shadow: 0 2px 14px -6px ; }
 }
 /* Where the document is written before it is dealt into pages. */
 #src { position: absolute; left: -9999px; top: 0; width: ${w - 2 * m - 14}mm; }
@@ -710,14 +710,14 @@ var SB_DOC_ROWS = [
 
 // The four decisions inside every REVIEW & APPROVAL block.
 var SB_DECISIONS = [
-  { key: "approved", en: "Approved", he: "מאושר", color: "#1a7f4b" },
+  { key: "approved", en: "Approved", he: "מאושר", color: "#3f805d" },
   { key: "approvedNoted", en: "Approved as Noted", he: "מאושר בכפוף להערות", color: "#2f7d8f" },
-  { key: "revise", en: "Revise & Resubmit", he: "הגשה חדשה בכפוף להערות", color: "#e08a12" },
-  { key: "rejected", en: "Rejected", he: "לא מאושר", color: "#d02f2f" }
+  { key: "revise", en: "Revise & Resubmit", he: "הגשה חדשה בכפוף להערות", color: "#c68d35" },
+  { key: "rejected", en: "Rejected", he: "לא מאושר", color: "#b94a48" }
 ];
 // One approval block, the one the supervision signs. Records created when
 // there were four still open: only the first block is shown and printed.
-var SB_ACCENT = "#1A559E";
+var SB_ACCENT = "#4A6A84";
 
 function sbText(entry, lang) {
   if (!entry) return "";
@@ -859,9 +859,9 @@ ${infoRow(L("subCategory"), sbEsc(sbSubcatLabel(rec.subCategory || rec.scope, re
 ${reviewBlock}
 <div class="ftr">${sbEsc(sbNumber(rec.category, rec.seq))} &nbsp;·&nbsp; Rev.${sbEsc((Number(rec.rev) || 0) + 1)} &nbsp;·&nbsp; ${sbEsc(sbFmtDate(rec.date))}</div>`;
   const html = `<!doctype html><html dir="${dir}"><head><meta charset="utf-8"><title>${sbEsc(sbPrintName(rec, lang))}</title><style>
-@import url('https://fonts.googleapis.com/css2?family=Assistant:wght@400;600;700;800&family=Inter:wght@500;600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Rubik:wght@400;600;700;800&family=DM+Sans:wght@500;600;700&display=swap');
 ${printSheetCss({ landscape: false, accent })}
-body { font-family: 'Assistant','Inter',Arial,sans-serif; color: #1f2a37; direction: ${dir}; font-size: 9.5px; --val: 11px; }
+body { font-family: 'DM Sans','Rubik',Arial,sans-serif; color: #1e2c38; direction: ${dir}; font-size: 9.5px; --val: 11px; }
 .hdr { display: flex; align-items: center; gap: 12px; border-bottom: 2px solid ${accent}; padding: 4px 0 12px; margin-bottom: 4px; min-height: 76px; }
 /* Both sides are the same fixed width, so the title sits on the centre line of
    the page rather than on the centre of whatever the logo left over. */
@@ -879,11 +879,11 @@ th, td { border: 1px solid #cfd6e0; padding: 0 6px; vertical-align: middle; }
 /* One uniform row height across the whole document. The equipment rows are
    exactly two of them, because that is where the text actually lands. */
 .info th, .info td, tbody .docName, tbody .docBox { height: 17px; }
-.info th { background: #f3f6fa; font-weight: 700; width: 17%; white-space: nowrap; text-align: ${isHe ? "right" : "left"}; }
+.info th { background: #f3f7fa; font-weight: 700; width: 17%; white-space: nowrap; text-align: ${isHe ? "right" : "left"}; }
 .info td { width: 33%; text-align: center; font-size: var(--val); }
 .eq { table-layout: fixed; }
 .eq th, .eq td.v { height: 36px; }
-.eq th { background: #f3f6fa; font-weight: 700; width: 26%; text-align: ${isHe ? "right" : "left"}; }
+.eq th { background: #f3f7fa; font-weight: 700; width: 26%; text-align: ${isHe ? "right" : "left"}; }
 .eq td.v { width: 38%; text-align: center; font-size: var(--val); }
 .eq td.pic { width: 36%; text-align: center; padding: 3px; }
 .eq td.pic img { max-width: 100%; max-height: 130px; object-fit: contain; }
@@ -1017,7 +1017,7 @@ async function sbBurnSpecNotes(pages, notes) {
       mine.forEach((n) => {
         const text = String(n.text || "").trim();
         if (!text) return;
-        ctx.font = `600 ${unit}px Assistant, Arial, sans-serif`;
+        ctx.font = `600 ${unit}px Rubik, Arial, sans-serif`;
         const maxW = Math.round(c.width * 0.34);
         // Wrap by words, the way the box on screen wraps.
         const words = text.split(/\s+/);
@@ -1038,8 +1038,8 @@ async function sbBurnSpecNotes(pages, notes) {
         let y = Math.round(n.y * c.height);
         x = Math.max(4, Math.min(x, c.width - boxW - 4));
         y = Math.max(4, Math.min(y, c.height - boxH - 4));
-        ctx.fillStyle = "rgba(255, 249, 219, .95)";
-        ctx.strokeStyle = "#14265e";
+        ctx.fillStyle = "rgba(254,241,220,.95)";
+        ctx.strokeStyle = "#354d61";
         ctx.lineWidth = Math.max(1, Math.round(unit / 9));
         ctx.beginPath();
         const r = Math.round(unit * 0.35);
@@ -1051,11 +1051,11 @@ async function sbBurnSpecNotes(pages, notes) {
         ctx.closePath();
         ctx.fill();
         ctx.stroke();
-        ctx.fillStyle = "#14181f";
+        ctx.fillStyle = "#333333";
         lines.forEach((l, k) => ctx.fillText(l, x + boxW - padX, y + padY + k * lh));
         // Who wrote it, small, under the note.
         if (n.by) {
-          ctx.font = `600 ${Math.round(unit * 0.7)}px Assistant, Arial, sans-serif`;
+          ctx.font = `600 ${Math.round(unit * 0.7)}px Rubik, Arial, sans-serif`;
           ctx.fillStyle = "#6b7280";
           ctx.fillText(n.by, x + boxW - padX, y + boxH + Math.round(unit * 0.15));
         }
@@ -1249,7 +1249,7 @@ function SignaturePad({ isRTL, onCancel, onDone }) {
     ctx.lineWidth = 2.2;
     ctx.lineCap = "round";
     ctx.lineJoin = "round";
-    ctx.strokeStyle = "#14181f";
+    ctx.strokeStyle = "#333333";
   }, []);
 
   const pos = (e) => {
@@ -2047,11 +2047,11 @@ var CONTENT_TYPES = {
 
 var SD_STATUSES = [
   { key: "required", en: "Required", he: "נדרש", color: "#9aa3af" },
-  { key: "drafting", en: "In preparation", he: "בהכנה", color: "#3a7bd5" },
+  { key: "drafting", en: "In preparation", he: "בהכנה", color: "#648bab" },
   { key: "submitted", en: "Submitted", he: "הוגש", color: "#7a5cd6" },
-  { key: "approvedNoted", en: "Approved as noted", he: "מאושר בכפוף להערות", color: "#e08a12" },
-  { key: "approved", en: "Approved", he: "מאושר", color: "#1a7f4b" },
-  { key: "revise", en: "Resubmit", he: "הגשה מחדש", color: "#c0392b" }
+  { key: "approvedNoted", en: "Approved as noted", he: "מאושר בכפוף להערות", color: "#c68d35" },
+  { key: "approved", en: "Approved", he: "מאושר", color: "#3f805d" },
+  { key: "revise", en: "Resubmit", he: "הגשה מחדש", color: "#b94a48" }
 ];
 
 // pdf-lib burns the marks into a new file. Same three sources as pdf.js, same
@@ -2168,7 +2168,7 @@ function sdApprovalOf(approvals, code) {
 // the administrator set. The two can differ for a moment while a save is in
 // flight, and the client should see their own action immediately.
 function sdClientStatus(row, approval, lang) {
-  if (approval) return { key: "approved", label: lang === "he" ? "אושר" : "Approved", color: "#1a7f4b" };
+  if (approval) return { key: "approved", label: lang === "he" ? "אושר" : "Approved", color: "#3f805d" };
   const st = sdStatus((row || {}).status);
   return { key: st.key, label: lang === "he" ? st.he : st.en, color: st.color };
 }
@@ -2222,7 +2222,7 @@ function sdWrapText(ctx, text, maxW) {
 // the burned page both ask this, so neither can drift from the other.
 function sdNoteHeight(text, wPt, stampLine) {
   const c = document.createElement("canvas").getContext("2d");
-  c.font = `${SD_NOTE_FONT}px Assistant, Arial, sans-serif`;
+  c.font = `${SD_NOTE_FONT}px Rubik, Arial, sans-serif`;
   const lines = sdWrapText(c, text, Math.max(10, wPt - SD_NOTE_PAD * 2));
   const body = Math.max(1, lines.length) * SD_NOTE_FONT * SD_NOTE_LINE;
   const stamp = stampLine ? SD_NOTE_STAMP_FONT * 1.5 + 3 : 0;
@@ -2237,10 +2237,10 @@ function sdNoteToPng(mark, stampLine, scale) {
   canvas.height = Math.ceil(hPt * s);
   const ctx = canvas.getContext("2d");
   ctx.scale(s, s);
-  ctx.fillStyle = "rgba(255,255,255,0.92)";
+  ctx.fillStyle = "";
   ctx.fillRect(0, 0, wPt, hPt);
   // navy, 2pt, drawn inside the box so nothing is clipped
-  ctx.strokeStyle = "#10275a";
+  ctx.strokeStyle = "#354d61";
   ctx.lineWidth = 1.4;
   ctx.strokeRect(0.7, 0.7, wPt - 1.4, hPt - 1.4);
   ctx.direction = /[֐-׿]/.test(String(mark.text || "") + String(stampLine || "")) ? "rtl" : "ltr";
@@ -2249,8 +2249,8 @@ function sdNoteToPng(mark, stampLine, scale) {
   const startX = wPt / 2;
   ctx.textAlign = "center";
   ctx.textBaseline = "top";
-  ctx.fillStyle = "#10275a";
-  ctx.font = `${SD_NOTE_FONT}px Assistant, Arial, sans-serif`;
+  ctx.fillStyle = "#354d61";
+  ctx.font = `${SD_NOTE_FONT}px Rubik, Arial, sans-serif`;
   const lines = sdWrapText(ctx, mark.text, Math.max(10, wPt - SD_NOTE_PAD * 2));
   let y = SD_NOTE_PAD;
   lines.forEach((ln) => {
@@ -2265,7 +2265,7 @@ function sdNoteToPng(mark, stampLine, scale) {
     ctx.lineTo(wPt - SD_NOTE_PAD, y + 1.5);
     ctx.stroke();
     ctx.fillStyle = "#4a5a72";
-    ctx.font = `${SD_NOTE_STAMP_FONT}px Assistant, Arial, sans-serif`;
+    ctx.font = `${SD_NOTE_STAMP_FONT}px Rubik, Arial, sans-serif`;
     ctx.fillText(stampLine, startX, y + 4);
   }
   return { dataUrl: canvas.toDataURL("image/png"), wPt, hPt };
@@ -2498,7 +2498,7 @@ function SdSignScreen({ lang, isRTL, L, file, title, who, projectName, docLabel,
     e.preventDefault();
     inkRef.current = true;
     const ctx = canvas.getContext("2d");
-    ctx.strokeStyle = "#10275a";
+    ctx.strokeStyle = "#354d61";
     ctx.lineWidth = Math.max(2, canvas.width / 220);
     ctx.lineCap = "round";
     ctx.lineJoin = "round";
@@ -2817,7 +2817,7 @@ function SdPageCanvas({ doc, num, wPt, hPt, scale }) {
 //
 //  It asks the page it lands on for six tokens and the font:
 //      --ink  --steel  --mist  --line  --accent  --surface
-//      body { font-family: 'Assistant', ... }
+//      body { font-family: 'Rubik', ... }
 // ---------------------------------------------------------------------------
 var signCss = `
         .printAskChoice {
@@ -2853,8 +2853,8 @@ var signCss = `
           justify-content: center; margin-top: 14px;
         }
         .sbSignBtn {
-          display: inline-flex; align-items: center; gap: 7px; background: #14181f;
-          border: 1px solid #14181f; color: #fff; border-radius: 10px; padding: 10px 20px;
+          display: inline-flex; align-items: center; gap: 7px; background: #333333;
+          border: 1px solid #333333; color: #fff; border-radius: 10px; padding: 10px 20px;
           cursor: pointer; font-family: inherit; font-size: 13.5px; font-weight: 800;
         }
         .sbSignBtn:hover { background: #232a35; }
@@ -2866,8 +2866,8 @@ var signCss = `
         .sbSignedMeta { display: flex; flex-direction: column; font-size: 11px; font-weight: 700; color: var(--mist); }
         .sbClosedBar {
           display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
-          margin-top: 16px; padding: 12px 16px; border: 1px solid #cfe3d6;
-          border-radius: 10px; background: #f2faf5; color: #14532d;
+          margin-top: 16px; padding: 12px 16px; border: 1px solid #cfe3d8;
+          border-radius: 10px; background: #f2faf6; color: #224532;
           font-size: 13px; font-weight: 800;
         }
         .sbClosedNote { font-weight: 600; color: var(--steel); }
@@ -2875,14 +2875,14 @@ var signCss = `
         .sbSignPanel .sbSaveRow { padding-bottom: 14px; }
         /* ---------- the specifications, on screen ---------- */
         .sbSpecsScrim {
-          position: fixed; inset: 0; z-index: 1180; background: rgba(16,18,22,.6);
+          position: fixed; inset: 0; z-index: 1180; background: ;
           display: flex; align-items: stretch; justify-content: center; padding: 18px;
-          font-family: 'Assistant', 'Inter', sans-serif;
+          font-family: 'DM Sans', 'Rubik', sans-serif;
         }
         .sbSpecsView {
           background: #fff; border-radius: 14px; width: min(1040px, 100%);
           display: flex; flex-direction: column; overflow: hidden;
-          box-shadow: 0 18px 60px rgba(0,0,0,.3);
+          box-shadow: 0 18px 60px ;
         }
         .sbSpecsBar {
           display: flex; align-items: center; gap: 10px; padding: 12px 14px;
@@ -2896,11 +2896,11 @@ var signCss = `
         }
         .sbSpecsBar .sgGhost.on { background: var(--accent); color: #fff; border-color: var(--accent); }
         .sbSpecsHint { margin: 0; padding: 8px 14px; font-size: 12.5px; color: var(--mist); background: #fbfcfd; border-bottom: 1px solid var(--line); }
-        .sbSpecsScroll { flex: 1 1 auto; overflow: auto; padding: 14px; background: #eef1f5; }
+        .sbSpecsScroll { flex: 1 1 auto; overflow: auto; padding: 14px; background: #eef2f5; }
         .sbSpecsMsg { text-align: center; color: var(--mist); font-size: 13px; padding: 40px 0; }
         .sbSpecsPageWrap { max-width: 820px; margin: 0 auto 18px; }
         .sbSpecsLbl { font-size: 10.5px; color: var(--mist); text-align: center; margin-bottom: 5px; }
-        .sbSpecsPage { position: relative; background: #fff; box-shadow: 0 2px 12px -6px rgba(0,0,0,.4); }
+        .sbSpecsPage { position: relative; background: #fff; box-shadow: 0 2px 12px -6px ; }
         .sbSpecsPage img { display: block; width: 100%; height: auto; }
         .sbSpecsPage.noting { cursor: crosshair; }
         /* A note is anchored by its top-inline-start corner, which is the point
@@ -2908,15 +2908,15 @@ var signCss = `
            directions. */
         .sbSpecsNote {
           position: absolute; max-width: 34%; min-width: 120px;
-          background: rgba(255,249,219,.97); border: 1.5px solid var(--accent);
+          background: rgba(254,241,220,.97); border: 1.5px solid var(--accent);
           border-radius: 7px; padding: 6px 8px; font-size: 12px; line-height: 1.35;
-          box-shadow: 0 3px 10px -4px rgba(0,0,0,.35);
+          box-shadow: 0 3px 10px -4px ;
         }
         .sbSpecsNoteTxt { white-space: pre-wrap; word-break: break-word; }
         .sbSpecsNoteBy { font-size: 10px; color: var(--mist); font-weight: 700; margin-top: 3px; }
         .sbSpecsNoteDel {
           position: absolute; top: -8px; inset-inline-end: -8px; width: 18px; height: 18px;
-          border-radius: 999px; border: 1px solid var(--line); background: #fff; color: #c0392b;
+          border-radius: 999px; border: 1px solid var(--line); background: #fff; color: #b94a48;
           cursor: pointer; display: flex; align-items: center; justify-content: center; padding: 0;
         }
         .sbSpecsNote.editing { min-width: 210px; }
@@ -2928,14 +2928,14 @@ var signCss = `
         .sbSpecsNoteRow .sgBtn { padding: 5px 12px; font-size: 12px; }
         /* ---------- the pad ---------- */
         .sigPadScrim {
-          position: fixed; inset: 0; z-index: 1200; background: rgba(16,18,22,.55);
+          position: fixed; inset: 0; z-index: 1200; background: ;
           display: flex; align-items: center; justify-content: center; padding: 20px;
-          font-family: 'Assistant', 'Inter', sans-serif;
+          font-family: 'DM Sans', 'Rubik', sans-serif;
         }
         .sigPad {
           background: #fff; border-radius: 14px; padding: 18px 20px 16px;
-          width: min(560px, 100%); box-shadow: 0 18px 60px rgba(0,0,0,.28);
-          font-family: 'Assistant', 'Inter', sans-serif;
+          width: min(560px, 100%); box-shadow: 0 18px 60px ;
+          font-family: 'DM Sans', 'Rubik', sans-serif;
         }
         .sigPadTitle { font-size: 15px; font-weight: 800; color: var(--ink); }
         .sigPadHint { margin: 4px 0 12px; font-size: 12.5px; color: var(--mist); }
@@ -2970,13 +2970,13 @@ var signCss = `
         .sbFormHeadSide { display: flex; align-items: center; gap: 8px; }
         /* ---------- which language to print in ---------- */
         .printAskScrim {
-          position: fixed; inset: 0; background: rgba(16,22,34,.55); z-index: 900;
+          position: fixed; inset: 0; background: ; z-index: 900;
           display: flex; align-items: center; justify-content: center; padding: 20px;
         }
         .printAskBox {
           background: #fff; border-radius: 14px; padding: 22px 26px; width: 100%; max-width: 380px;
-          box-shadow: 0 20px 60px rgba(0,0,0,.3); text-align: center;
-          font-family: 'Assistant', 'Inter', sans-serif; color: var(--ink);
+          box-shadow: 0 20px 60px ; text-align: center;
+          font-family: 'DM Sans', 'Rubik', sans-serif; color: var(--ink);
         }
         .printAskBox h3 { margin: 0 0 6px; font-size: 17px; }
         .printAskBox p { margin: 2px 0; font-size: 13px; color: var(--steel); }
@@ -2991,7 +2991,7 @@ var signCss = `
           border: 0; background: transparent; color: var(--steel); font-size: 20px; line-height: 1;
           cursor: pointer; border-radius: 6px; font-family: inherit;
         }
-        .printAskX:hover { background: #eef1f5; color: var(--ink); }
+        .printAskX:hover { background: #eef2f5; color: var(--ink); }
         .printAskDetails { max-width: 440px; text-align: start; }
         .printAskDetails h3 { padding-right: 28px; }
         .printAskField { display: flex; flex-direction: column; gap: 4px; margin-top: 12px; font-size: 12.5px; font-weight: 700; color: var(--ink); }
@@ -3007,7 +3007,7 @@ var signCss = `
         .printAskSeg { display: inline-flex; align-self: center; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
         .printAskSeg button { flex: none; min-width: 92px; border: 0; background: #fff; padding: 8px 10px; font-family: inherit; font-size: 13px; font-weight: 700; color: var(--steel); cursor: pointer; }
         .printAskSeg button + button { border-inline-start: 1px solid var(--line); }
-        .printAskSeg button.on { background: var(--accent, #1A559E); color: #fff; }
+        .printAskSeg button.on { background: var(--accent, #4A6A84); color: #fff; }
         .printAskField input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
         .sbFormHeadSide.start { justify-content: flex-start; }
         .sbFormHeadSide.end { justify-content: flex-end; }
@@ -3042,7 +3042,7 @@ var signCss = `
         .sgBtn {
           padding: 10px 26px; border-radius: 999px; border: 1px solid var(--line);
           background: var(--surface); color: var(--ink); font-weight: 800; font-size: 13px;
-          cursor: pointer; font-family: 'Assistant', sans-serif; transition: border-color .15s ease;
+          cursor: pointer; font-family: 'Rubik', sans-serif; transition: border-color .15s ease;
         }
         .sgBtn:hover { border-color: var(--accent); }
         .sgBtn[disabled], .sgBtn:disabled { opacity: .55; cursor: default; }
@@ -3066,13 +3066,13 @@ var signCss = `
         }
         .sgBack:hover { color: var(--ink); }
         .sdSignErr {
-          background: #fdf2f3; border: 1px solid #f0c4c9; color: #b02a37;
+          background: #fdf2f2; border: 1px solid #f0c5c4; color: #b94a48;
           border-radius: 8px; padding: 8px 12px; font-weight: 700; font-size: 12.5px;
         }
         .sdSignBusy {
-          position: absolute; inset: 0; background: rgba(255,255,255,.82); z-index: 5;
+          position: absolute; inset: 0; background: ; z-index: 5;
           display: flex; align-items: center; justify-content: center;
-          font-weight: 800; color: #103460; font-size: 14px;
+          font-weight: 800; color: #354d61; font-size: 14px;
         }
         .sdDrawWrap canvas { position: absolute; inset: 0; width: 100%; height: 100%; cursor: crosshair; }
         .sdDrawWrap img { display: block; max-width: 100%; }
@@ -3095,15 +3095,15 @@ var signCss = `
         .sdSizeRow input[type="range"] { width: 130px; }
         .sdSizeRow { display: flex; align-items: center; gap: 8px; }
         .sdMoveBtn:hover { border-color: var(--accent); color: var(--accent); }
-        .sdMarkBtn:hover { border-color: #c0392b; }
+        .sdMarkBtn:hover { border-color: #b94a48; }
         .sdMoveBtn { inset-inline-start: -13px; color: var(--steel); cursor: move; }
-        .sdMarkBtn { inset-inline-end: -13px; color: #c0392b; font-weight: 900; font-size: 15px; }
+        .sdMarkBtn { inset-inline-end: -13px; color: #b94a48; font-weight: 900; font-size: 15px; }
         .sdMarkBtn, .sdMoveBtn {
           position: absolute; top: -13px; width: 26px; height: 26px; z-index: 4;
           border-radius: 999px; border: 1px solid var(--line); background: #fff;
           cursor: pointer; padding: 0; font-family: inherit; line-height: 1;
           display: flex; align-items: center; justify-content: center;
-          box-shadow: 0 2px 6px rgba(16,32,58,.22);
+          box-shadow: 0 2px 6px ;
         }
         .sdMark img { width: 100%; height: 100%; display: block; object-fit: contain; }
         /* Room for the handles to sit outside the mark without being clipped by
@@ -3112,10 +3112,10 @@ var signCss = `
         .sdSignScroll { padding: 26px 26px 40px; }
         .sdMark { position: absolute; box-sizing: border-box; }
         .sdNoteStamp { color: #4a5a72; border-top: 1px solid #c8d0dc; margin-top: 3px; padding-top: 2px; text-align: center; }
-        .sdNoteText { color: #10275a; white-space: pre-wrap; word-break: break-word; text-align: center; }
+        .sdNoteText { color: #354d61; white-space: pre-wrap; word-break: break-word; text-align: center; }
         .sdNote textarea {
           width: 100%; border: none; outline: none; resize: none; background: transparent;
-          font-family: inherit; color: #10275a; padding: 0; display: block; overflow: hidden;
+          font-family: inherit; color: #354d61; padding: 0; display: block; overflow: hidden;
           text-align: center;
         }
 
@@ -3125,26 +3125,26 @@ var signCss = `
            The height is computed from the text, so nothing overflows anyway.
            (7.9.26) */
         .sdNote {
-          position: absolute; box-sizing: border-box; background: rgba(255,255,255,.92);
+          position: absolute; box-sizing: border-box; background: ;
           padding: 4px 6px; overflow: visible;
         }
         .sdSignPage.placing { cursor: crosshair; }
         .sdSignPage canvas { display: block; }
-        .sdSignPage { position: relative; box-shadow: 0 6px 24px rgba(16,32,58,.16); background: #fff; direction: ltr; }
+        .sdSignPage { position: relative; box-shadow: 0 6px 24px ; background: #fff; direction: ltr; }
         .sdSignScroll { flex: 1; overflow: auto; padding: 16px; display: flex; flex-direction: column; align-items: center; gap: 16px; }
         .sdSignHint { font-size: 12px; color: var(--steel); font-weight: 600; }
         .sdSignBtn:disabled { opacity: .45; cursor: default; }
-        .sdSignBtn.go:hover { background: #17693f; color: #fff; }
-        .sdSignBtn.go { background: #1a7f4b; border-color: #1a7f4b; color: #fff; }
-        .sdSignBtn.on { background: #10275a; border-color: #10275a; color: #fff; }
+        .sdSignBtn.go:hover { background: #2a563e; color: #fff; }
+        .sdSignBtn.go { background: #3f805d; border-color: #3f805d; color: #fff; }
+        .sdSignBtn.on { background: #354d61; border-color: #354d61; color: #fff; }
         .sdSignBtn:hover { border-color: var(--accent); color: var(--accent); }
         .sdSignBtn {
           display: inline-flex; align-items: center; gap: 6px;
           border: 1px solid var(--line); background: #fff; border-radius: 8px;
           padding: 6px 12px; font-size: 12.5px; font-weight: 700; cursor: pointer;
-          font-family: inherit; color: #16324f;
+          font-family: inherit; color: #2d4253;
         }
-        .sdSignName { font-size: 13px; font-weight: 800; color: #103460; margin-inline-end: auto; }
+        .sdSignName { font-size: 13px; font-weight: 800; color: #354d61; margin-inline-end: auto; }
         .sdSignBar {
           display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
           padding: 9px 14px; background: #fff; border-bottom: 1px solid var(--line);
@@ -3153,13 +3153,13 @@ var signCss = `
         /* ---- the signing screen ---- */
         .sdSign { position: fixed; inset: 0; z-index: 950; background: #eceef1; display: flex; flex-direction: column; }
         .sdcAskBtn.primary:hover { background: #1f2733; color: #fff; }
-        .sdcAskBtn.primary { background: #14181f; color: #fff; border-color: #14181f; }
+        .sdcAskBtn.primary { background: #333333; color: #fff; border-color: #333333; }
         .sdcAskBtn:hover { border-color: var(--accent); color: var(--accent); }
         .sdcAskBtn {
           display: flex; align-items: center; justify-content: center; gap: 9px; width: 100%;
           border: 1px solid var(--line); background: #fff; border-radius: 10px;
           padding: 11px 14px; font-size: 14px; font-weight: 700; cursor: pointer;
-          font-family: inherit; color: #16324f; text-align: center;
+          font-family: inherit; color: #2d4253; text-align: center;
         }
         .sdcAskRow { display: flex; flex-direction: column; gap: 8px; }
         /* A file name breaks anywhere; a sentence must not. The old rule broke
@@ -3168,15 +3168,15 @@ var signCss = `
           margin: 0 0 16px; font-size: 12.5px; color: var(--steel); font-weight: 600;
           text-align: center; line-height: 1.55; overflow-wrap: anywhere;
         }
-        .sdcAskTitle { margin: 0 0 6px; font-size: 16px; font-weight: 800; color: #103460; text-align: center; }
+        .sdcAskTitle { margin: 0 0 6px; font-size: 16px; font-weight: 800; color: #354d61; text-align: center; }
         .sdcAskBox {
           background: #fff; border-radius: 14px; padding: 22px 26px; width: 100%; max-width: 480px;
-          box-shadow: 0 20px 60px rgba(0,0,0,.3); text-align: center;
+          box-shadow: 0 20px 60px ; text-align: center;
         }
 
         /* ---- the little "download or sign" dialog ---- */
         .sdcAsk {
-          position: fixed; inset: 0; z-index: 900; background: rgba(16,32,58,.42);
+          position: fixed; inset: 0; z-index: 900; background: ;
           display: flex; align-items: center; justify-content: center; padding: 20px;
         }
 `;
@@ -3343,43 +3343,43 @@ function imgLibChooseFile(onFile, multiple) {
 }
 
 var IMGLIB_CSS = `
-.ilScrim { position: fixed; inset: 0; background: rgba(16,22,34,.55); z-index: 1200; display: flex; align-items: center; justify-content: center; padding: 18px; }
-.ilBox { position: relative; background: #fff; border-radius: 14px; padding: 22px 24px; width: 100%; max-width: 380px; box-shadow: 0 20px 60px rgba(0,0,0,.3); font-family: 'Assistant','Inter',sans-serif; color: #14181f; text-align: center; }
+.ilScrim { position: fixed; inset: 0; background: ; z-index: 1200; display: flex; align-items: center; justify-content: center; padding: 18px; }
+.ilBox { position: relative; background: #fff; border-radius: 14px; padding: 22px 24px; width: 100%; max-width: 380px; box-shadow: 0 20px 60px ; font-family: 'DM Sans','Rubik',sans-serif; color: #333333; text-align: center; }
 .ilBox h3 { margin: 0 0 6px; font-size: 17px; padding: 0 28px; }
 .ilBox p { margin: 2px 0; font-size: 13px; color: #5b6575; }
 .ilX { position: absolute; top: 8px; right: 10px; width: 26px; height: 26px; padding: 0; border: 0; background: transparent; color: #5b6575; font-size: 20px; line-height: 1; cursor: pointer; border-radius: 6px; font-family: inherit; }
-.ilX:hover { background: #eef1f5; color: #14181f; }
+.ilX:hover { background: #eef2f5; color: #333333; }
 .ilBtns { display: flex; flex-direction: column; gap: 8px; margin-top: 16px; }
-.ilBtn { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; border: 1px solid #d9dee6; background: #fff; border-radius: 10px; padding: 11px 14px; font-size: 14px; font-weight: 700; cursor: pointer; font-family: inherit; color: #16324f; }
-.ilBtn:hover { border-color: #1A559E; color: #1A559E; background: #f3f7fc; }
-.ilNote { margin-top: 10px !important; color: #b02a37 !important; font-weight: 700; }
-.ilMenu { position: fixed; z-index: 1250; background: #fff; border: 1px solid #d9dee6; border-radius: 10px; box-shadow: 0 10px 30px rgba(16,32,58,.22); padding: 5px; min-width: 190px; font-family: 'Assistant','Inter',sans-serif; }
-.ilMenu button { display: block; width: 100%; text-align: start; border: 0; background: transparent; padding: 8px 12px; border-radius: 7px; font-size: 13.5px; font-weight: 600; color: #16324f; cursor: pointer; font-family: inherit; }
-.ilMenu button:hover { background: #f0f4fa; color: #1A559E; }
-.ilMenuNote { padding: 6px 12px; font-size: 12px; color: #b02a37; font-weight: 700; max-width: 220px; }
+.ilBtn { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; border: 1px solid #d9dee6; background: #fff; border-radius: 10px; padding: 11px 14px; font-size: 14px; font-weight: 700; cursor: pointer; font-family: inherit; color: #2d4253; }
+.ilBtn:hover { border-color: #4A6A84; color: #4A6A84; background: #f4f8fb; }
+.ilNote { margin-top: 10px !important; color: #b94a48 !important; font-weight: 700; }
+.ilMenu { position: fixed; z-index: 1250; background: #fff; border: 1px solid #d9dee6; border-radius: 10px; box-shadow: 0 10px 30px ; padding: 5px; min-width: 190px; font-family: 'DM Sans','Rubik',sans-serif; }
+.ilMenu button { display: block; width: 100%; text-align: start; border: 0; background: transparent; padding: 8px 12px; border-radius: 7px; font-size: 13.5px; font-weight: 600; color: #2d4253; cursor: pointer; font-family: inherit; }
+.ilMenu button:hover { background: #f0f5fa; color: #4A6A84; }
+.ilMenuNote { padding: 6px 12px; font-size: 12px; color: #b94a48; font-weight: 700; max-width: 220px; }
 .ilLib { max-width: 980px; width: calc(100vw - 28px); height: calc(100vh - 40px); display: flex; flex-direction: column; text-align: start; padding: 18px 18px 14px; }
 .ilLib h3 { text-align: center; }
 .ilBar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: center; margin: 10px 0 12px; }
-.ilBar input, .ilBar select { padding: 7px 10px; border: 1px solid #d9dee6; border-radius: 8px; font-size: 13px; font-family: inherit; background: #fff; color: #14181f; }
+.ilBar input, .ilBar select { padding: 7px 10px; border: 1px solid #d9dee6; border-radius: 8px; font-size: 13px; font-family: inherit; background: #fff; color: #333333; }
 .ilBar input { min-width: 200px; }
 .ilChip { border: 1px solid #d9dee6; background: #fff; border-radius: 999px; padding: 5px 12px; font-size: 12.5px; font-weight: 700; color: #5b6575; cursor: pointer; font-family: inherit; }
-.ilChip.on { background: #1A559E; border-color: #1A559E; color: #fff; }
+.ilChip.on { background: #4A6A84; border-color: #4A6A84; color: #fff; }
 .ilGrid { flex: 1; min-height: 0; overflow: auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); grid-auto-rows: max-content; gap: 10px; align-content: start; padding: 2px; }
 .ilCell { border: 1px solid #e1e5ec; border-radius: 10px; background: #fff; cursor: pointer; padding: 0; overflow: hidden; display: flex; flex-direction: column; text-align: start; font-family: inherit; }
-.ilCell:hover { border-color: #1A559E; box-shadow: 0 0 0 2px rgba(26,85,158,.18); }
+.ilCell:hover { border-color: #4A6A84; box-shadow: 0 0 0 2px rgba(74,106,132,.18); }
 .ilCell { position: relative; }
-.ilDel { position: absolute; top: 5px; right: 5px; z-index: 2; width: 22px; height: 22px; padding: 0; border-radius: 999px; border: 1px solid #f0c6c0; background: #fff; color: #d02f2f; font-size: 15px; line-height: 1; font-weight: 800; cursor: pointer; display: none; align-items: center; justify-content: center; box-shadow: 0 2px 6px rgba(16,32,58,.18); font-family: inherit; }
+.ilDel { position: absolute; top: 5px; right: 5px; z-index: 2; width: 22px; height: 22px; padding: 0; border-radius: 999px; border: 1px solid #f0c1c0; background: #fff; color: #b94a48; font-size: 15px; line-height: 1; font-weight: 800; cursor: pointer; display: none; align-items: center; justify-content: center; box-shadow: 0 2px 6px ; font-family: inherit; }
 .ilCell:hover .ilDel, .ilCell:focus-within .ilDel { display: flex; }
-.ilDel:hover { background: #d02f2f; color: #fff; border-color: #d02f2f; }
+.ilDel:hover { background: #b94a48; color: #fff; border-color: #b94a48; }
 @media (hover: none) { .ilDel { display: flex; } }
-.ilThumb { height: 112px; background: #f4f6f9; display: flex; align-items: center; justify-content: center; }
+.ilThumb { height: 112px; background: #f4f7f9; display: flex; align-items: center; justify-content: center; }
 .ilThumb img { max-width: 100%; max-height: 100%; object-fit: contain; display: block; }
-.ilMeta { padding: 6px 8px 7px; font-size: 11.5px; line-height: 1.3; color: #14181f; }
-.ilMeta b { display: block; font-size: 10.5px; color: #1A559E; font-weight: 800; }
+.ilMeta { padding: 6px 8px 7px; font-size: 11.5px; line-height: 1.3; color: #333333; }
+.ilMeta b { display: block; font-size: 10.5px; color: #4A6A84; font-weight: 800; }
 .ilMeta span { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .ilMeta i { display: block; font-style: normal; color: #8a93a3; font-size: 10.5px; margin-top: 2px; }
 .ilEmpty { grid-column: 1 / -1; text-align: center; color: #5b6575; padding: 40px 0; font-size: 14px; }
-.ilInline { display: flex; flex-direction: column; min-height: 60vh; font-family: 'Assistant','Inter',sans-serif; }
+.ilInline { display: flex; flex-direction: column; min-height: 60vh; font-family: 'DM Sans','Rubik',sans-serif; }
 .ilInline .ilGrid { max-height: 70vh; }
 .ilInline .ilCell { cursor: default; }
 .ilFoot { text-align: center; font-size: 12px; color: #8a93a3; margin-top: 8px; }
