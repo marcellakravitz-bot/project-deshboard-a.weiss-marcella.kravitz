@@ -34,7 +34,7 @@
 //
 //  Storage: app_state key "project-control:<projectId>", value
 //    { v: 2,
-//      rows:    { <code>: { supplier, planQty, pmoQty, plannedCost, actualCost,
+//      rows:    { <code>: { short, supplier, planQty, pmoQty, plannedCost, actualCost,
 //                           planStart, planEnd, updStart, updEnd, actStart,
 //                           actEnd, progress, hoOm, hoAsMade, hoWarranty,
 //                           hoContractor, hoDesigners } },
@@ -116,6 +116,10 @@ const L = {
   inherited: ["עובר מהקבוצה. אפשר לכתוב ספק אחר לסעיף הזה.", "From the group. Type another supplier to override."],
   openAll: ["פתיחת הכל", "Open all"], closeAll: ["סגירת הכל", "Close all"],
   addOrder: ["הוספת הזמנה", "Add order"], addVo: ["הוספת הוראת שינוי", "Add change order"], voRow: ["הוראות שינוי", "Change orders"],
+  fullDesc: ["לחיצה מציגה את הסעיף המלא מכתב הכמויות", "Click to see the full BOQ line"],
+  fullTitle: ["הסעיף המלא מכתב הכמויות", "The full BOQ line"], boqHe: ["עברית", "Hebrew"], boqEn: ["אנגלית", "English"],
+  shortLbl: ["תיאור מקוצר בטבלת השליטה", "Short description in the control table"],
+  shortHint: ["ריק = התיאור ממעקב הפריטים, ואם אין, מכתב הכמויות", "Empty = the Item Tracker wording, else the BOQ text"],
   remove: ["הסרה", "Remove"], removeAsk: ["להסיר את השורה? היא נשמרת בהיסטוריה ולא נמחקת מהמסד.", "Remove this row? It is kept in the history, not deleted."],
   orderOf: ["הזמנה", "Order"], partial: ["חלקי", "partial"],
   g: {
@@ -124,7 +128,7 @@ const L = {
     plan: ["מתוכנן", "Planned"], upd: ["מעודכן", "Updated"], act: ["בפועל", "Actual"], prog: ["התקדמות", "Progress"], handover: ["מסירה", "Handover"],
   },
   fields: {
-    supplier: ["ספק / קבלן", "Supplier"], planQty: ["כמות תוכנית", "Drawing qty"], pmoQty: ["כמות PMO", "PMO qty"],
+    supplier: ["ספק / קבלן", "Supplier"], short: ["תיאור מקוצר", "Short description"], planQty: ["כמות תוכנית", "Drawing qty"], pmoQty: ["כמות PMO", "PMO qty"],
     plannedCost: ["עלות מתוכננת", "Planned cost"], actualCost: ["עלות בפועל", "Actual cost"],
     planStart: ["התחלה מתוכננת", "Planned start"], planEnd: ["סיום מתוכנן", "Planned finish"],
     updStart: ["התחלה מעודכנת", "Updated start"], updEnd: ["סיום מעודכן", "Updated finish"],
@@ -337,6 +341,10 @@ select.ctlIn{appearance:auto;padding:4px 2px;font-weight:600}
 .ctlLog li{border-bottom:1px solid #eee;padding:8px 2px;font-size:13.5px}
 .ctlLog .meta{color:var(--mist,#9a9da5);font-size:12px;margin-top:2px}
 .ctlNoteIn{width:100%;min-height:70px;border:none;background:#f1f3f5;border-radius:8px;font:inherit;padding:8px;resize:vertical}
+.ctlDesc{border:none;background:transparent;font:inherit;color:inherit;cursor:pointer;padding:0;width:100%;text-align:center;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;line-height:1.35}
+.ctlDesc:hover{color:var(--bina-primary,#354d61);text-decoration:underline dotted}
+.ctlFull{white-space:pre-wrap;line-height:1.6;font-size:14.5px;background:#f6f7f8;border-radius:8px;padding:10px 12px;margin:0 0 10px}
+.ctlFullLbl{font-size:12px;color:var(--mist,#9a9da5);margin:8px 0 4px;font-weight:600}
 .ctlPrimary{background:var(--bina-primary,#354d61);color:#fff;border-color:var(--bina-primary,#354d61)}
 .ctlPrimary:hover{background:#2d4253}
 `;
@@ -401,6 +409,7 @@ export function ControlTable({ projectId, projectName, currentEmail, isRTL = tru
   const [noteFor, setNoteFor] = useState(null);     // code
   const [histFor, setHistFor] = useState(null);     // history key
   const [noteText, setNoteText] = useState("");
+  const [descFor, setDescFor] = useState(null);     // BOQ item shown in full
   const docRef = useRef(null); docRef.current = doc;
   const touchedRef = useRef({});
   const dirtyRef = useRef(false);
@@ -598,6 +607,20 @@ export function ControlTable({ projectId, projectName, currentEmail, isRTL = tru
   };
   const partialNote = (s) => (s && s.have < s.of ? html`<div className="sm">${t("partial")} ${s.have}/${s.of}</div>` : null);
 
+  // The short description (D-020 5): what she typed here, else the wording she
+  // gave the item in the Item Tracker, else the first clause of the BOQ text.
+  // A click opens the line in full, exactly as the BOQ has it.
+  const shortOf = (it) => {
+    const own = String(rowOf(it.code).short || "").trim();
+    if (own) return { text: own, src: "own" };
+    const lli = String(((lliRows || {})[it.code] || {}).desc || "").trim();
+    if (lli) return { text: lli.split("\n")[0], src: "lli" };
+    // Like a BiNA group name: the first clause, up to 80 characters.
+    const full = name(it);
+    const first = full.split(/[,،;]/)[0].trim();
+    return { text: first.length <= 80 ? first : first.slice(0, 79) + "…", src: "boq", cut: first !== full.trim() };
+  };
+  const shortDesc = (it) => html`<button type="button" className="ctlDesc" dir="auto" title=${t("fullDesc")} onClick=${() => setDescFor(it)}>${shortOf(it).text}${shortOf(it).cut ? " …" : ""}</button>`;
   const itemCells = (it, parents) => {
     const r = rowOf(it.code);
     const pmo = num(r.pmoQty);
@@ -605,7 +628,7 @@ export function ControlTable({ projectId, projectName, currentEmail, isRTL = tru
     const total = it.price != null && it.qty != null ? it.price * it.qty : null;
     return {
       code: html`<span className="code">${it.code}</span>`,
-      desc: html`<span dir="auto">${name(it)}</span>`,
+      desc: shortDesc(it),
       unit: it.unit || "",
       supplier: supplierIn(it.code, parents),
       qtyBoq: locked(it.qty, fmtNum),
@@ -774,6 +797,19 @@ export function ControlTable({ projectId, projectName, currentEmail, isRTL = tru
           <button type="button" className="ctlBtn ctlPrimary" onClick=${() => { addNote(noteFor, noteText); setNoteText(""); }}>${t("add")}</button>
           <button type="button" className="ctlBtn" onClick=${() => setNoteFor(null)}>${t("close")}</button>
         </div>
+      </div></div>` : null}
+    ${descFor ? html`<div className="ctlScrim" onClick=${() => setDescFor(null)}>
+      <div className="ctlModal" onClick=${(e) => e.stopPropagation()}>
+        <h3>${t("fullTitle")}</h3><div className="sub code">${descFor.code}${descFor.unit ? " · " + descFor.unit : ""}${descFor.qty != null ? " · " + fmtNum(descFor.qty) : ""}</div>
+        <div className="body">
+          ${descFor.he ? html`<div className="ctlFullLbl">${t("boqHe")}</div><p className="ctlFull" dir="rtl">${descFor.he}</p>` : null}
+          ${descFor.en && descFor.en !== descFor.he ? html`<div className="ctlFullLbl">${t("boqEn")}</div><p className="ctlFull" dir="ltr">${descFor.en}</p>` : null}
+          <div className="ctlFullLbl">${t("shortLbl")}</div>
+          <input className="ctlIn" dir="auto" style=${{ textAlign: "start" }} value=${rowOf(descFor.code).short || ""} placeholder=${shortOf(descFor).src === "own" ? "" : shortOf(descFor).text}
+            onChange=${(e) => setField(descFor.code, "short", e.target.value)} />
+          <div className="sm" style=${{ marginTop: 4, color: "#9a9da5", fontSize: 12 }}>${t("shortHint")}</div>
+        </div>
+        <div className="foot"><button type="button" className="ctlBtn" onClick=${() => setDescFor(null)}>${t("close")}</button></div>
       </div></div>` : null}
     ${histFor ? html`<div className="ctlScrim" onClick=${() => setHistFor(null)}>
       <div className="ctlModal" onClick=${(e) => e.stopPropagation()}>
