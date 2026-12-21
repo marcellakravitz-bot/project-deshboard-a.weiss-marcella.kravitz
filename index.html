@@ -174,7 +174,7 @@ import {
   Download as DownloadSd,
   PenLine as PenLineSd
 } from "lucide-react";
-import { Settings as SettingsIcon, LayoutDashboard as DashIcon, Heart as Heart3, Phone as PhoneIcon, Archive as ArchiveIcon, ClipboardX as RejectsIcon, ListTodo as TasksIcon, History as HistoryIcon, FileText as FileText9, MessageSquareText as NoteIcon9, BellRing as BellIcon9, Smartphone as SmartphoneIcon, FolderOpen as FolderOpen2, Database as DatabaseIcon } from "lucide-react";
+import { Settings as SettingsIcon, LayoutDashboard as DashIcon, Heart as Heart3, Phone as PhoneIcon, Archive as ArchiveIcon, ClipboardX as RejectsIcon, ListTodo as TasksIcon, History as HistoryIcon, FileText as FileText9, MessageSquareText as NoteIcon9, BellRing as BellIcon9, Smartphone as SmartphoneIcon, FolderOpen as FolderOpen2, Database as DatabaseIcon , Table2 as ControlIcon } from "lucide-react";
 import {
   PanelTop as PanelTop2, Grid3x3 as Grid3x32, Building2 as Building23, Layers as Layers2,
   Zap as Zap2, Lightbulb as Lightbulb2, AirVent as AirVent2, Droplets as Droplets2, Cctv as Cctv2,
@@ -340,6 +340,8 @@ var COPY = {
       { key: "rooms", icon: DoorOpen, iconColor: "#8B5E3C", title: "By Room", sub: "Search by Room Number", locked: true },
       { key: "subs", icon: HardHat, iconColor: "#E8B10A", title: "\u05E0\u05D9\u05D4\u05D5\u05DC \u05E7\u05D1\u05DC\u05E0\u05D9 \u05DE\u05E9\u05E0\u05D4", sub: "Subcontractors", locked: true },
       { key: "lli", icon: ClipboardList, iconColor: "#EA7317", title: "מעקב פריטים", sub: "LLI · Submittal · SD" },
+      // 21.12.2026 — the control table (BiNA), the administrator's own: control/admin.js.
+      { key: "control", icon: ControlIcon, iconColor: "#354D61", title: "טבלת שליטה", sub: "Control Table", locked: true },
       { key: "submittal", icon: FileCheck2, iconColor: "#1A7F4B", title: "Submittal", sub: "Material & Sample Approvals", locked: true },
       { key: "sd", icon: Ruler, iconColor: "#0E7490", title: "SD", sub: "Shop Drawings & Method", locked: true },
       { key: "rfi", icon: FileQuestion, iconColor: "#7C3AED", title: "RFI", sub: "Request for Information", locked: true },
@@ -465,6 +467,7 @@ var COPY = {
       { key: "rooms", icon: DoorOpen, iconColor: "#8B5E3C", title: "By Room", sub: "Search by Room Number", locked: true },
       { key: "subs", icon: HardHat, iconColor: "#E8B10A", title: "Subcontractors", sub: "Trades, Access & Distribution", locked: true },
       { key: "lli", icon: ClipboardList, iconColor: "#EA7317", title: "Item Tracker", sub: "LLI · Submittal · SD" },
+      { key: "control", icon: ControlIcon, iconColor: "#354D61", title: "Control Table", sub: "BOQ · Quantities · Approvals · Schedule", locked: true },
       { key: "submittal", icon: FileCheck2, iconColor: "#1A7F4B", title: "Submittal", sub: "Material & Sample Approvals", locked: true },
       { key: "sd", icon: Ruler, iconColor: "#0E7490", title: "SD", sub: "Shop Drawings & Method", locked: true },
       { key: "rfi", icon: FileQuestion, iconColor: "#7C3AED", title: "RFI", sub: "Request for Information", locked: true },
@@ -580,7 +583,7 @@ var CLIENT_CARDS = ["schedule", "rooms", "sd", "submittal", "lli"];
 // which they read and never edit (build 57). LEED is the administrator's.
 // (7.9.26)
 var CONTRACTOR_CARDS = CLIENT_CARDS.concat(["contacts", "rfi", "changeInstructions"]);
-var APP_BUILD = "21.12.2026 · build 360";
+var APP_BUILD = "21.12.2026 · build 361";
 // 28.8.26 — the frame does not move. Switching the language used to mirror the
 // whole site: the logo crossed to the other side, the menu button jumped, the
 // nine cards re-ordered themselves. Nothing about that is information — it is
@@ -9232,6 +9235,7 @@ var ByRoomMemberLazy = React14.lazy(() => import("./byroom/admin.js" + MODULE_V)
 // Facility File / תיק מתקן (28.10.2026, build 224): its own folder, facility/. For the administrator the
 // Contacts cube becomes "תיק מתקן" and the contacts table is chapter 1 inside it. Everyone else still gets
 // the contacts table exactly as before.
+var ControlLazy = React14.lazy(() => import("./control/admin.js" + MODULE_V).then((m) => ({ default: m.ControlTable })));
 var TasksLazy = React14.lazy(() => import("./tasks/admin.js" + MODULE_V).then((m) => ({ default: m.TasksBoard })));
 var RejectsLazy = React14.lazy(() => import("./rejects/admin.js" + MODULE_V).then((m) => ({ default: m.RejectsBoard })));
 var FacilityLazy = React14.lazy(() => import("./facility/admin.js" + MODULE_V).then((m) => ({ default: m.FacilityFile })));
@@ -9447,6 +9451,7 @@ function CardView({
   const isSubs = cardKey === "subs";
   const isRejects = cardKey === "rejects";
   const isTasks = cardKey === "tasks";
+  const isControl = cardKey === "control";
   // Only the system administrator writes here. A main contractor who is
   // allowed to edit everything else on the project still reads this one.
   const ciCanEdit = canEdit && appRole === "admin";
@@ -9464,8 +9469,10 @@ function CardView({
   // Contacts are maintained in System Admin, not through the upload modal.
   // RFI carries its own screens, so it does not want the generic "upload a
   // file" modal that the plain cards get.
-  const hasEditModal = canEdit && !showRooms && !isPhotos && !isContacts && !isSubmittal && !isLli && !isSd && !isRfi && !isCi && !isMarcella && !isSubs && !isRejects && !isTasks;
-  return /* @__PURE__ */ React14.createElement("div", { className: `functionPage ${isSchedule || isLook || isPhotos || isContacts || isSubmittal || isLli || isSd || isRfi || isCi || isMarcella || isSubs || isRejects || isTasks || showRooms ? "wide" : ""}` }, isTasks && appRole === "admin" && React14.createElement(React14.Suspense, { fallback: "\u2026" }, React14.createElement(TasksLazy, {
+  const hasEditModal = canEdit && !showRooms && !isPhotos && !isContacts && !isSubmittal && !isLli && !isSd && !isRfi && !isCi && !isMarcella && !isSubs && !isRejects && !isTasks && !isControl;
+  return /* @__PURE__ */ React14.createElement("div", { className: `functionPage ${isSchedule || isLook || isPhotos || isContacts || isSubmittal || isLli || isSd || isRfi || isCi || isMarcella || isSubs || isRejects || isTasks || isControl || showRooms ? "wide" : ""}` }, isControl && appRole === "admin" && React14.createElement(React14.Suspense, { fallback: "\u2026" }, React14.createElement(ControlLazy, {
+    projectId: project.id, projectName: project.name, currentEmail, isRTL,
+    boqData, lliRows, sdRows, submittals, submittalApprovals })), isTasks && appRole === "admin" && React14.createElement(React14.Suspense, { fallback: "\u2026" }, React14.createElement(TasksLazy, {
     projectId: project.id, projectName: project.name, currentEmail, contacts,
     catalog: contactsCatalog, onCatalogChange: onChangeTaskCats, onCreateRfi,
     // 06.11.26 — PDF and Excel in the boards' own design.
@@ -9496,7 +9503,7 @@ function CardView({
       projectEnd: project.endDate,
       projectName: project.name
     }
-  ), !showRooms && !showSchedule && !isPhotos && !isContacts && !isSubmittal && !isLli && !isSd && !isRfi && !isCi && !isMarcella && !isSubs && !isRejects && !isTasks && /* @__PURE__ */ React14.createElement(
+  ), !showRooms && !showSchedule && !isPhotos && !isContacts && !isSubmittal && !isLli && !isSd && !isRfi && !isCi && !isMarcella && !isSubs && !isRejects && !isTasks && !isControl && /* @__PURE__ */ React14.createElement(
     DocumentCard,
     {
       card,
@@ -28709,6 +28716,7 @@ function ProjectDashboardApp() {
     // subcontractors she shares a list with see it in the subcontractor app.
     if (key === "rejects" && appRole !== "admin") return false;
     if (key === "tasks" && appRole !== "admin") return false;
+    if (key === "control" && appRole !== "admin") return false;
     if (isClientHere && CLIENT_CARDS.indexOf(key) < 0) return false;
     if (isContractorHere && CONTRACTOR_CARDS.indexOf(key) < 0) return false;
     return !visibleCardKeys || visibleCardKeys.includes(key);
