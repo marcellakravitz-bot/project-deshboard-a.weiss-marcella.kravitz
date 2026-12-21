@@ -120,7 +120,11 @@ const L = {
   starTitle: ["Submittal ללא מספר סעיף", "Submittal without a line number"], starVo: ["הוראת שינוי, בלי מספר עדיין", "Change order, no number yet"],
   starNote: ["הערה שנכתבה בהפקת ה-Submittal", "Note written when the submittal was made"], noNote: ["לא נכתבה הערה.", "No note was written."],
   fullDesc: ["לחיצה מציגה את הסעיף המלא מכתב הכמויות", "Click to see the full BOQ line"],
-  fullTitle: ["הסעיף המלא מכתב הכמויות", "The full BOQ line"], boqHe: ["עברית", "Hebrew"], boqEn: ["אנגלית", "English"],
+  fullTitle: ["הסעיף המלא מכתב הכמויות", "The full BOQ line"],
+  linkedSub: ["Submittals בסעיף", "Submittals on this line"], linkedSd: ["SD בסעיף", "SD on this line"],
+  linkAdd: ["שיוך Submittal נוסף…", "Link another submittal…"], linkAddSd: ["שיוך SD נוסף…", "Link another SD…"],
+  linkOwn: ["משויך מהטופס", "Linked from the form"], linkNone: ["אין שיוך.", "Nothing linked."], unlink: ["הסרת שיוך", "Unlink"],
+  linkHint: ["אפשר לשייך כמה הגשות לאותו סעיף, למשל כמה גוונים מאותה כמות.", "Several submittals can share one line, e.g. several colours of the same quantity."], boqHe: ["עברית", "Hebrew"], boqEn: ["אנגלית", "English"],
   shortLbl: ["תיאור מקוצר בטבלת השליטה", "Short description in the control table"],
   shortHint: ["ריק = התיאור ממעקב הפריטים, ואם אין, מכתב הכמויות", "Empty = the Item Tracker wording, else the BOQ text"],
   remove: ["הסרה", "Remove"], removeAsk: ["להסיר את השורה? היא נשמרת בהיסטוריה ולא נמחקת מהמסד.", "Remove this row? It is kept in the history, not deleted."],
@@ -362,6 +366,9 @@ const css = `
 .ctlT tr.ch td.d,.ctlT tr.sb td.d{cursor:pointer}
 .ctlT tr.vo td{background:#fdf6d8 !important}
 .ctlT tr.nt td{background:#f6f6f7;color:var(--steel,#5b5e66);font-weight:600;cursor:pointer}
+.ctlPills{display:inline-flex;flex-direction:column;gap:3px;align-items:center}
+.ctlLink{display:flex;align-items:center;gap:8px;justify-content:space-between;padding:4px 0;border-bottom:1px solid #eee}
+.ctlLink>span:first-child{flex:1;text-align:start}
 .ctlT tr.star td{background:#fffaf0}
 .ctlT .ctlStar svg{color:#C68D35;fill:#C68D35}
 .ctlT tr.ntl td{background:#fbfbfb;color:#6b6e75;font-size:12.5px}
@@ -632,16 +639,44 @@ export function ControlTable({ projectId, projectName, currentEmail, isRTL = tru
   // Her rule (21.12.2026): a submittal filed under a chapter with no line
   // number (or under a change order that has no number yet) sits at the end
   // of the chapter, marked with a star; the star opens the note written on it.
+  const linkedAll = {};
+  Object.values(doc.rows || {}).forEach((r) => String((r && r.sbLinks) || "").split(",").forEach((k) => { if (k.trim()) linkedAll[k.trim()] = true; }));
   const starsOf = (ch) => {
     const by = {};
     (submittals || []).forEach((x) => {
       if (!x || x.hidden || x.boqChapter !== ch) return;
       if (!(x.boqLink === "free" || (x.boqLink === "vo" && !x.voNo))) return;
       const k = x.category + ":" + x.seq;
+      if (linkedAll[k]) return;   // linked to a line in this table: shown there
       if (!by[k] || (Number(x.rev) || 0) > (Number(by[k].rev) || 0)) by[k] = x;
     });
     return Object.values(by).sort((a, b) => String(a.category).localeCompare(String(b.category)) || (Number(a.seq) || 0) - (Number(b.seq) || 0));
   };
+  // Her rule (21.12.2026): several submittals or SD can be linked to one BOQ
+  // line (several colours of the same quantity). The links are the control
+  // table's own (rows[code].sbLinks / sdLinks, comma separated), so the
+  // submittal and SD records are never rewritten.
+  const latestSubs = () => {
+    const by = {};
+    (submittals || []).forEach((x) => {
+      if (!x || x.hidden) return;
+      const k = x.category + ":" + x.seq;
+      if (!by[k] || (Number(x.rev) || 0) > (Number(by[k].rev) || 0)) by[k] = x;
+    });
+    return by;
+  };
+  const listOf = (v) => String(v || "").split(",").map((x) => x.trim()).filter(Boolean);
+  const ownSubs = (code) => { const by = latestSubs(); return Object.keys(by).filter((k) => !by[k].boqLink && by[k].boqCode === code); };
+  const subKeysOf = (code) => { const own = ownSubs(code); return own.concat(listOf(rowOf(code).sbLinks).filter((k) => own.indexOf(k) < 0)); };
+  const sdKeysOf = (code) => { const own = (sdRows || {})[code] && !(sdRows || {})[code].removed ? [code] : []; return own.concat(listOf(rowOf(code).sdLinks).filter((k) => k !== code)); };
+  const pills = (list) => {
+    const ps = list.filter(Boolean);
+    if (!ps.length) return dash;
+    if (ps.length === 1) return pill(ps[0]);
+    return html`<span className="ctlPills">${ps.slice(0, 2).map((p) => pill(p))}${ps.length > 2 ? html`<span className="num sm">+${ps.length - 2}</span>` : null}</span>`;
+  };
+  const subLabel = (x) => (x ? (x.typeId || x.itemDescription || "Submittal") + (x.seq != null ? " · #" + x.seq : "") + " · Rev." + (Number(x.rev) || 0) : "");
+  const sdLabel = (k) => { const v = (sdRows || {})[k] || {}; return k + (v.desc ? " · " + v.desc : v.dwgNo ? " · " + v.dwgNo : ""); };
   const vosOf = (ch) => Object.values(doc.vos || {}).filter((v) => v.ch === ch && !v.removed).sort((a, b) => voSeq(a) - voSeq(b) || String(a.reqDate || a.id).localeCompare(String(b.reqDate || b.id)));
   const name = (n) => (he ? n.he || n.en : n.en || n.he);
   const dash = html`<span className="ctlDash">—</span>`;
@@ -761,8 +796,8 @@ export function ControlTable({ projectId, projectName, currentEmail, isRTL = tru
       planQty: numIn("rows", it.code, "planQty"),
       qtyPmo: numIn("rows", it.code, "pmoQty"),
       qtyGap: gapCell(pmo == null || it.qty == null ? null : pmo - it.qty, fmtNum),
-      sub: pill(subMap[it.code]),
-      sd: pill(sdStatusOf(sdRows, sdApprovals, it.code)),
+      sub: (() => { const ks = subKeysOf(it.code); return ks.length ? pills(ks.map((k) => subMap["sb:" + k])) : pill(subMap[it.code]); })(),
+      sd: pills(sdKeysOf(it.code).map((k) => sdStatusOf(sdRows, sdApprovals, k))),
       supply: pill(supplyOf(lliRows, it.code)),
       oNo: orders.length ? html`<span className="num">${orders.length === 1 ? orders[0].no || "1" : orders.length + " " + (he ? "הזמנות" : "orders")}</span>` : dash,
       oQty: (() => { const s = moneySum(orders, (o) => num(o.qty)); return s ? html`<span className="num">${fmtNum(s.total)}</span>` : dash; })(),
@@ -957,6 +992,37 @@ export function ControlTable({ projectId, projectName, currentEmail, isRTL = tru
           <input className="ctlIn" dir="auto" style=${{ textAlign: "start" }} value=${rowOf(descFor.code).short || ""} placeholder=${shortOf(descFor).src === "own" ? "" : shortOf(descFor).text}
             onChange=${(e) => setField(descFor.code, "short", e.target.value)} />
           <div className="sm" style=${{ marginTop: 4, color: "#9a9da5", fontSize: 12 }}>${t("shortHint")}</div>
+          ${(() => {
+            const code = descFor.code;
+            const by = latestSubs();
+            const own = ownSubs(code);
+            const linked = listOf(rowOf(code).sbLinks);
+            const keys = subKeysOf(code);
+            const sdOwn = (sdRows || {})[code] && !(sdRows || {})[code].removed;
+            const sdLinked = listOf(rowOf(code).sdLinks).filter((k) => k !== code);
+            const setList = (f, arr) => setField(code, f, arr.join(","));
+            const freeSubs = Object.keys(by).filter((k) => keys.indexOf(k) < 0)
+              .sort((a, b) => subLabel(by[a]).localeCompare(subLabel(by[b])));
+            const freeSd = Object.keys(sdRows || {}).filter((k) => !(sdRows[k] || {}).removed && k !== code && sdLinked.indexOf(k) < 0).sort();
+            const line = (label, st, onX) => html`<div className="ctlLink"><span dir="auto">${label}</span>${pill(st)}
+              ${onX ? html`<button type="button" className="ctlIco" title=${t("unlink")} onClick=${onX}><${Trash2} size=${14} /></button>` : html`<span className="sm" style=${{ color: "#9a9da5" }}>${t("linkOwn")}</span>`}</div>`;
+            return html`
+              <div className="ctlFullLbl" style=${{ marginTop: 14 }}>${t("linkedSub")}</div>
+              ${keys.length ? keys.map((k) => html`<div key=${k}>${line(subLabel(by[k]) || k, subMap["sb:" + k], own.indexOf(k) >= 0 ? null : () => setList("sbLinks", linked.filter((x) => x !== k)))}</div>`) : html`<div className="sm" style=${{ color: "#9a9da5" }}>${t("linkNone")}</div>`}
+              <select className="ctlIn" value="" style=${{ marginTop: 6 }} onChange=${(e) => { if (e.target.value) setList("sbLinks", linked.concat([e.target.value])); }}>
+                <option value="">${t("linkAdd")}</option>
+                ${freeSubs.map((k) => html`<option key=${k} value=${k}>${subLabel(by[k])}</option>`)}
+              </select>
+              <div className="ctlFullLbl" style=${{ marginTop: 14 }}>${t("linkedSd")}</div>
+              ${sdOwn ? line(sdLabel(code), sdStatusOf(sdRows, sdApprovals, code), null) : null}
+              ${sdLinked.map((k) => html`<div key=${k}>${line(sdLabel(k), sdStatusOf(sdRows, sdApprovals, k), () => setList("sdLinks", sdLinked.filter((x) => x !== k)))}</div>`)}
+              ${!sdOwn && !sdLinked.length ? html`<div className="sm" style=${{ color: "#9a9da5" }}>${t("linkNone")}</div>` : null}
+              <select className="ctlIn" value="" style=${{ marginTop: 6 }} onChange=${(e) => { if (e.target.value) setList("sdLinks", sdLinked.concat([e.target.value])); }}>
+                <option value="">${t("linkAddSd")}</option>
+                ${freeSd.map((k) => html`<option key=${k} value=${k}>${sdLabel(k)}</option>`)}
+              </select>
+              <div className="sm" style=${{ marginTop: 4, color: "#9a9da5", fontSize: 12 }}>${t("linkHint")}</div>`;
+          })()}
         </div>
         <div className="foot"><button type="button" className="ctlBtn" onClick=${() => setDescFor(null)}>${t("close")}</button></div>
       </div></div>` : null}
