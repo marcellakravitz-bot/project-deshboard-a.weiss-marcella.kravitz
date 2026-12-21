@@ -580,7 +580,7 @@ var CLIENT_CARDS = ["schedule", "rooms", "sd", "submittal", "lli"];
 // which they read and never edit (build 57). LEED is the administrator's.
 // (7.9.26)
 var CONTRACTOR_CARDS = CLIENT_CARDS.concat(["contacts", "rfi", "changeInstructions"]);
-var APP_BUILD = "21.12.2026 · build 356";
+var APP_BUILD = "21.12.2026 · build 357";
 // 28.8.26 — the frame does not move. Switching the language used to mirror the
 // whole site: the logo crossed to the other side, the menu button jumped, the
 // nine cards re-ordered themselves. Nothing about that is information — it is
@@ -14161,6 +14161,7 @@ function LliCard({ appIsRTL, boqData, boqFlags, onChangeBoqFlags, rows, onChange
     ];
   };
   const lliOrderOf = (g, H) => (H.order === "boq" ? [g.chSecs, g.chRank] : H.order === "sup" ? [g.supSecs, g.supRank] : [g.catSecs, g.catRank]);
+  const cat0 = cat;   // the category chip; "cat" inside the grid is the label
   const exportGrid = (audience, printLang, flt, rep0) => {
     const F = flt || {};
     // 01.12.26 — which report: LLI (as before), SUB, SD, or all of them — all
@@ -14198,16 +14199,47 @@ function LliCard({ appIsRTL, boqData, boqFlags, onChangeBoqFlags, rows, onChange
     const sdAppAll = (sdProps && sdProps.approvals) || (sdData && sdData.approvals) || {};
     const subOn = (r) => flagOf(r, "submittal") || !!((sbOn && sbOfRow(r)) || {}).lead;
     const sdOn = (r) => flagOf(r, "sd") && !sdRowOf(sdRowsAll, r.code).removed;
-    const subCells = (r) => {
-      const sr = sbOn ? sbOfRow(r) : null;
+    // 21.12.26 — the SUB report carries EVERY submittal. A product can hold more
+    // than one submittal number (several bill lines, each with its own), and the
+    // report used to print only the newest: now each number is a line of its own.
+    const subFamilies = (r) => {
+      if (!sbOn) return [];
+      const base = sbOfRow(r);
+      if (r.source === "sbfree") return base ? [base] : [];
+      const codes = [r.code].concat(((r.product && r.product.items) || []).map((it) => it.code));
+      const hits = ((base && base.hits) || []).slice();
+      sbList.forEach((x) => {
+        const mine = x.lliKey && data[x.lliKey] ? x.lliKey === r.code : !!x.boqCode && codes.indexOf(x.boqCode) >= 0;
+        if (mine && !hits.some((y) => y.id === x.id)) hits.push(x);
+      });
+      const fams = {};
+      hits.forEach((x) => { const k = `${x.category}#${x.seq}`; (fams[k] = fams[k] || []).push(x); });
+      const list = Object.keys(fams);
+      if (list.length < 2 && base && base.lead) return [base];
+      return list.map((k) => {
+        const own = fams[k];
+        const lead = own.slice().sort((x, y) => (Number(y.rev) || 0) - (Number(x.rev) || 0))[0];
+        const approved = own.filter((x) => { const st = sbStatusOf(x); return st === "approved" || st === "approvedNoted"; })
+          .sort((x, y) => String(sbSignedAt(y) || "").localeCompare(String(sbSignedAt(x) || "")))[0] || null;
+        return { hits: own, lead, approved, status: approved ? sbStatusOf(approved) : sbStatusOf(lead),
+          signed: approved ? sbSignedAt(approved) : sbSignedAt(lead),
+          due: String(lead.requiredApprovalDate || "").slice(0, 10), model: String(lead.modelCode || "").trim() };
+      }).sort((x, y) => String(x.lead.category).localeCompare(String(y.lead.category)) || (Number(x.lead.seq) || 0) - (Number(y.lead.seq) || 0));
+    };
+    // The words and the colours of the screen: waiting is orange, sent back red.
+    const subWaiting = (sr) => !!(sr && sr.lead && sr.lead.sent && sr.status === "open" && !sr.approved);
+    const subTone = (sr) => !sr || !sr.lead ? "" : sr.approved ? "ok"
+      : !sr.lead.sent ? "" : sr.status === "revise" || sr.status === "rejected" ? "late" : "wait";
+    const subCells = (r, sr0) => {
+      const sr = sr0 || (sbOn ? sbOfRow(r) : null);
       const rec = sr && sr.lead;
-      if (!subOn(r)) return ["", "", "", "", "", "", ""];
+      if (!rec && !subOn(r)) return ["", "", "", "", "", "", ""];
       if (!rec) return ["", W("טרם הוגש", "Not submitted"), "", "", "", "", ""];
       const meta = ((sbProps && sbProps.submittalRowMeta) || {})[r.code] || {};
       const floors = Array.isArray(rec.floors) ? rec.floors : (meta.floors || []);
       return [
         `${sbNumber(rec.category, rec.seq)} Rev.${(Number(rec.rev) || 0) + 1}`,
-        sbStatusLabel(sr.status, lg) + (!rec.sent && !sr.approved ? ` (${W("טיוטה", "draft")})` : ""),
+        (subWaiting(sr) ? W("הוגש — ממתין לאישור", "Submitted — awaiting approval") : sbStatusLabel(sr.status, lg)) + (!rec.sent && !sr.approved ? ` (${W("טיוטה", "draft")})` : ""),
         floors.length ? floors.join(", ") : W("כל הקומות", "All floors"),
         sr.model || "",
         rec.sent ? sbFmtDate(String(rec.sentAt || rec.date || "").slice(0, 10)) : "",
@@ -14240,7 +14272,23 @@ function LliCard({ appIsRTL, boqData, boqFlags, onChangeBoqFlags, rows, onChange
     // 05.11.26 — what each row is grouped under on paper, both ways.
     const catSecs = [], catRank = [], chSecs = [], chRank = [], supSecs = [], supRank = [];
     const supList = Array.from(new Set(all.map(supplierOf).filter(Boolean))).sort((a, b) => a.localeCompare(b, lang === "he" ? "he" : "en"));
-    groups.forEach((g, gi) => {
+    // 21.12.26 — a line taken off the board still has its submittal: once a
+    // submittal is filed on it, the SUB report prints it.
+    let repGroups = groups;
+    if (REP.kind === "sub" && sbOn && audience !== "client" && audience !== "contractor") {
+      const off = all.filter((r) => isRemoved(r) && passCols(r) && (cat0 === "all" || catKeyOfRow(r) === cat0) && subFamilies(r).length);
+      if (off.length) {
+        repGroups = groups.map((g) => ({ ...g, rows: g.rows.slice() }));
+        off.forEach((r) => {
+          const ch = homeOf(r);
+          const key = ch ? ch.code : "manual";
+          let g = repGroups.find((x) => x.key === key);
+          if (!g) { g = { key, ch, rows: [] }; repGroups.push(g); }
+          g.rows.push(r);
+        });
+      }
+    }
+    repGroups.forEach((g, gi) => {
       g.rows.forEach((r) => {
         // 05.11.26 — the client / supervision arrow decides only what those
         // users see (and their copy); her own paper follows the print V alone.
@@ -14256,7 +14304,8 @@ function LliCard({ appIsRTL, boqData, boqFlags, onChangeBoqFlags, rows, onChange
         // A report of one kind carries the rows that have that line; "all"
         // carries every row.
         if (REP.kind === "lli" && !lliShown(r)) return;
-        if (REP.kind === "sub" && !subOn(r)) return;
+        const fams = REP.kind === "sub" ? subFamilies(r) : [];
+        if (REP.kind === "sub" && !fams.length && !subOn(r)) return;
         if (REP.kind === "sd" && !sdOn(r)) return;
         const lliCells = !lliShown(r) ? ["", "", "", "", "", "", ""] : [
           lliPrintOff[r.code] ? "" : v.qtyActual,
@@ -14280,17 +14329,19 @@ function LliCard({ appIsRTL, boqData, boqFlags, onChangeBoqFlags, rows, onChange
             ];
           }
         };
+        const many = fams.length > 1;
+        (fams.length ? fams : [null]).forEach((sr) => {
         body.push([
           r.source === "boq" ? r.code : T("manual"),
           cat(r.category),
           v.typeMark,
-          v.desc || (r.product ? boqText(r.product, lg) : r.title),
+          (many && String(sr.lead.itemDescription || "").trim()) || v.desc || (r.product ? boqText(r.product, lg) : r.title),
           v.supplier || boardTradeCompany(contacts, contactsCatalog, r.category, lg) || "",
           r.qty == null ? "" : r.qty,
           r.unit ? boqUnit(r.unit, lg) : ""
-        ].concat(...parts.map((k) => byPart[k]())));
-        imgs.push(v.image || sbPicOf(r));
-        tone.push(REP.kind === "sub" ? ((sbOn && (sbOfRow(r) || {}).approved) ? "ok" : "") : REP.kind === "sd" ? (sdWord(r) === W("אושר", "Approved") ? "ok" : "") : (v.ordered ? "ok" : ""));
+        ].concat(...parts.map((k) => (k === "sub" && sr ? subCells(r, sr) : byPart[k]()))));
+        imgs.push((many && sr.lead.image && sr.lead.image.thumb) || v.image || sbPicOf(r));
+        tone.push(REP.kind === "sub" ? subTone(sr) : REP.kind === "sd" ? (sdWord(r) === W("אושר", "Approved") ? "ok" : "") : (v.ordered ? "ok" : ""));
         catSecs.push(cat(r.category) || T("noCatSection"));
         catRank.push(boardCatRank(r.category));
         chSecs.push(g.ch ? `${g.ch.code} \u00b7 ${boqText(g.ch, lg)}` : T("manual"));
@@ -14299,6 +14350,7 @@ function LliCard({ appIsRTL, boqData, boqFlags, onChangeBoqFlags, rows, onChange
         const sp = supplierOf(r);
         supSecs.push(sp || (lg === "he" ? "ללא ספק" : "No supplier"));
         supRank.push(sp ? supList.indexOf(sp) : 99999);
+        });
       });
     });
     return { head, body, widths, types, imgs, tone, catSecs, catRank, chSecs, chRank, supSecs, supRank, keys: gridKeys, rep: REP };
