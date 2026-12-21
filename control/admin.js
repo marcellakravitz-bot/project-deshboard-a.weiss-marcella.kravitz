@@ -123,7 +123,7 @@ const L = {
   fullTitle: ["הסעיף המלא מכתב הכמויות", "The full BOQ line"],
   cancel: ["סימון כסעיף שבוטל", "Mark the line as cancelled"], uncancel: ["ביטול הסימון: הסעיף פעיל", "Unmark: the line is active"],
   cancelled: ["סעיף בוטל", "Cancelled line"],
-  marks: ["אפיונים", "types"], splitSum: ["סכום האפיונים", "Sum of the types"], splitQty: ["כמות לאפיון", "Quantity of this type"],
+  marks: ["אפיונים", "types"], lines: ["סעיפים", "lines"], splitSum: ["סכום האפיונים", "Sum of the types"], splitQty: ["כמות לאפיון", "Quantity of this type"],
   linkedSub: ["Submittals בסעיף", "Submittals on this line"], linkedSd: ["SD בסעיף", "SD on this line"],
   linkAdd: ["שיוך Submittal נוסף…", "Link another submittal…"], linkAddSd: ["שיוך SD נוסף…", "Link another SD…"],
   linkOwn: ["משויך מהטופס", "Linked from the form"], linkNone: ["אין שיוך.", "Nothing linked."], unlink: ["הסרת שיוך", "Unlink"],
@@ -188,11 +188,93 @@ function buildTree(boqData) {
       const isNote = (it) => /^הער/.test(String(it.unit).trim()) || /^notes?$/i.test(String(it.unit).trim());
       const items = all.filter((it) => !isNote(it));
       const notes = all.filter(isNote);
-      subs.push({ kind: "sub", code: sb.code || `${chCode}.${String(sb.s).padStart(2, "0")}`, he: sb.he || sb.en || "", en: sb.en || sb.he || "", items, notes });
+      const sbCode = sb.code || `${chCode}.${String(sb.s).padStart(2, "0")}`;
+      const sbHe = sb.he || sb.en || "";
+      subs.push({ kind: "sub", code: sbCode, he: sbHe, en: sb.en || sb.he || "", items, notes, groups: familyGroups(items, sbCode, sbHe) });
     });
     out.push({ kind: "chapter", code: chCode, he: ch.he || ch.en || "", en: ch.en || ch.he || "", subs });
   });
   return out;
+}
+
+// Product families (D-020 4, her rule 21.12.2026): inside a sub-chapter, the
+// same product repeated in several sizes, diameters or colours is one
+// sub-group with its lines under it. A line "כנ״ל" belongs to the line before
+// it; other lines join by the first words of their description (the words
+// before a size, model or maker), with the same unit. A family of one line is
+// no group, and a family named like its sub-chapter adds nothing.
+const FAM_STOP = new Set(["בקוטר", "בקטרים", "בקטר", "קוטר", "במידות", "במידה", "מדגם", "דגם", "מסוג", "מטיפוס", "בגובה", "בעובי", "ברוחב", "באורך",
+  "כדוגמת", "דמוי", "תוצרת", "מתוצרת", "בשיווק", "במחיר", "לבחירת", "לארון", "עם", "בגמר", "בגוון", "כולל", "לרבות", "עבור", "או", "אך", "של", "מק\"ט", "מק״ט"]);
+const SAME = /כנ["״']ל/;
+const FAM_GENERIC = new Set(["תוספת", "פירוק", "התקנה", "אספקה", "הספקה", "תיקון", "ביצוע", "הכנה", "השלמת", "חיבור"]);
+function famWords(text, max) {
+  let t = String(text || "").split(/[,،;:(]/)[0];
+  t = t.replace(/(\p{L})["״'](\p{L})/gu, "$1״$2").replace(/[*"'“”]/g, " ").replace(/^\s*-+/, " ")
+    .replace(/^\s*(אספקה|הספקה)\s+והתקנה\s+(של\s+)?/, " ");
+  const out = [];
+  for (const w of t.split(/\s+/).filter(Boolean)) {
+    if (FAM_STOP.has(w) || /\d/.test(w) || SAME.test(w)) break;
+    out.push(w.replace(/-+$/, ""));
+    if (out.length === (max || 3)) break;
+  }
+  return out;
+}
+// Her rule (21.12.2026): under a sub-chapter the sub-groups are kinds of
+// item, e.g. under "מערכת ספרינקלרים": מתזים, צנרת. A line whose first word
+// names a known kind joins that kind whatever its size, model or material;
+// any other line joins the lines that start with the same words.
+const TYPES = [
+  ["מתזים", ["ספרינקלר", "ספרינקלרים", "מתז", "מתזים", "ראש מתז", "ראשי מתז"]],
+  ["צנרת", ["צנרת", "צינור", "צינורות", "צנור", "צנורות"]],
+  ["כבלים", ["כבל", "כבלי", "כבלים"]],
+  ["מוליכים", ["מוליך", "מוליכי", "מוליכים"]],
+  ["מגופים", ["מגוף", "מגופי", "מגופים"]],
+  ["שסתומים", ["שסתום", "שסתומי", "שסתומים"]],
+  ["ברזים", ["ברז", "ברזי", "ברזים"]],
+  ["כיורים", ["כיור", "כיורי", "כיורים"]],
+  ["מפזרים", ["מפזר", "מפזרי", "מפזרים"]],
+  ["תריסים", ["תריס", "תריסי", "תריסים"]],
+  ["וילונות", ["וילון", "וילונות"]],
+  ["מסננים", ["מסנן", "מסנני", "מסננים"]],
+];
+function typeOf(words) {
+  const two = words.slice(0, 2).join(" ");
+  for (const [name, list] of TYPES) if (list.includes(two) || list.includes(words[0])) return name;
+  return null;
+}
+function familyGroups(items, sbCode, sbName) {
+  const byKey = new Map();
+  let lastKey = null;
+  items.forEach((it) => {
+    // A line the BOQ itself cancelled ("בוטל") belongs to no family.
+    if (/^\s*\**\s*בוטל/.test(it.he)) { lastKey = null; return; }
+    const words = famWords(it.he);
+    const type = typeOf(words);
+    let key = null;
+    if (type) key = "T|" + type;
+    else if (SAME.test(it.he) && lastKey) key = lastKey;
+    else if (words.length > 1 || (words.length === 1 && !FAM_GENERIC.has(words[0]))) key = words.join(" ") + "|" + String(it.unit || "").trim();
+    if (key) {
+      if (!byKey.has(key)) byKey.set(key, { words, type, members: [] });
+      byKey.get(key).members.push(it);
+    }
+    if (!SAME.test(it.he)) lastKey = key;
+  });
+  const norm = (x) => String(x || "").replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+  const groups = [];
+  byKey.forEach((g) => {
+    if (g.members.length < 2) return;
+    // The name: the words every line of the family starts with (up to five),
+    // "כנ״ל" lines taking their base line's words.
+    const lists = g.members.filter((m) => !SAME.test(m.he)).map((m) => famWords(m.he, 5));
+    let name = lists[0] || g.words;
+    lists.slice(1).forEach((l) => { let i = 0; while (i < name.length && i < l.length && name[i] === l[i]) i++; name = name.slice(0, i); });
+    if (name.length < g.words.length) name = g.words;
+    const he = g.type || name.join(" ");
+    if (norm(he) === norm(sbName)) return;
+    groups.push({ kind: "grp", code: sbCode + ".G" + String(groups.length + 1).padStart(2, "0"), he, en: he, members: g.members.map((m) => m.code) });
+  });
+  return groups;
 }
 
 // A quantity sum is shown for a group only when every item in it has a value
@@ -377,6 +459,9 @@ const css = `
 .ctlT tr.cx td > *{opacity:.55}
 .ctlT tr.cx td.d > *{opacity:.75}
 .ctlCx{display:inline-block;background:#B94A48;color:#fff;border-radius:999px;font-size:10.5px;padding:0 7px;margin-inline-end:6px;line-height:1.6}
+.ctlT tr.ing td.d{padding-inline-start:30px}
+.ctlT tr.gp td{font-weight:500;background:#fcfcfd}
+.ctlT tr.gp td.d{padding-inline-start:18px;cursor:pointer;color:var(--bina-primary,#354d61)}
 .ctlPills{display:inline-flex;flex-direction:column;gap:3px;align-items:center}
 .ctlLink{display:flex;align-items:center;gap:8px;justify-content:space-between;padding:4px 0;border-bottom:1px solid #eee}
 .ctlLink>span:first-child{flex:1;text-align:start}
@@ -894,7 +979,7 @@ export function ControlTable({ projectId, projectName, currentEmail, isRTL = tru
     })}
   </tr>`;
   const toggle = (code) => setOpen((s) => ({ ...s, [code]: !isOpen(code) }));
-  const allCodes = (v) => { const o = {}; tree.forEach((ch) => { o[ch.code] = v; ch.subs.forEach((sb) => { o[sb.code] = v; }); }); return o; };
+  const allCodes = (v) => { const o = {}; tree.forEach((ch) => { o[ch.code] = v; ch.subs.forEach((sb) => { o[sb.code] = v; (sb.groups || []).forEach((g) => { o[g.code] = v; }); }); }); return o; };
   // Her rule (21.12.2026, 21:11): every chapter is closed by default.
   const isOpen = (code) => !!ql || !!open[code];
 
@@ -918,13 +1003,18 @@ export function ControlTable({ projectId, projectName, currentEmail, isRTL = tru
         }
         // Handover is kept on chapter and sub-chapter rows, never per BOQ line.
         if (!isOpen(sb.code) || (shown.length === 1 && has("handover"))) return;
-        sb.items.forEach((it) => {
-          const cells = itemCells(it, [sb.code, ch.code]);
+        // Sub-groups by kind of item (her rule 21.12.2026): the group's row
+        // stands where its first line was, its lines under it when open.
+        const gOf = {};
+        (sb.groups || []).forEach((g) => g.members.forEach((c) => { gOf[c] = g; }));
+        const done = {};
+        const renderItem = (it, parents, inG) => {
+          const cells = itemCells(it, parents);
           const sk = splitKeys(it.code);
           const spk = "split:" + it.code;
           if (sk.length > 1) cells.cmd = html`<button type="button" className="ctlIco" title=${t("marks")} onClick=${() => toggle(spk)}><${isOpen(spk) ? ChevronDown : (he ? ChevronLeft : ChevronRight)} size=${16} /></button>`;
           if (picks("orders")) cells.cmd = html`<button type="button" className="ctlIco" title=${t("addOrder")} onClick=${() => addOrder(it.code)}><${Plus} size=${16} /></button>`;
-          rows.push(tr_("i" + it.code, rowOf(it.code).cancelled ? "it cx" : "it", cells));
+          rows.push(tr_("i" + it.code, "it" + (inG ? " ing" : "") + (rowOf(it.code).cancelled ? " cx" : ""), cells));
           if (sk.length > 1 && isOpen(spk)) {
             const by = latestSubs();
             sk.forEach((k) => {
@@ -942,6 +1032,17 @@ export function ControlTable({ projectId, projectName, currentEmail, isRTL = tru
             });
           }
           if (picks("orders")) ordersOf(it.code).forEach((o) => rows.push(tr_("o" + o.id, "ord", orderCells(o, it))));
+        };
+        sb.items.forEach((it) => {
+          const g = gOf[it.code];
+          if (!g) return renderItem(it, [sb.code, ch.code]);
+          if (done[g.code]) return;
+          done[g.code] = true;
+          const members = sb.items.filter((x) => gOf[x.code] === g);
+          const gc = groupCells(g, members, [sb.code, ch.code]);
+          gc.code = html`<span className="sm">${members.length} ${t("lines")}</span>`;
+          rows.push(tr_("g" + g.code, "gp", gc, () => toggle(g.code)));
+          if (isOpen(g.code)) members.forEach((m) => renderItem(m, [g.code, sb.code, ch.code], true));
         });
       });
     }
