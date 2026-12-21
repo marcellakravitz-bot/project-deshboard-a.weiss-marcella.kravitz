@@ -49,7 +49,7 @@
 //  Saving follows the tasks module: what was edited, merged over what is in
 //  the database, guarded by updated_at; a run that was overtaken stops.
 // =============================================================================
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import htm from "https://esm.sh/htm@3.1.1";
 import {
   ChevronDown, ChevronLeft, ChevronRight, History, MessageSquarePlus, Search, Lock, Plus, Trash2,
@@ -90,7 +90,7 @@ const TABS = [
 const TAB = Object.fromEntries(TABS.map((x) => [x.key, x]));
 
 const L = {
-  code: ["מס׳ סעיף", "Item no."], desc: ["תיאור", "Description"], cmd: ["", ""], unit: ["יח׳", "Unit"],
+  code: ["מס׳ סעיף", "Item no."], mark: ["אפיון", "Type mark"], desc: ["תיאור", "Description"], img: ["תמונה", "Image"], cmd: ["", ""], unit: ["יח׳", "Unit"],
   supplier: ["ספק / קבלן נבחר", "Selected supplier / contractor"],
   qtyBoq: ["BOQ", "BOQ"], planQty: ["כמות תוכנית", "Drawing qty"], qtyPmo: ["כמות PMO", "PMO qty"], qtyGap: ["פער", "Gap"],
   sub: ["SUB", "SUB"], sd: ["SD", "SD"], supply: ["אספקה (Item Tracker)", "Supply (Item Tracker)"],
@@ -307,6 +307,11 @@ const css = `
 .ctlT thead tr.band th{top:0;height:28px;padding:4px;font-size:12.5px;font-weight:700}
 .ctlT thead tr.band th.blank{background:var(--bina-primary,#354d61)}
 .ctlT thead tr.cols th{top:28px}
+.ctlT .fz{position:sticky;z-index:1}
+.ctlT thead th.fz{z-index:4}
+.ctlT td.fz.edge,.ctlT th.fz.edge{box-shadow:inset 1px 0 0 #c9ced4}
+.ctlThumb{display:block;margin:auto;max-width:52px;max-height:40px;object-fit:contain;border-radius:4px;cursor:zoom-in}
+.ctlBig{max-width:min(90vw,900px);max-height:80vh;object-fit:contain;border-radius:12px;background:#fff;box-shadow:0 12px 40px rgba(0,0,0,.25)}
 .ctlT thead.one tr.cols th{top:0}
 .ctlT td{border:1px solid #e3e3e3;padding:4px 5px;text-align:center;vertical-align:middle;font-size:13.5px;line-height:1.35;background:#fff}
 .ctlT tr.ch td{font-weight:700}
@@ -354,7 +359,10 @@ select.ctlIn{appearance:auto;padding:4px 2px;font-weight:600}
 // The identity columns (commands, item no., description) are in every tab.
 // Each other column belongs to a group, which draws the coloured band above
 // it in the colour of the tab it comes from.
-const ID_COLS = ["cmd", "code", "desc"];
+// D-020 5: five identity columns, frozen in every view: commands, item no.,
+// type mark, short description, image. Type mark and image come from the
+// Item Tracker line of the same BOQ code (one record, no copy).
+const ID_COLS = ["cmd", "code", "mark", "desc", "img"];
 const GROUPS = {
   general: { tab: "general", cols: ["supplier"] },
   qty: { tab: "qty", cols: ["unit", "qtyBoq", "planQty", "qtyPmo", "qtyGap"] },
@@ -389,7 +397,7 @@ function layoutFor(shown) {
   return { cols, bands, groupOf };
 }
 const WIDTH = {
-  cmd: 40, code: 92, desc: null, unit: 56, supplier: 140, qtyBoq: 88, planQty: 92, qtyPmo: 92, qtyGap: 80,
+  cmd: 40, code: 92, mark: 84, desc: null, img: 64, unit: 56, supplier: 140, qtyBoq: 88, planQty: 92, qtyPmo: 92, qtyGap: 80,
   sub: 116, sd: 116, supply: 108, oNo: 104, oDate: 126, oDelivery: 126, oSupplier: 126, oQty: 90,
   vNo: 90, vReq: 126, vSub: 126, vReqAmt: 104, vApprAmt: 104, vStatus: 130, vApprDate: 126,
   price: 96, boqTotal: 110, plannedCost: 110, actualCost: 110, budgetGap: 110,
@@ -416,6 +424,27 @@ export function ControlTable({ projectId, projectName, currentEmail, isRTL = tru
   const [open, setOpen] = useState({});            // chapter / sub code -> open; unset = default (chapters open to sub-chapter level, sub-chapters closed)
   const [noteFor, setNoteFor] = useState(null);     // code
   const [histFor, setHistFor] = useState(null);     // history key
+  const [imgFor, setImgFor] = useState(null);       // picture shown large
+  // Frozen identity columns: their offsets come from the widths the table
+  // actually gave them (the description column is flexible).
+  const headRef = useRef(null);
+  const [fz, setFz] = useState({});
+  useLayoutEffect(() => {
+    const measure = () => {
+      const row = headRef.current;
+      if (!row) return;
+      const next = {};
+      let off = 0;
+      Array.from(row.children).some((th, i) => {
+        if (i >= ID_COLS.length) return true;
+        next[ID_COLS[i]] = off; off += th.offsetWidth; return false;
+      });
+      setFz((cur) => (JSON.stringify(cur) === JSON.stringify(next) ? cur : next));
+    };
+    measure();
+    window.addEventListener("resize", measure);
+    return () => window.removeEventListener("resize", measure);
+  });
   const [noteText, setNoteText] = useState("");
   const [descFor, setDescFor] = useState(null);     // BOQ item shown in full
   const docRef = useRef(null); docRef.current = doc;
@@ -637,6 +666,9 @@ export function ControlTable({ projectId, projectName, currentEmail, isRTL = tru
     return { text: first.length <= 80 ? first : first.slice(0, 79) + "…", src: "boq", cut: first !== full.trim() };
   };
   const shortDesc = (it) => html`<button type="button" className="ctlDesc" dir="auto" title=${t("fullDesc")} onClick=${() => setDescFor(it)}>${shortOf(it).text}${shortOf(it).cut ? " …" : ""}</button>`;
+  const lliOf = (code) => (lliRows || {})[code] || {};
+  const markOf = (code) => { const m = String(lliOf(code).typeMark || "").trim(); return m ? html`<span className="code">${m}</span>` : ""; };
+  const imgOf = (code) => { const im = lliOf(code).image; const src = typeof im === "string" ? im : im && im.thumb; return src ? html`<img className="ctlThumb" src=${src} alt="" onClick=${() => setImgFor(src)} />` : ""; };
   const itemCells = (it, parents) => {
     const r = rowOf(it.code);
     const pmo = num(r.pmoQty);
@@ -644,7 +676,9 @@ export function ControlTable({ projectId, projectName, currentEmail, isRTL = tru
     const total = it.price != null && it.qty != null ? it.price * it.qty : null;
     return {
       code: html`<span className="code">${it.code}</span>`,
+      mark: markOf(it.code),
       desc: shortDesc(it),
+      img: imgOf(it.code),
       unit: it.unit || "",
       supplier: supplierIn(it.code, parents),
       qtyBoq: locked(it.qty, fmtNum),
@@ -709,13 +743,16 @@ export function ControlTable({ projectId, projectName, currentEmail, isRTL = tru
     notes: noteBtns(null, "vo:" + v.id),
   });
 
+  const fzCls = (c) => (c in fz ? "fz" + (c === "img" ? " edge" : "") : "");
+  const fzStyle = (c) => (c in fz ? { [he ? "right" : "left"]: fz[c] } : {});
   const tabColor = (c) => { const g = groupOf[c]; return g ? TAB[GROUPS[g].tab].color : null; };
   const tr_ = (key, cls, cells, onHead) => html`<tr key=${key} className=${cls}>
     ${cols.map((c) => {
       const col = tabColor(c);
       const isId = !col && c !== "notes";
-      return html`<td key=${c} className=${(c === "desc" ? "d " : "") + (isId ? "id" : "")}
-        style=${col && cls !== "vo" && cls !== "voHead" ? { background: tint(col, cls === "ch" ? 0.16 : cls === "sb" ? 0.1 : 0.05) } : undefined}
+      const st = col && cls !== "vo" && cls !== "voHead" ? { background: tint(col, cls === "ch" ? 0.16 : cls === "sb" ? 0.1 : 0.05) } : {};
+      return html`<td key=${c} className=${(c === "desc" ? "d " : "") + (isId ? "id " : "") + fzCls(c)}
+        style=${{ ...st, ...fzStyle(c) }}
         onClick=${c === "desc" && onHead ? onHead : undefined}>${cells[c] ?? ""}</td>`;
     })}
   </tr>`;
@@ -793,12 +830,13 @@ export function ControlTable({ projectId, projectName, currentEmail, isRTL = tru
         <thead>
           <tr className="band">${bands.map((b, i) => (b.g
             ? html`<th key=${i} colSpan=${b.span} style=${{ background: TAB[GROUPS[b.g].tab].color, borderColor: TAB[GROUPS[b.g].tab].color }}>${tr(L.g[b.g], he)}</th>`
-            : html`<th key=${i} colSpan=${b.span} className="blank"></th>`))}</tr>
-          <tr className="cols">${cols.map((c) => html`<th key=${c}>${labelOf(c)}${c === "qtyGap" ? html`<div className="sm" style=${{ color: "#dfe6ea" }}>PMO−BOQ</div>` : null}</th>`)}</tr>
+            : html`<th key=${i} colSpan=${b.span} className=${"blank" + (i === 0 ? " fz" : "")} style=${i === 0 ? fzStyle("cmd") : undefined}></th>`))}</tr>
+          <tr className="cols" ref=${headRef}>${cols.map((c) => html`<th key=${c} className=${fzCls(c)} style=${fzStyle(c)}>${labelOf(c)}${c === "qtyGap" ? html`<div className="sm" style=${{ color: "#dfe6ea" }}>PMO−BOQ</div>` : null}</th>`)}</tr>
         </thead>
         <tbody>${rows}</tbody>
       </table>
     </div>`}
+    ${imgFor ? html`<div className="ctlScrim" onClick=${() => setImgFor(null)}><img className="ctlBig" src=${imgFor} alt="" /></div>` : null}
     ${noteFor ? html`<div className="ctlScrim" onClick=${() => setNoteFor(null)}>
       <div className="ctlModal" onClick=${(e) => e.stopPropagation()}>
         <h3>${t("notes")}</h3><div className="sub code">${noteFor}</div>
