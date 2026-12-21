@@ -580,7 +580,7 @@ var CLIENT_CARDS = ["schedule", "rooms", "sd", "submittal", "lli"];
 // which they read and never edit (build 57). LEED is the administrator's.
 // (7.9.26)
 var CONTRACTOR_CARDS = CLIENT_CARDS.concat(["contacts", "rfi", "changeInstructions"]);
-var APP_BUILD = "21.12.2026 · build 357";
+var APP_BUILD = "21.12.2026 · build 358";
 // 28.8.26 — the frame does not move. Switching the language used to mirror the
 // whole site: the logo crossed to the other side, the menu button jumped, the
 // nine cards re-ordered themselves. Nothing about that is information — it is
@@ -2231,6 +2231,8 @@ var pdfViewer = `
         .lcfList { max-height: 260px; overflow-y: auto; display: flex; flex-direction: column; gap: 2px; border-top: 1px solid #eef0f3; padding-top: 4px; }
         .lcfItem { display: flex; align-items: center; gap: 7px; padding: 3px 4px; border-radius: 5px; cursor: pointer; font-weight: 600; color: #2b3440; }
         .lcfItem:hover { background: #f3f6fa; }
+        .lcfOnly { border: 1px solid #c9d3e0; background: #fff; color: #0F3460; border-radius: 5px; font-family: inherit; font-size: 11px; font-weight: 700; padding: 1px 7px; cursor: pointer; }
+        .lcfOnly:hover { background: #0F3460; color: #fff; }
         .lcfAll { font-weight: 800; }
         .lcfBtns { display: flex; gap: 6px; justify-content: center; border-top: 1px solid #eef0f3; padding-top: 6px; }
         .lliTable tr.lliSub.lliSubLast > td { border-bottom: 2px solid #c9d4e3; }
@@ -13320,7 +13322,7 @@ function LliColFilter({ values, selected, onChange, isRTL }) {
     let left = isRTL ? b.right - w : b.left;
     left = Math.max(8, Math.min(left, window.innerWidth - w - 8));
     setPos({ left, top: b.bottom + 4, w });
-    setPick(new Set(active ? selected : values));
+    setPick(new Set(active ? selected : []));
     setQ("");
     setOpen(true);
   };
@@ -13331,13 +13333,21 @@ function LliColFilter({ values, selected, onChange, isRTL }) {
     return () => window.removeEventListener("keydown", close);
   }, [open]);
   const shown = values.filter((v) => !q.trim() || show(v).toLowerCase().indexOf(q.trim().toLowerCase()) >= 0);
-  const allOn = pick && shown.every((v) => pick.has(v));
+  // 21.12.26 — the box opens with nothing ticked: she ticks what she wants to
+  // see and presses OK. It used to open with everything ticked, and with a word
+  // in the search "select all" was only the results, so it and the one category
+  // went on and off together. Nothing ticked + a search = the results.
+  const ticked = pick ? values.filter((v) => pick.has(v)) : [];
+  const chosen = ticked.length ? ticked : (q.trim() ? shown : values);
+  const apply = (arr) => { setOpen(false); onChange(values.every((v) => arr.indexOf(v) >= 0) ? null : arr); };
+  const allOn = pick && shown.length > 0 && shown.every((v) => pick.has(v));
   const box = open && pos
     ? createPortal(
         sbH("div", { className: "lcfScrim", onMouseDown: () => setOpen(false), onClick: (e) => e.stopPropagation() },
           sbH("div", { className: "lcfBox", dir: isRTL ? "rtl" : "ltr", style: { left: pos.left, top: pos.top, width: pos.w }, onMouseDown: (e) => e.stopPropagation() },
-            sbH("input", { type: "text", className: "lcfFind", autoFocus: true, placeholder: isRTL ? "חיפוש" : "Search", value: q, onChange: (e) => setQ(e.target.value) }),
-            sbH("label", { className: "lcfItem lcfAll" },
+            sbH("input", { type: "text", className: "lcfFind", autoFocus: true, placeholder: isRTL ? "חיפוש" : "Search", value: q, onChange: (e) => setQ(e.target.value),
+              onKeyDown: (e) => { if (e.key === "Enter" && chosen.length) { e.preventDefault(); apply(chosen); } } }),
+            q.trim() ? null : sbH("label", { className: "lcfItem lcfAll" },
               sbH("input", { type: "checkbox", checked: !!allOn, onChange: () => {
                 const n = new Set(pick);
                 shown.forEach((v) => { if (allOn) n.delete(v); else n.add(v); });
@@ -13346,12 +13356,11 @@ function LliColFilter({ values, selected, onChange, isRTL }) {
               sbH("span", null, isRTL ? "(בחירת הכול)" : "(Select all)")),
             sbH("div", { className: "lcfList" }, shown.map((v) => sbH("label", { key: v, className: "lcfItem" },
               sbH("input", { type: "checkbox", checked: pick.has(v), onChange: () => { const n = new Set(pick); if (n.has(v)) n.delete(v); else n.add(v); setPick(n); } }),
-              sbH("span", { dir: "auto" }, show(v))))),
+              sbH("span", { dir: "auto", style: { flex: 1 } }, show(v)),
+              sbH("button", { type: "button", className: "lcfOnly", title: isRTL ? "להציג רק את זה" : "Show only this",
+                onClick: (e) => { e.preventDefault(); e.stopPropagation(); apply([v]); } }, isRTL ? "רק זה" : "Only")))),
             sbH("div", { className: "lcfBtns" },
-              sbH("button", { type: "button", className: "sgBtn", onClick: () => {
-                setOpen(false);
-                onChange(values.every((v) => pick.has(v)) ? null : values.filter((v) => pick.has(v)));
-              } }, isRTL ? "אישור" : "OK"),
+              sbH("button", { type: "button", className: "sgBtn", disabled: !chosen.length, onClick: () => apply(chosen) }, isRTL ? "אישור" : "OK"),
               sbH("button", { type: "button", className: "sgBtn ghost", disabled: !active, onClick: () => { setOpen(false); onChange(null); } }, isRTL ? "ניקוי סינון" : "Clear filter")))),
         document.body)
     : null;
@@ -27938,7 +27947,13 @@ function ProjectDashboardApp() {
   const VIEWER_WRITABLE = ["project-extras", "project-schedules", "project-sd-approvals", "project-submittal-approvals"];
   const canWriteServer = appRole === "admin";
   const lastWritten = useRef5({});
-  const saveAppState = async (key, value) => {
+  // 21.12.26 — the server sometimes drops a write for a moment (a 520 / 525, or
+  // no answer at all). It was tried once, and a new submittal waited unsaved
+  // until the next edit. Such a write is now tried again; a refusal (a 4xx) is
+  // not. "still" says whether this run is the newest: an overtaken one stops,
+  // because the newer run carries the same row.
+  const SAVE_RETRY_MS = [2000, 5000, 10000];
+  const saveAppState = async (key, value, still) => {
     // "project-extras:p-123" is governed by the rule for "project-extras".
     const base = String(key).split(":")[0];
     if (!canWriteServer && VIEWER_WRITABLE.indexOf(base) < 0) return null;
@@ -27949,7 +27964,22 @@ function ProjectDashboardApp() {
     const safe = sbJsonSafe(value ?? null);
     const json = JSON.stringify(safe);
     if (lastWritten.current[key] === json) return null;
-    const { error } = await supabase.from("app_state").upsert({ key, value: safe, updated_at: (/* @__PURE__ */ new Date()).toISOString() });
+    let error = null, status = 0;
+    for (let i = 0; ; i++) {
+      try {
+        ({ error, status } = await supabase.from("app_state").upsert({ key, value: safe, updated_at: (/* @__PURE__ */ new Date()).toISOString() }));
+      } catch (e) { error = e; status = 0; }
+      if (!error || (status >= 400 && status < 500) || i >= SAVE_RETRY_MS.length) break;
+      console.warn("[awdash] save", key, "got", status || "no answer", "— trying again", i + 1);
+      await new Promise((res) => setTimeout(res, SAVE_RETRY_MS[i]));
+      if (still && !still()) return null;
+    }
+    if (error && !(status >= 400 && status < 500)) {
+      console.error("[awdash] app_state write did not reach the server", key, status, String(error.message || "").slice(0, 200));
+      const e = new Error(isRTL ? "השרת לא מגיב כרגע, האתר ממשיך לנסות. לא לסגור את הדף" : "the server is not answering; still trying. Keep this page open");
+      e.awRetry = true;
+      throw e;
+    }
     if (error) {
       console.error("[awdash] app_state write refused", key, error.message, error.details || "", error.hint || "", error.code || "");
       throw new Error((error.message || "save failed") + (error.details ? " — " + error.details : ""));
@@ -28432,6 +28462,7 @@ function ProjectDashboardApp() {
         "project-subs": subs
       };
       let failed = null;
+      let later = false;
       // 14.11.26 — the projects whose SD / submittal rows were written in this
       // run: the server is asked afterwards whether a status changed.
       const watchPids = {};
@@ -28443,12 +28474,13 @@ function ProjectDashboardApp() {
           if (saveRunRef.current !== myRun) { overtaken = true; break; }
           const rowKey = key + ":" + pid;
           try {
-            const res = await queuedWrite(rowKey, myRun, () => saveAppState(rowKey, byPid[pid]));
+            const res = await queuedWrite(rowKey, myRun, () => saveAppState(rowKey, byPid[pid], () => saveRunRef.current === myRun));
             if (res === "overtaken") { overtaken = true; break; }
             if (res === true && WATCH_PARTS.indexOf(key) >= 0) watchPids[pid] = true;
           } catch (e) {
             console.error(`[awdash] save ${rowKey} failed`, e);
             failed = e && e.message || String(e);
+            if (e && e.awRetry) later = true;
           }
         }
         if (overtaken) break;
@@ -28458,6 +28490,12 @@ function ProjectDashboardApp() {
         return { overtaken: true };
       }
       Object.keys(watchPids).forEach(subsWatchSoon);
+      // 21.12.26 — still not through: the whole save runs again by itself, with
+      // whatever is on screen by then, unless a newer save already started.
+      if (later) setTimeout(() => {
+        const cur = saveNowSnapRef.current || {};
+        if (cur.ok && saveRunRef.current === myRun) runSave(cur.projectExtras);
+      }, 15000);
       // A silent failure here is how work goes missing. Say it out loud.
       setSaveError(failed ? (isRTL ? "\u05d4\u05e9\u05de\u05d9\u05e8\u05d4 \u05dc\u05e9\u05e8\u05ea \u05e0\u05db\u05e9\u05dc\u05d4" : "Saving to the server failed") + ": " + failed : null);
       try {
