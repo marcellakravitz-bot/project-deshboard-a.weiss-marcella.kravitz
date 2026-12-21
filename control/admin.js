@@ -343,10 +343,10 @@ const css = `
 .ctlEmpty{color:var(--mist,#9a9da5);text-align:center;margin:40px 0}
 .ctlWrap{max-height:calc(100vh - 270px);overflow:auto;border:1px solid var(--line,#dadada);border-radius:12px;background:#fff}
 .ctlT{width:100%;border-collapse:collapse;table-layout:fixed}
-.ctlT thead th{position:sticky;z-index:2;background:var(--bina-primary,#354d61);color:#fff;font-weight:600;font-size:12.5px;padding:8px 4px;border:1px solid #2d4253;text-align:center;line-height:1.25}
-.ctlT thead tr.band th{top:0;height:28px;padding:4px;font-size:12.5px;font-weight:700}
-.ctlT thead tr.band th.blank{background:var(--bina-primary,#354d61)}
-.ctlT thead tr.cols th{top:28px}
+.ctlT thead th{position:sticky;z-index:2;background:var(--bina-primary,#354d61);color:#fff;font-weight:500;font-size:12px;padding:7px 4px;border:1px solid rgba(255,255,255,.14);text-align:center;line-height:1.25;letter-spacing:.1px}
+.ctlT thead tr.band th{top:0;height:26px;padding:3px;font-size:12px;font-weight:600;border-color:#fff}
+.ctlT thead tr.band th.blank{background:#fff}
+.ctlT thead tr.cols th{top:26px}
 .ctlT .fz{position:sticky;z-index:1}
 .ctlT thead th.fz{z-index:4}
 .ctlT td.fz.edge,.ctlT th.fz.edge{box-shadow:inset 1px 0 0 #c9ced4}
@@ -359,13 +359,13 @@ const css = `
 .ctlGal .foot{flex-basis:100%;display:flex;justify-content:center}
 .ctlBig{max-width:min(86vw,880px);max-height:62vh;object-fit:contain;border-radius:10px}
 .ctlT thead.one tr.cols th{top:0}
-.ctlT td{border:1px solid #e3e3e3;padding:4px 5px;text-align:center;vertical-align:middle;font-size:13.5px;line-height:1.35;background:#fff}
-.ctlT tr.ch td{font-weight:700}
-.ctlT tr.sb td{font-weight:600}
-.ctlT tr.ch td.id{background:#e9eef2}
-.ctlT tr.sb td.id{background:#f4f7f9}
+.ctlT td{border:1px solid #ececee;padding:3px 5px;text-align:center;vertical-align:middle;font-size:13px;line-height:1.3;background:#fff}
+.ctlT tr.ch td{font-weight:600}
+.ctlT tr.sb td{font-weight:500}
+.ctlT tr.ch td.id{background:#f2f5f7}
+.ctlT tr.sb td.id{background:#f9fafb}
 .ctlT tr.ch td.d,.ctlT tr.sb td.d{cursor:pointer}
-.ctlT tr.vo td{background:#fdf6d8 !important}
+.ctlT tr.vo td{background:#fffbea !important}
 .ctlT tr.nt td{background:#f6f6f7;color:var(--steel,#5b5e66);font-weight:600;cursor:pointer}
 .ctlT tr.spl td{background:#fafbfc;font-size:12.5px}
 .ctlT tr.spl td.d{padding-inline-start:28px}
@@ -378,19 +378,20 @@ const css = `
 .ctlT .ctlStar svg{color:#C68D35;fill:#C68D35}
 .ctlT tr.ntl td{background:#fbfbfb;color:#6b6e75;font-size:12.5px}
 .ctlT tr.ntl .ctlDesc{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;text-align:start}
-.ctlT tr.voHead td{background:#faeeb4 !important;font-weight:700}
+.ctlT tr.voHead td{background:#fdf5d3 !important;font-weight:600}
 .ctlT tr.ord td.id{background:#fbfbfb}
 .ctlT .num{font-family:'DM Sans',sans-serif;font-variant-numeric:tabular-nums;direction:ltr;unicode-bidi:isolate}
 .ctlT .code{font-family:'DM Sans',sans-serif;font-variant-numeric:tabular-nums;direction:ltr;unicode-bidi:isolate;white-space:nowrap;font-size:12.5px}
 .ctlT .sm{font-size:11px;color:#8a8d94;font-weight:400}
 .ctlLock{display:inline-flex;align-items:center;gap:4px;color:#6b6e75}
 .ctlLock svg{opacity:.55}
-.ctlIn{width:100%;border:none;background:#f1f3f5;border-radius:6px;font:inherit;font-size:13px;font-weight:400;padding:5px 6px;text-align:center}
+.ctlIn{width:100%;border:none;background:#f6f7f8;border-radius:6px;font:inherit;font-size:12.5px;font-weight:400;padding:4px 6px;text-align:center;transition:background .18s}
+.ctlIn:hover{background:#eef1f3}
 .ctlIn.ltr{direction:ltr}
 .ctlIn.inh{color:#9a9da5;font-style:italic}
 .ctlIn:focus{outline:2px solid var(--bina-accent,#9ebdc5);background:#fff}
-select.ctlIn{appearance:auto;padding:4px 2px;font-weight:600}
-.ctlPill{display:inline-block;max-width:100%;overflow:hidden;text-overflow:ellipsis;vertical-align:middle;border-radius:999px;padding:2px 10px;font-size:12px;font-weight:600;color:#fff;white-space:nowrap}
+select.ctlIn{appearance:auto;padding:3px 2px;font-weight:500}
+.ctlPill{display:inline-block;max-width:100%;overflow:hidden;text-overflow:ellipsis;vertical-align:middle;border-radius:999px;padding:1px 8px;font-size:11px;font-weight:500;color:#fff;white-space:nowrap;line-height:1.6}
 .ctlDash{color:#b4b6bd}
 .ctlGap.pos{color:#3f805d;font-weight:700}.ctlGap.neg{color:#b94a48;font-weight:700}.ctlGap.zero{color:#919191;font-weight:700}
 .ctlIco{border:none;background:transparent;cursor:pointer;color:var(--steel,#5b5e66);padding:2px;display:inline-flex;align-items:center;gap:2px;font:inherit;font-size:11.5px;transition:transform .18s}
@@ -462,6 +463,8 @@ const WIDTH = {
   planStart: 122, planEnd: 122, updStart: 122, updEnd: 122, actStart: 122, actEnd: 122, expected: 72, progress: 80, gap: 64,
   hoOm: 130, hoAsMade: 130, hoWarranty: 130, hoContractor: 130, hoDesigners: 130, notes: 70,
 };
+// An opaque light shade of a colour (for sticky headers that must hide rows).
+const soft = (hex, a) => { const n = parseInt(hex.slice(1), 16); const m = (v) => Math.round(255 - (255 - v) * a); return `rgb(${m((n >> 16) & 255)},${m((n >> 8) & 255)},${m(n & 255)})`; };
 const tint = (hex, a) => { const n = parseInt(hex.slice(1), 16); return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${a})`; };
 
 export function ControlTable({ projectId, projectName, currentEmail, isRTL = true, boqData, lliRows, sdRows, sdApprovals, submittals, submittalApprovals }) {
@@ -878,7 +881,7 @@ export function ControlTable({ projectId, projectName, currentEmail, isRTL = tru
     ${cols.map((c) => {
       const col = tabColor(c);
       const isId = !col && c !== "notes";
-      const st = col && cls !== "vo" && cls !== "voHead" ? { background: tint(col, cls === "ch" ? 0.16 : cls === "sb" ? 0.1 : 0.05) } : {};
+      const st = col && cls !== "vo" && cls !== "voHead" ? { background: tint(col, cls === "ch" ? 0.07 : cls === "sb" ? 0.045 : 0.022) } : {};
       return html`<td key=${c} className=${(c === "desc" ? "d " : "") + (isId ? "id " : "") + fzCls(c)}
         style=${{ ...st, ...fzStyle(c) }}
         onClick=${c === "desc" && onHead ? onHead : undefined}>${cells[c] ?? ""}</td>`;
@@ -993,7 +996,7 @@ export function ControlTable({ projectId, projectName, currentEmail, isRTL = tru
         <colgroup>${cols.map((c) => html`<col key=${c} style=${WIDTH[c] ? { width: WIDTH[c] } : undefined} />`)}</colgroup>
         <thead>
           <tr className="band">${bands.map((b, i) => (b.g
-            ? html`<th key=${i} colSpan=${b.span} style=${{ background: TAB[GROUPS[b.g].tab].color, borderColor: TAB[GROUPS[b.g].tab].color }}>${tr(L.g[b.g], he)}</th>`
+            ? html`<th key=${i} colSpan=${b.span} style=${{ background: soft(TAB[GROUPS[b.g].tab].color, 0.16), color: TAB[GROUPS[b.g].tab].color, boxShadow: "inset 0 -2px 0 " + TAB[GROUPS[b.g].tab].color }}>${tr(L.g[b.g], he)}</th>`
             : html`<th key=${i} colSpan=${b.span} className=${"blank" + (i === 0 ? " fz" : "")} style=${i === 0 ? fzStyle("cmd") : undefined}></th>`))}</tr>
           <tr className="cols" ref=${headRef}>${cols.map((c) => html`<th key=${c} className=${fzCls(c)} style=${fzStyle(c)}>${labelOf(c)}${c === "qtyGap" ? html`<div className="sm" style=${{ color: "#dfe6ea" }}>PMO−BOQ</div>` : null}</th>`)}</tr>
         </thead>
