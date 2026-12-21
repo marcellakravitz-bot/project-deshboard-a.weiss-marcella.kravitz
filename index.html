@@ -29942,11 +29942,10 @@ function ProjectDashboardApp() {
   ), view === "dashboard" && !openCardKey && !dataSourcesOpen && /* @__PURE__ */ React15.createElement(
     Dashboard,
     {
-      // 30.11.26 — the Item Tracker (the LLI cube) now holds Submittal and SD
-      // too, so their own cubes are off the administrator's dashboard. Only
-      // hidden: the boards and their code stay until the new screens prove out.
-      // Clients and the main contractor still get them as before.
-      cards: facilityCubes(t.cards, appRole).filter((c) => canSeeCard(c.key)).filter((c) => !(appRole === "admin" && (c.key === "submittal" || c.key === "sd"))),
+      // 30.11.26 the Submittal and SD cubes were taken off the administrator's
+      // dashboard (the Item Tracker holds them). 21.12.2026 she asked for them
+      // back, until they move into the control table in a later stage.
+      cards: facilityCubes(t.cards, appRole).filter((c) => canSeeCard(c.key)),
       isAuthenticated,
       onOpenCard: setOpenCardKey,
       onLockedCard: triggerAuthNotice,
