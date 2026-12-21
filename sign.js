@@ -434,6 +434,7 @@ var SB_L = {
   submittalNo: { en: "SUBMITTAL NO.", he: "מס' סבמיטל" },
   // 21.12.26 — BiNA form (Submittal spec V2.0, section 7).
   quantity: { en: "Quantity", he: "כמות" },
+  supplier: { en: "Supplier", he: "ספק" },
   qtyInclude: { en: "Include in the submittal", he: "להכליל בהגשה" },
   qtyFromBoq: { en: "From the BOQ, not printed", he: "מכתב הכמויות, לא מודפס" },
   producedBy: { en: "Produced by BiNA", he: "הופק ע״י BiNA" },
@@ -730,6 +731,14 @@ var SB_DECISIONS = [
 // One approval block, the one the supervision signs. Records created when
 // there were four still open: only the first block is shown and printed.
 var SB_ACCENT = "#4A6A84";
+// 21.12.26 — her decision: the six document rows of the BiNA spec. A row that
+// is not one of them (sample board, SD) still shows on a submittal where it
+// was already ticked, so nothing that was sent loses its mark.
+var SB_BINA_DOC_KEYS = ["datasheet", "certificates", "testReports", "sustainability", "installation", "other"];
+function sbDocRowsFor(rec) {
+  const docs = (rec && rec.docs) || {};
+  return SB_DOC_ROWS.filter((r) => SB_BINA_DOC_KEYS.indexOf(r.key) >= 0 || docs[r.key]);
+}
 
 function sbText(entry, lang) {
   if (!entry) return "";
@@ -807,7 +816,7 @@ function sbBuildPrintHtml(rec, lang, brand, specPages, signatures) {
   const val = (v) => sbEsc(v || "");
   const infoRow = (l1, v1, l2, v2) =>
     `<tr><th>${l1}</th><td>${v1}</td><th>${l2}</th><td>${v2}</td></tr>`;
-  const docRows = SB_DOC_ROWS.map((r) => {
+  const docRows = sbDocRowsFor(rec).map((r) => {
     const on = rec.docs && rec.docs[r.key];
     const extra = r.key === "other" && rec.otherText ? ` — ${sbEsc(rec.otherText)}` : "";
     return `<tr><td class="docName">${sbEsc(sbText(r, lang))}${extra}</td><td class="docBox">${on ? "&#10004;" : "&#9744;"}</td></tr>`;
@@ -857,10 +866,11 @@ ${infoRow(L("subCategory"), sbEsc(sbSubcatLabel(rec.subCategory || rec.scope, re
 
 <div class="secBar">${L("equipment")}</div>
 <table class="eq">
-<tr><th>${L("typeId")}</th><td class="v">${val(rec.typeId)}</td><td class="pic" rowspan="${rec.qtyOn && String(rec.qty || "").trim() ? 5 : 4}">${img}</td></tr>
+<tr><th>${L("typeId")}</th><td class="v">${val(rec.typeId)}</td><td class="pic" rowspan="${rec.qtyOn && String(rec.qty || "").trim() ? 6 : 5}">${img}</td></tr>
 <tr><th>${L("itemDescription")}</th><td class="v">${val(rec.itemDescription)}</td></tr>
 <tr><th>${L("modelCode")}</th><td class="v">${val(rec.modelCode)}</td></tr>
 <tr><th>${L("manufacturer")}</th><td class="v">${val(rec.manufacturer)}</td></tr>
+<tr><th>${L("supplier")}</th><td class="v">${val(rec.supplier)}</td></tr>
 ${rec.qtyOn && String(rec.qty || "").trim() ? `<tr><th>${L("quantity")}</th><td class="v" dir="auto">${val(rec.qty)}</td></tr>` : ""}
 </table>
 
@@ -3660,6 +3670,7 @@ export {
   SB_DOC_ROWS,
   SB_DECISIONS,
   SB_ACCENT,
+  sbDocRowsFor,
   sbText,
   sbPad3,
   sbFmtDate,

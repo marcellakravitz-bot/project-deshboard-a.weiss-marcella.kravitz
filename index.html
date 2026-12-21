@@ -86,6 +86,7 @@ import {
   SubmittalSpecs,
   SignaturePad,
   SB_ACCENT,
+  sbDocRowsFor,
   SB_DECISIONS,
   SB_DOC_ROWS,
   SB_L,
@@ -23161,6 +23162,8 @@ function SubmittalForm({ boqLine, onNewRevision, onSignAsClient, onSwitchLang, s
         field("itemDescription"),
         field("modelCode"),
         field("manufacturer"),
+        // 21.12.26 — her decision: the supplier is on the form, as in BiNA.
+        field("supplier"),
         // 21.12.26 — BiNA: the quantity comes from the BOQ with its unit. V off
         // (the default): shown, read-only, and not printed. V on: editable for
         // this submittal only, and printed. The contract quantity never moves.
@@ -23242,7 +23245,7 @@ function SubmittalForm({ boqLine, onNewRevision, onSignAsClient, onSwitchLang, s
     sbH(
       "div",
       { className: "sbDocs" },
-      SB_DOC_ROWS.map((r) =>
+      sbDocRowsFor(d).map((r) =>
         sbH(
           "label",
           { key: r.key, className: "sbDocRow" },
