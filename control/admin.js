@@ -1,29 +1,49 @@
 // =============================================================================
 //  control/admin.js — טבלת שליטה (control table). A. Weiss dashboard
-//  control build 1 · 21.12.2026 (site: build 361)
+//  control build 2 · 21.12.2026 (site: build 361)
 //
 //  Her decisions (21.12.2026):
 //    • a cube of its own that READS what the project already has: the bill of
 //      quantities she uploads in the project settings, and the SUB / SD /
 //      supply statuses of the Item Tracker. No folder, no second import, and
 //      nothing here ever writes to the BOQ or to the Item Tracker.
-//    • version 1: tabs הכל · כמויות · אישורים · לו״ז. Budget, orders, changes
-//      and handover come in the next version (the BOQ reader does not keep
-//      the price today).
-//    • what is typed here (PMO quantity, dates, actual progress, notes) is
-//      kept in its own app_state row per project, "project-control:<id>",
-//      with a history of every change. The contract quantity is never
-//      overwritten: it is shown locked, from the BOQ.
+//    • version 1 (approved): tabs הכל · כמויות · אישורים · לו״ז.
+//    • version 2: the nine tabs of the BiNA control table, in BiNA's order
+//      (bina-platform, control_table.module.json and the D-020 spec):
+//        הכל · כללי · כמויות · אישורים · הזמנות · שינויים · בקרה תקציבית ·
+//        לו״ז פרויקט · מסירה
+//      In Hebrew הכל sits at the far right and מסירה at the far left; in
+//      English the order flips with the page direction.
 //
-//  BiNA table rules: dark primary header with white text, light group rows
-//  for chapter and sub-chapter, white item rows, 1px grid, centred, sticky
-//  header, vertical scroll only. Status colours are the fixed BiNA ones.
+//  BiNA rules kept here:
+//    • identity columns (commands, item no., description) stay in every tab;
+//    • a coloured band, centred over the columns of each group, in the tab's
+//      own tint; the cells under it carry a light wash of the same tint;
+//    • groups are closed by default and open right under their row;
+//    • contract values come from the BOQ and are shown locked (quantity,
+//      unit price); nothing typed here overwrites them;
+//    • a missing value is not zero: a sum is shown only from values that
+//      exist, and says so when some are missing; quantities in different
+//      units are never added;
+//    • change orders (VO) are rows of their own, yellow, at the end of each
+//      chapter, added with +; their amounts are never added into the BOQ
+//      sums. No VAT anywhere;
+//    • handover is managed on chapter (and sub-chapter) rows, never per BOQ
+//      line, and has no percentage column;
+//    • every edited field leaves a line in the history (who, when, from, to).
 //
 //  Storage: app_state key "project-control:<projectId>", value
-//    { v: 1,
-//      rows:    { <code>: { pmoQty, progress, planStart, planEnd, actStart, actEnd } },
-//      history: { <code>: [ { id, f, from, to, at, by } ] },
+//    { v: 2,
+//      rows:    { <code>: { supplier, planQty, pmoQty, plannedCost, actualCost,
+//                           planStart, planEnd, updStart, updEnd, actStart,
+//                           actEnd, progress, hoOm, hoAsMade, hoWarranty,
+//                           hoContractor, hoDesigners } },
+//      orders:  { <id>: { id, code, no, date, delivery, supplierDate, qty, removed } },
+//      vos:     { <id>: { id, ch, no, desc, reqDate, subDate, reqAmt, apprAmt,
+//                         status, apprDate, removed } },
+//      history: { <code | "order:<id>" | "vo:<id>">: [ { id, f, from, to, at, by } ] },
 //      notes:   { <code>: [ { id, t, at, by } ] } }
+//  A version 1 document reads as is (it only has rows, history and notes).
 //  Administrator only (the cube is admin-only, and app_state RLS lets only
 //  the administrator write a key the main save loop does not own).
 //  Saving follows the tasks module: what was edited, merged over what is in
@@ -31,11 +51,14 @@
 // =============================================================================
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import htm from "https://esm.sh/htm@3.1.1";
-import { ChevronDown, ChevronLeft, ChevronRight, History, MessageSquarePlus, Search, X, Lock } from "lucide-react";
+import {
+  ChevronDown, ChevronLeft, ChevronRight, History, MessageSquarePlus, Search, Lock, Plus, Trash2,
+  LayoutGrid, Info, Ruler, BadgeCheck, ShoppingCart, FilePen, Wallet, CalendarDays, KeyRound,
+} from "lucide-react";
 import { supabase, SB_DECISIONS, SD_STATUSES } from "../sign.js";
 
 const html = htm.bind(React.createElement);
-export const CONTROL_BUILD = "control build 1 · 21.12.2026";
+export const CONTROL_BUILD = "control build 2 · 21.12.2026";
 if (typeof console !== "undefined") console.info(CONTROL_BUILD);
 
 const KEY = (pid) => "project-control:" + pid;
@@ -45,44 +68,106 @@ const fmtDate = (iso) => { const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(iso 
 const fmtStamp = (iso) => { const d = new Date(iso); return isNaN(d) ? "" : `${fmtDate(iso)} ${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`; };
 const num = (v) => { if (v === "" || v == null) return null; const n = Number(String(v).replace(/[^\d.\-]/g, "")); return isFinite(n) ? n : null; };
 const fmtNum = (v) => (v == null || v === "" ? "" : Number(v).toLocaleString("en-US", { maximumFractionDigits: 2 }));
-const blankDoc = () => ({ v: 1, rows: {}, history: {}, notes: {} });
+const fmtMoney = (v) => (v == null || v === "" ? "" : "₪" + Number(v).toLocaleString("en-US", { maximumFractionDigits: 0 }));
+const blankDoc = () => ({ v: 2, rows: {}, orders: {}, vos: {}, history: {}, notes: {} });
+const PARTS = ["rows", "orders", "vos"];
 
 // The fixed BiNA status colours.
 const ST = { approved: "#3f805d", pending: "#c68d35", rejected: "#b94a48", action: "#d97736", info: "#46779d", draft: "#919191" };
 
+// The nine tabs, their icon and their tint (D-020, section 6).
+const TABS = [
+  { key: "all", icon: LayoutGrid, color: "#6b7280", label: ["הכל", "All"] },
+  { key: "general", icon: Info, color: "#c2577f", label: ["כללי", "General"] },
+  { key: "qty", icon: Ruler, color: "#2a8a8a", label: ["כמויות", "Quantities"] },
+  { key: "appr", icon: BadgeCheck, color: "#3f805d", label: ["אישורים", "Approvals"] },
+  { key: "orders", icon: ShoppingCart, color: "#d97736", label: ["הזמנות", "Orders"] },
+  { key: "changes", icon: FilePen, color: "#b94a5c", label: ["שינויים", "VO / Changes"] },
+  { key: "budget", icon: Wallet, color: "#b8913a", label: ["בקרה תקציבית", "Budget control"] },
+  { key: "sched", icon: CalendarDays, color: "#46779d", label: ["לו״ז פרויקט", "Schedule"] },
+  { key: "handover", icon: KeyRound, color: "#6b7a3a", label: ["מסירה", "Handover"] },
+];
+const TAB = Object.fromEntries(TABS.map((x) => [x.key, x]));
+
 const L = {
-  title: ["טבלת שליטה", "Control table"],
-  tabs: { all: ["הכל", "All"], qty: ["כמויות", "Quantities"], appr: ["אישורים", "Approvals"], sched: ["לו״ז", "Schedule"] },
-  code: ["סעיף", "Item"], desc: ["תיאור", "Description"], unit: ["יח׳", "Unit"],
-  qtyBoq: ["כמות חוזה", "Contract qty"], qtyLli: ["כמות בפועל (LLI)", "Actual qty (LLI)"], qtyPmo: ["כמות PMO", "PMO qty"], qtyGap: ["פער PMO מחוזה", "PMO vs contract"],
-  sub: ["SUB", "SUB"], sd: ["SD", "SD"], supply: ["אספקה", "Supply"],
-  planStart: ["התחלה מתוכננת", "Planned start"], planEnd: ["סיום מתוכנן", "Planned finish"],
-  actStart: ["התחלה בפועל", "Actual start"], actEnd: ["סיום בפועל", "Actual finish"],
-  progress: ["התקדמות בפועל %", "Actual progress %"], expected: ["התקדמות צפויה %", "Expected %"], gap: ["פער", "Gap"],
+  code: ["מס׳ סעיף", "Item no."], desc: ["תיאור", "Description"], cmd: ["", ""], unit: ["יח׳", "Unit"],
+  supplier: ["ספק / קבלן נבחר", "Selected supplier / contractor"],
+  qtyBoq: ["BOQ", "BOQ"], planQty: ["כמות תוכנית", "Drawing qty"], qtyPmo: ["כמות PMO", "PMO qty"], qtyGap: ["פער", "Gap"],
+  sub: ["SUB", "SUB"], sd: ["SD", "SD"], supply: ["אספקה (Item Tracker)", "Supply (Item Tracker)"],
+  oNo: ["מס׳ הזמנה", "Order no."], oDate: ["תאריך ביצוע הזמנה", "Order date"], oDelivery: ["תאריך אספקה לפי הזמנה", "Delivery date per order"],
+  oSupplier: ["עדכון תאריך אספקה לפי ספק", "Supplier's updated delivery"], oQty: ["כמות מוזמנת", "Ordered qty"],
+  vNo: ["מס׳ VO", "VO no."], vReq: ["תאריך דרישה", "Request date"], vSub: ["תאריך הגשה", "Submission date"],
+  vReqAmt: ["סכום מבוקש", "Requested amount"], vApprAmt: ["סכום מאושר", "Approved amount"], vStatus: ["סטטוס", "Status"], vApprDate: ["תאריך אישור", "Approval date"],
+  price: ["מחיר BOQ", "BOQ price"], boqTotal: ["סה״כ BOQ", "BOQ total"], plannedCost: ["עלות מתוכננת", "Planned cost"], actualCost: ["עלות בפועל", "Actual cost"], budgetGap: ["בקרה תקציבית", "Budget control"],
+  planStart: ["התחלה", "Start"], planEnd: ["סיום", "Finish"], updStart: ["התחלה", "Start"], updEnd: ["סיום", "Finish"], actStart: ["התחלה", "Start"], actEnd: ["סיום", "Finish"],
+  expected: ["צפוי %", "Expected %"], progress: ["בפועל %", "Actual %"], gap: ["פער", "Gap"],
+  hoOm: ["תיק מתקן", "O&M manual"], hoAsMade: ["As Made", "As Made"], hoWarranty: ["אחריות", "Warranty"], hoContractor: ["אישור ביצוע קבלן", "Contractor sign-off"], hoDesigners: ["אישור מתכננים", "Designers' sign-off"],
   notes: ["הערות", "Notes"], hist: ["היסטוריה", "History"],
   search: ["חיפוש סעיף או תיאור", "Search item or description"],
   noBoq: ["לפרויקט הזה עוד לא הועלה כתב כמויות. מעלים אותו בהגדרות הפרויקט, והטבלה נבנית ממנו.", "No bill of quantities yet. Upload it in the project settings and the table is built from it."],
+  noPrice: ["בכתב הכמויות השמור אין מחירים. כדי לראות מחיר BOQ וסה״כ, מעלים שוב את קובץ כתב הכמויות בהגדרות הפרויקט.", "The saved BOQ has no prices. Upload the BOQ file again in the project settings to see BOQ price and total."],
   loading: ["טוען…", "Loading…"], saving: ["שומר…", "Saving…"], saved: ["נשמר", "Saved"],
   saveFail: ["השמירה נכשלה: ", "Save failed: "], loadFail: ["טעינת טבלת השליטה נכשלה: ", "Loading the control table failed: "],
-  none: ["אין", "None"], notSent: ["טרם נשלח", "Not sent"], sent: ["נשלח, ממתין", "Sent, pending"],
+  notSent: ["טרם נשלח", "Not sent"], sent: ["נשלח, ממתין", "Sent, pending"],
   noteAdd: ["הוספת הערה", "Add note"], noteEmpty: ["אין הערות עדיין", "No notes yet"], histEmpty: ["אין שינויים עדיין", "No changes yet"],
   close: ["סגירה", "Close"], add: ["הוספה", "Add"],
   locked: ["מכתב הכמויות, לא ניתן לעריכה", "From the BOQ, not editable"],
+  lockedDelivery: ["התאריך המקורי נשמר ולא נדרס. שינוי מועד נרשם בעמודת העדכון.", "The original date is kept. A new date goes in the update column."],
+  inherited: ["עובר מהקבוצה. אפשר לכתוב ספק אחר לסעיף הזה.", "From the group. Type another supplier to override."],
   openAll: ["פתיחת הכל", "Open all"], closeAll: ["סגירת הכל", "Close all"],
-  fields: { pmoQty: ["כמות PMO", "PMO qty"], progress: ["התקדמות בפועל", "Actual progress"], planStart: ["התחלה מתוכננת", "Planned start"], planEnd: ["סיום מתוכנן", "Planned finish"], actStart: ["התחלה בפועל", "Actual start"], actEnd: ["סיום בפועל", "Actual finish"] },
+  addOrder: ["הוספת הזמנה", "Add order"], addVo: ["הוספת הוראת שינוי", "Add change order"], voRow: ["הוראות שינוי", "Change orders"],
+  remove: ["הסרה", "Remove"], removeAsk: ["להסיר את השורה? היא נשמרת בהיסטוריה ולא נמחקת מהמסד.", "Remove this row? It is kept in the history, not deleted."],
+  orderOf: ["הזמנה", "Order"], partial: ["חלקי", "partial"],
+  g: {
+    general: ["כללי", "General"], qty: ["כמויות", "Quantities"], appr: ["אישורים", "Approvals"], orders: ["הזמנות", "Orders"],
+    changes: ["שינויים (ללא מע״מ)", "Changes (no VAT)"], budget: ["בקרה תקציבית (ללא מע״מ)", "Budget control (no VAT)"],
+    plan: ["מתוכנן", "Planned"], upd: ["מעודכן", "Updated"], act: ["בפועל", "Actual"], prog: ["התקדמות", "Progress"], handover: ["מסירה", "Handover"],
+  },
+  fields: {
+    supplier: ["ספק / קבלן", "Supplier"], planQty: ["כמות תוכנית", "Drawing qty"], pmoQty: ["כמות PMO", "PMO qty"],
+    plannedCost: ["עלות מתוכננת", "Planned cost"], actualCost: ["עלות בפועל", "Actual cost"],
+    planStart: ["התחלה מתוכננת", "Planned start"], planEnd: ["סיום מתוכנן", "Planned finish"],
+    updStart: ["התחלה מעודכנת", "Updated start"], updEnd: ["סיום מעודכן", "Updated finish"],
+    actStart: ["התחלה בפועל", "Actual start"], actEnd: ["סיום בפועל", "Actual finish"], progress: ["התקדמות בפועל", "Actual progress"],
+    hoOm: ["תיק מתקן", "O&M manual"], hoAsMade: ["As Made", "As Made"], hoWarranty: ["אחריות", "Warranty"], hoContractor: ["אישור ביצוע קבלן", "Contractor sign-off"], hoDesigners: ["אישור מתכננים", "Designers' sign-off"],
+    no: ["מספר", "Number"], date: ["תאריך הזמנה", "Order date"], delivery: ["תאריך אספקה לפי הזמנה", "Delivery per order"], supplierDate: ["תאריך אספקה לפי ספק", "Supplier's delivery date"], qty: ["כמות", "Quantity"],
+    reqDate: ["תאריך דרישה", "Request date"], subDate: ["תאריך הגשה", "Submission date"], reqAmt: ["סכום מבוקש", "Requested amount"], apprAmt: ["סכום מאושר", "Approved amount"],
+    status: ["סטטוס", "Status"], apprDate: ["תאריך אישור", "Approval date"], removed: ["הוסר", "Removed"],
+  },
 };
 const tr = (pair, he) => (Array.isArray(pair) ? (he ? pair[0] : pair[1]) : "");
 
+const VO_STATUS = [
+  { key: "submitted", he: "הוגש", en: "Submitted", color: ST.info },
+  { key: "in_review", he: "בבדיקה", en: "In review", color: ST.pending },
+  { key: "approved", he: "אושר", en: "Approved", color: ST.approved },
+  { key: "partly_approved", he: "אושר חלקית", en: "Partly approved", color: ST.action },
+  { key: "rejected", he: "נדחה", en: "Rejected", color: ST.rejected },
+];
+const HO_STATUS = [
+  { key: "required", he: "נדרש", en: "Required", color: ST.pending },
+  { key: "partial", he: "התקבל חלקית", en: "Partly received", color: ST.action },
+  { key: "received", he: "התקבל", en: "Received", color: ST.approved },
+  { key: "not_required", he: "לא נדרש", en: "Not required", color: ST.draft },
+];
+const HO_FIELDS = ["hoOm", "hoAsMade", "hoWarranty", "hoContractor", "hoDesigners"];
+const DATE_FIELDS = new Set(["planStart", "planEnd", "updStart", "updEnd", "actStart", "actEnd", "date", "delivery", "supplierDate", "reqDate", "subDate", "apprDate"]);
+const MONEY_FIELDS = new Set(["plannedCost", "actualCost", "reqAmt", "apprAmt"]);
+
 // ---------------------------------------------------------------- the tree
 // The BOQ tree as the dashboard keeps it: chapters > subs > items, each item
-// { code "CC.SS.IIII", he, en, unit, qty }.
+// { code "CC.SS.IIII", he, en, unit, qty, price? }.
 function buildTree(boqData) {
   const out = [];
   ((boqData && boqData.chapters) || []).forEach((ch) => {
     const chCode = ch.code || String(ch.c).padStart(2, "0");
     const subs = [];
     (ch.subs || []).forEach((sb) => {
-      const items = (sb.items || []).filter((it) => it && it.code).map((it) => ({ kind: "item", code: it.code, he: it.he || it.en || "", en: it.en || it.he || "", unit: it.unit || "", qty: it.qty == null ? null : Number(it.qty) }));
+      const items = (sb.items || []).filter((it) => it && it.code).map((it) => ({
+        kind: "item", code: it.code, he: it.he || it.en || "", en: it.en || it.he || "", unit: it.unit || "",
+        qty: it.qty == null || it.qty === "" ? null : Number(it.qty),
+        price: it.price == null || it.price === "" ? null : Number(it.price),
+      }));
       subs.push({ kind: "sub", code: sb.code || `${chCode}.${String(sb.s).padStart(2, "0")}`, he: sb.he || sb.en || "", en: sb.en || sb.he || "", items });
     });
     out.push({ kind: "chapter", code: chCode, he: ch.he || ch.en || "", en: ch.en || ch.he || "", subs });
@@ -90,9 +175,9 @@ function buildTree(boqData) {
   return out;
 }
 
-// A sum is shown for a group only when every item in it has a quantity and
-// they all share one unit. Adding metres to units would be a number with no
-// meaning.
+// A quantity sum is shown for a group only when every item in it has a value
+// and they all share one unit. Adding metres to units would be a number with
+// no meaning.
 function groupSum(items, pick) {
   if (!items.length) return null;
   const unit = items[0].unit;
@@ -103,6 +188,13 @@ function groupSum(items, pick) {
     total += v;
   }
   return { unit, total };
+}
+// Money adds across units. It adds only the values that exist, and says how
+// many of the lines had one: a missing value is not zero.
+function moneySum(items, pick) {
+  let total = 0, have = 0;
+  items.forEach((it) => { const v = pick(it); if (v != null) { total += v; have++; } });
+  return have ? { total, have, of: items.length } : null;
 }
 
 // ---------------------------------------------------------------- statuses
@@ -133,13 +225,13 @@ function supplyOf(lliRows, code) {
   const v = (lliRows || {})[code];
   if (!v || !v.ordered) return null;
   const s = SUPPLY[v.status] || SUPPLY.pending;
-  return { he: s[0], en: s[1], color: s[2], qtyActual: num(v.qtyActual) };
+  return { he: s[0], en: s[1], color: s[2] };
 }
 
 // ---------------------------------------------------------------- schedule
 // Work days are Sunday to Thursday. Expected progress = work days passed out
-// of the planned work days, rounded to a whole percent. No planned dates, no
-// percentage.
+// of the planned (baseline) work days, rounded to a whole percent, between 0
+// and 100. No baseline dates, no percentage.
 const isWorkDay = (d) => d.getDay() <= 4;
 function workDays(fromIso, toIso) {
   const a = new Date(fromIso + "T00:00:00"), b = new Date(toIso + "T00:00:00");
@@ -159,26 +251,30 @@ function expectedPct(row) {
 }
 
 // ---------------------------------------------------------------- merge
-// The database copy, with this screen's edits laid over it: a row's fields
-// that were touched here win; history and notes are joined by id.
+// The database copy, with this screen's edits laid over it: the fields that
+// were touched here win, record by record (rows, orders, change orders);
+// history and notes are joined by id.
 function mergeDocs(base, mine, touched) {
   const out = { ...blankDoc(), ...(base || {}) };
-  out.rows = { ...(out.rows || {}) };
-  Object.keys(touched || {}).forEach((code) => {
-    const fields = touched[code];
-    const row = { ...(out.rows[code] || {}) };
-    Object.keys(fields).forEach((f) => { row[f] = ((mine.rows || {})[code] || {})[f]; });
-    out.rows[code] = row;
+  PARTS.forEach((part) => {
+    out[part] = { ...(out[part] || {}) };
+    const tp = (touched || {})[part] || {};
+    Object.keys(tp).forEach((id) => {
+      const rec = { ...(out[part][id] || {}) };
+      Object.keys(tp[id]).forEach((f) => { rec[f] = (((mine || {})[part] || {})[id] || {})[f]; });
+      out[part][id] = rec;
+    });
   });
   ["history", "notes"].forEach((part) => {
     const merged = { ...(out[part] || {}) };
-    Object.keys(mine[part] || {}).forEach((code) => {
+    Object.keys((mine || {})[part] || {}).forEach((code) => {
       const have = merged[code] || [];
       const ids = new Set(have.map((x) => x.id));
       merged[code] = have.concat((mine[part][code] || []).filter((x) => !ids.has(x.id)));
     });
     out[part] = merged;
   });
+  out.v = 2;
   return out;
 }
 
@@ -187,38 +283,50 @@ const css = `
 .ctl{font-family:'DM Sans','Rubik',sans-serif;color:var(--ink,#333);font-size:14px;width:100%;box-sizing:border-box}
 .ctl *{box-sizing:border-box}
 .ctlTop{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:0 0 10px}
-.ctlTabs{display:flex;gap:6px;justify-content:center;flex:1}
-.ctlTab{border:none;background:transparent;font:inherit;font-size:14px;font-weight:600;color:var(--steel,#5b5e66);padding:8px 14px;border-radius:8px;cursor:pointer;transition:background .18s}
-.ctlTab:hover{background:var(--bina-hover,rgba(53,77,97,.12))}
-.ctlTab.on{background:var(--bina-hover,rgba(53,77,97,.12));color:var(--bina-primary,#354d61)}
-.ctlSearch{display:flex;align-items:center;gap:6px;background:#f1f3f5;border-radius:8px;padding:0 10px;height:36px;min-width:240px}
+.ctlTabs{display:flex;gap:4px;justify-content:center;flex:1;flex-wrap:nowrap;overflow-x:auto}
+.ctlTab{border:none;background:transparent;font:inherit;font-size:13px;font-weight:500;color:var(--steel,#5b5e66);padding:6px 10px;border-radius:8px;cursor:pointer;transition:background .18s,transform .18s;display:flex;flex-direction:column;align-items:center;gap:3px;white-space:nowrap}
+.ctlTab:hover{transform:scale(1.04)}
+.ctlTab.on{font-weight:700}
+.ctlSearch{display:flex;align-items:center;gap:6px;background:#f1f3f5;border-radius:8px;padding:0 10px;height:36px;min-width:220px}
 .ctlSearch input{border:none;background:transparent;font:inherit;font-size:13.5px;outline:none;width:100%}
 .ctlTools{display:flex;gap:6px;align-items:center}
 .ctlBtn{border:1px solid var(--line,#dadada);background:#fff;border-radius:8px;height:36px;padding:0 12px;font:inherit;font-size:13px;font-weight:600;color:var(--ink,#333);cursor:pointer}
 .ctlBtn:hover{background:var(--bina-hover,rgba(53,77,97,.12))}
 .ctlSave{font-size:12.5px;color:var(--mist,#9a9da5);min-width:60px;text-align:center}
 .ctlErr{color:#b94a48;text-align:center;margin:8px 0;font-weight:600}
+.ctlInfo{color:#46779d;text-align:center;margin:6px 0 10px;font-size:13px}
 .ctlEmpty{color:var(--mist,#9a9da5);text-align:center;margin:40px 0}
-.ctlWrap{max-height:calc(100vh - 260px);overflow-y:auto;overflow-x:hidden;border:1px solid var(--line,#dadada);border-radius:12px;background:#fff}
+.ctlWrap{max-height:calc(100vh - 270px);overflow:auto;border:1px solid var(--line,#dadada);border-radius:12px;background:#fff}
 .ctlT{width:100%;border-collapse:collapse;table-layout:fixed}
-.ctlT th{position:sticky;top:0;z-index:2;background:var(--bina-primary,#354d61);color:#fff;font-weight:600;font-size:13px;padding:9px 6px;border:1px solid #2d4253;text-align:center;line-height:1.25}
-.ctlT td{border:1px solid #e3e3e3;padding:5px 6px;text-align:center;vertical-align:middle;font-size:13.5px;line-height:1.35;background:#fff}
-.ctlT td.d{text-align:center}
-.ctlT tr.ch td{background:#e9eef2;font-weight:700}
-.ctlT tr.sb td{background:#f4f7f9;font-weight:600}
+.ctlT thead th{position:sticky;z-index:2;background:var(--bina-primary,#354d61);color:#fff;font-weight:600;font-size:12.5px;padding:8px 4px;border:1px solid #2d4253;text-align:center;line-height:1.25}
+.ctlT thead tr.band th{top:0;height:28px;padding:4px;font-size:12.5px;font-weight:700}
+.ctlT thead tr.band th.blank{background:var(--bina-primary,#354d61)}
+.ctlT thead tr.cols th{top:28px}
+.ctlT thead.one tr.cols th{top:0}
+.ctlT td{border:1px solid #e3e3e3;padding:4px 5px;text-align:center;vertical-align:middle;font-size:13.5px;line-height:1.35;background:#fff}
+.ctlT tr.ch td{font-weight:700}
+.ctlT tr.sb td{font-weight:600}
+.ctlT tr.ch td.id{background:#e9eef2}
+.ctlT tr.sb td.id{background:#f4f7f9}
 .ctlT tr.ch td.d,.ctlT tr.sb td.d{cursor:pointer}
+.ctlT tr.vo td{background:#fdf6d8 !important}
+.ctlT tr.voHead td{background:#faeeb4 !important;font-weight:700}
+.ctlT tr.ord td.id{background:#fbfbfb}
 .ctlT .num{font-family:'DM Sans',sans-serif;font-variant-numeric:tabular-nums;direction:ltr;unicode-bidi:isolate}
 .ctlT .code{font-family:'DM Sans',sans-serif;font-variant-numeric:tabular-nums;direction:ltr;unicode-bidi:isolate;white-space:nowrap;font-size:12.5px}
-.ctlChev{display:inline-flex;vertical-align:middle;margin-inline-end:4px;color:var(--steel,#5b5e66)}
+.ctlT .sm{font-size:11px;color:#8a8d94;font-weight:400}
 .ctlLock{display:inline-flex;align-items:center;gap:4px;color:#6b6e75}
 .ctlLock svg{opacity:.55}
-.ctlIn{width:100%;border:none;background:#f1f3f5;border-radius:6px;font:inherit;font-size:13px;font-weight:400;padding:5px 6px;text-align:center;direction:ltr}
+.ctlIn{width:100%;border:none;background:#f1f3f5;border-radius:6px;font:inherit;font-size:13px;font-weight:400;padding:5px 6px;text-align:center}
+.ctlIn.ltr{direction:ltr}
+.ctlIn.inh{color:#9a9da5;font-style:italic}
 .ctlIn:focus{outline:2px solid var(--bina-accent,#9ebdc5);background:#fff}
-.ctlPill{display:inline-block;border-radius:999px;padding:2px 10px;font-size:12px;font-weight:600;color:#fff;white-space:nowrap}
+select.ctlIn{appearance:auto;padding:4px 2px;font-weight:600}
+.ctlPill{display:inline-block;max-width:100%;overflow:hidden;text-overflow:ellipsis;vertical-align:middle;border-radius:999px;padding:2px 10px;font-size:12px;font-weight:600;color:#fff;white-space:nowrap}
 .ctlDash{color:#b4b6bd}
-.ctlGap.pos{color:#3f805d;font-weight:700}.ctlGap.neg{color:#b94a48;font-weight:700}
-.ctlIco{border:none;background:transparent;cursor:pointer;color:var(--steel,#5b5e66);padding:2px;display:inline-flex;align-items:center;gap:2px;font:inherit;font-size:11.5px}
-.ctlIco:hover{color:var(--bina-primary,#354d61)}
+.ctlGap.pos{color:#3f805d;font-weight:700}.ctlGap.neg{color:#b94a48;font-weight:700}.ctlGap.zero{color:#919191;font-weight:700}
+.ctlIco{border:none;background:transparent;cursor:pointer;color:var(--steel,#5b5e66);padding:2px;display:inline-flex;align-items:center;gap:2px;font:inherit;font-size:11.5px;transition:transform .18s}
+.ctlIco:hover{color:var(--bina-primary,#354d61);transform:scale(1.04)}
 .ctlScrim{position:fixed;inset:0;background:rgba(0,0,0,.35);display:flex;align-items:center;justify-content:center;z-index:200}
 .ctlModal{background:#fff;border-radius:16px;width:min(560px,94vw);max-height:80vh;display:flex;flex-direction:column;box-shadow:0 12px 40px rgba(0,0,0,.18)}
 .ctlModal h3{margin:0;padding:16px 18px 10px;font-size:18px;font-weight:600;text-align:center}
@@ -234,16 +342,51 @@ const css = `
 `;
 
 // ---------------------------------------------------------------- columns
-// Each tab is a list of columns; a column knows how to draw an item row and,
-// where it means something, a group row.
-function columnsFor(tab) {
-  const base = ["code", "desc", "unit"];
-  if (tab === "qty") return base.concat(["qtyBoq", "qtyLli", "qtyPmo", "qtyGap", "notes"]);
-  if (tab === "appr") return base.concat(["sub", "sd", "supply", "notes"]);
-  if (tab === "sched") return ["code", "desc", "planStart", "planEnd", "actStart", "actEnd", "progress", "expected", "gap", "notes"];
-  return base.concat(["qtyBoq", "qtyPmo", "sub", "sd", "supply", "progress", "notes"]);
+// The identity columns (commands, item no., description) are in every tab.
+// Each other column belongs to a group, which draws the coloured band above
+// it in the colour of the tab it comes from.
+const ID_COLS = ["cmd", "code", "desc"];
+const GROUPS = {
+  general: { tab: "general", cols: ["supplier"] },
+  qty: { tab: "qty", cols: ["unit", "qtyBoq", "planQty", "qtyPmo", "qtyGap"] },
+  appr: { tab: "appr", cols: ["sub", "sd"] },
+  orders: { tab: "orders", cols: ["oNo", "oDate", "oDelivery", "oSupplier", "oQty", "supply"] },
+  changes: { tab: "changes", cols: ["vNo", "vReq", "vSub", "vReqAmt", "vApprAmt", "vStatus", "vApprDate"] },
+  budget: { tab: "budget", cols: ["price", "boqTotal", "plannedCost", "actualCost", "budgetGap"] },
+  plan: { tab: "sched", cols: ["planStart", "planEnd"] },
+  upd: { tab: "sched", cols: ["updStart", "updEnd"] },
+  act: { tab: "sched", cols: ["actStart", "actEnd"] },
+  prog: { tab: "sched", cols: ["expected", "progress", "gap"] },
+  handover: { tab: "handover", cols: HO_FIELDS },
+};
+// "All" shows a summary of each tab; the full set of a tab is in the tab.
+const ALL_GROUPS = [
+  ["general", ["supplier"]], ["qty", ["qtyBoq", "qtyPmo", "qtyGap"]], ["appr", ["sub", "sd"]],
+  ["orders", ["supply"]], ["budget", ["boqTotal", "budgetGap"]], ["prog", ["progress", "gap"]],
+];
+function layoutFor(tab) {
+  let groups;
+  if (tab === "all") groups = ALL_GROUPS;
+  else if (tab === "sched") groups = ["plan", "upd", "act", "prog"].map((g) => [g, GROUPS[g].cols]);
+  else groups = [[tab, GROUPS[tab].cols]];
+  const cols = ID_COLS.slice();
+  const bands = [{ g: null, span: ID_COLS.length }];
+  groups.forEach(([g, list]) => { list.forEach((c) => cols.push(c)); bands.push({ g, span: list.length }); });
+  cols.push("notes");
+  bands.push({ g: null, span: 1 });
+  const groupOf = {};
+  groups.forEach(([g, list]) => list.forEach((c) => { groupOf[c] = g; }));
+  return { cols, bands, groupOf };
 }
-const WIDTH = { code: 96, desc: null, unit: 60, qtyBoq: 104, qtyLli: 110, qtyPmo: 104, qtyGap: 104, sub: 150, sd: 150, supply: 120, planStart: 128, planEnd: 128, actStart: 128, actEnd: 128, progress: 100, expected: 96, gap: 76, notes: 84 };
+const WIDTH = {
+  cmd: 40, code: 92, desc: null, unit: 56, supplier: 140, qtyBoq: 88, planQty: 92, qtyPmo: 92, qtyGap: 80,
+  sub: 116, sd: 116, supply: 108, oNo: 104, oDate: 126, oDelivery: 126, oSupplier: 126, oQty: 90,
+  vNo: 90, vReq: 126, vSub: 126, vReqAmt: 104, vApprAmt: 104, vStatus: 130, vApprDate: 126,
+  price: 96, boqTotal: 110, plannedCost: 110, actualCost: 110, budgetGap: 110,
+  planStart: 122, planEnd: 122, updStart: 122, updEnd: 122, actStart: 122, actEnd: 122, expected: 72, progress: 80, gap: 64,
+  hoOm: 130, hoAsMade: 130, hoWarranty: 130, hoContractor: 130, hoDesigners: 130, notes: 70,
+};
+const tint = (hex, a) => { const n = parseInt(hex.slice(1), 16); return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${a})`; };
 
 export function ControlTable({ projectId, projectName, currentEmail, isRTL = true, boqData, lliRows, sdRows, submittals, submittalApprovals }) {
   const he = isRTL !== false;
@@ -254,9 +397,9 @@ export function ControlTable({ projectId, projectName, currentEmail, isRTL = tru
   const [saveState, setSaveState] = useState("");
   const [tab, setTab] = useState("all");
   const [q, setQ] = useState("");
-  const [shut, setShut] = useState({});             // chapter / sub code -> closed
+  const [open, setOpen] = useState({});            // chapter / sub code -> open (closed by default)
   const [noteFor, setNoteFor] = useState(null);     // code
-  const [histFor, setHistFor] = useState(null);     // code
+  const [histFor, setHistFor] = useState(null);     // history key
   const [noteText, setNoteText] = useState("");
   const docRef = useRef(null); docRef.current = doc;
   const touchedRef = useRef({});
@@ -266,6 +409,7 @@ export function ControlTable({ projectId, projectName, currentEmail, isRTL = tru
 
   const tree = useMemo(() => buildTree(boqData), [boqData]);
   const subMap = useMemo(() => subStatusByCode(submittals, submittalApprovals), [submittals, submittalApprovals]);
+  const hasPrice = useMemo(() => tree.some((ch) => ch.subs.some((sb) => sb.items.some((it) => it.price != null))), [tree]);
 
   // ---------------------------------------------------------------- load
   useEffect(() => {
@@ -276,7 +420,8 @@ export function ControlTable({ projectId, projectName, currentEmail, isRTL = tru
       if (off) return;
       if (error) { console.warn("[control] load failed", error); setErr(t("loadFail") + (error.message || "")); return; }
       const d = { ...blankDoc(), ...((row && row.value) || {}) };
-      console.info("[control] loaded", projectId, Object.keys(d.rows || {}).length);
+      PARTS.concat(["history", "notes"]).forEach((p) => { d[p] = d[p] || {}; });
+      console.info("[control] loaded", projectId, Object.keys(d.rows).length, Object.keys(d.orders).length, Object.keys(d.vos).length);
       setDoc(d); setLoadedFor(projectId);
     })();
     return () => { off = true; };
@@ -307,7 +452,11 @@ export function ControlTable({ projectId, projectName, currentEmail, isRTL = tru
     if (error || !merged) {
       console.warn("[control] save failed", error);
       // Put back what was not written, so the next try carries it.
-      Object.keys(touched).forEach((c) => { touchedRef.current[c] = { ...(touched[c] || {}), ...(touchedRef.current[c] || {}) }; });
+      PARTS.forEach((p) => {
+        const was = touched[p] || {};
+        const now = touchedRef.current[p] = touchedRef.current[p] || {};
+        Object.keys(was).forEach((id) => { now[id] = { ...was[id], ...(now[id] || {}) }; });
+      });
       dirtyRef.current = true;
       setSaveState(""); setErr(t("saveFail") + ((error && error.message) || ""));
       return;
@@ -320,25 +469,33 @@ export function ControlTable({ projectId, projectName, currentEmail, isRTL = tru
   useEffect(() => () => { if (dirtyRef.current) saveRef.current(); }, []);
   const schedule = () => { clearTimeout(timerRef.current); timerRef.current = setTimeout(() => saveRef.current(), 900); };
 
-  // One field of one row. Every change leaves a line in the history.
-  const setField = (code, f, raw) => {
-    const value = raw === "" ? null : raw;
+  // One field of one record. Every change leaves a line in the history.
+  const histKey = (part, id) => (part === "rows" ? id : part === "orders" ? "order:" + id : "vo:" + id);
+  const setRec = (part, id, f, raw, base) => {
+    const value = raw === "" || raw === undefined ? null : raw;
     setDoc((cur) => {
       if (!cur) return cur;
-      const next = { ...cur, rows: { ...cur.rows }, history: { ...cur.history } };
-      const row = { ...(next.rows[code] || {}) };
-      const from = row[f] == null ? null : row[f];
+      const next = { ...cur, [part]: { ...cur[part] }, history: { ...cur.history } };
+      const isNew = !!base && !next[part][id];
+      const rec = { ...(base || {}), ...(next[part][id] || {}) };
+      const from = isNew ? undefined : rec[f] == null ? null : rec[f];
       if (from === value) return cur;
-      row[f] = value;
-      next.rows[code] = row;
-      next.history[code] = (next.history[code] || []).concat([{ id: uid(), f, from, to: value, at: new Date().toISOString(), by: currentEmail || "" }]);
-      touchedRef.current[code] = { ...(touchedRef.current[code] || {}), [f]: true };
+      rec[f] = value;
+      next[part][id] = rec;
+      const hk = histKey(part, id);
+      if (!isNew || value != null) next.history[hk] = (next.history[hk] || []).concat([{ id: uid(), f, from: from === undefined ? null : from, to: value, at: new Date().toISOString(), by: currentEmail || "" }]);
+      const tp = touchedRef.current[part] = touchedRef.current[part] || {};
+      tp[id] = { ...(tp[id] || {}), [f]: true, ...(base ? Object.fromEntries(Object.keys(base).map((k) => [k, true])) : {}) };
       dirtyRef.current = true;
       docRef.current = next;
       return next;
     });
     schedule();
   };
+  const setField = (code, f, raw) => setRec("rows", code, f, raw);
+  const addOrder = (code) => { const id = uid(); setRec("orders", id, "no", "", { id, code, no: null }); setRec("orders", id, "date", today()); };
+  const addVo = (ch) => { const id = uid(); setRec("vos", id, "no", "", { id, ch, no: null }); setRec("vos", id, "status", "submitted"); };
+  const removeRec = (part, id) => { if (typeof window !== "undefined" && !window.confirm(t("removeAsk"))) return; setRec(part, id, "removed", true); };
   const addNote = (code, text) => {
     const tx = String(text || "").trim();
     if (!tx) return;
@@ -366,111 +523,240 @@ export function ControlTable({ projectId, projectName, currentEmail, isRTL = tru
   if (err && !doc) return html`<div className="ctl" dir=${he ? "rtl" : "ltr"}><style>${css}</style><p className="ctlErr">${err}</p></div>`;
   if (!doc) return html`<div className="ctl" dir=${he ? "rtl" : "ltr"}><style>${css}</style><p className="ctlEmpty">${t("loading")}</p></div>`;
 
-  const cols = columnsFor(tab);
+  const { cols, bands, groupOf } = layoutFor(tab);
   const rowOf = (code) => (doc.rows || {})[code] || {};
+  const ordersOf = (code) => Object.values(doc.orders || {}).filter((o) => o.code === code && !o.removed).sort((a, b) => String(a.date || "").localeCompare(String(b.date || "")) || String(a.id).localeCompare(String(b.id)));
+  const vosOf = (ch) => Object.values(doc.vos || {}).filter((v) => v.ch === ch && !v.removed).sort((a, b) => String(a.reqDate || a.id).localeCompare(String(b.reqDate || b.id)));
   const name = (n) => (he ? n.he || n.en : n.en || n.he);
   const dash = html`<span className="ctlDash">—</span>`;
   const pill = (s) => (s ? html`<span className="ctlPill" style=${{ background: s.color }}>${he ? s.he : s.en}</span>` : dash);
-  const pctIn = (code) => html`<input className="ctlIn" type="number" min="0" max="100" step="1" value=${rowOf(code).progress ?? ""}
-      onChange=${(e) => { const v = e.target.value; if (v === "") return setField(code, "progress", ""); const n = Math.max(0, Math.min(100, Math.round(Number(v)))); setField(code, "progress", isFinite(n) ? n : ""); }} />`;
-  const dateIn = (code, f) => html`<input className="ctlIn" type="date" value=${rowOf(code)[f] || ""} onChange=${(e) => setField(code, f, e.target.value)} />`;
-  const noteBtns = (code) => {
+  const gapCell = (g, fmt) => (g == null ? dash : html`<span className=${"num ctlGap " + (g === 0 ? "zero" : g > 0 ? "pos" : "neg")}>${g > 0 ? "+" : ""}${fmt(g)}</span>`);
+  const locked = (v, fmt) => (v == null ? dash : html`<span className="ctlLock" title=${t("locked")}><${Lock} size=${12} /><span className="num">${fmt(v)}</span></span>`);
+
+  // Inputs for any record: rows (by code), orders and change orders (by id).
+  const valOf = (part, id, f) => (part === "rows" ? rowOf(id)[f] : ((doc[part] || {})[id] || {})[f]);
+  const numIn = (part, id, f, opts = {}) => html`<input className="ctlIn ltr" inputMode="decimal" value=${valOf(part, id, f) ?? ""}
+      onChange=${(e) => {
+        let v = e.target.value.replace(/[^\d.\-]/g, "");
+        if (opts.pct && v !== "") { const n = Math.max(0, Math.min(100, Math.round(Number(v)))); v = isFinite(n) ? n : ""; }
+        setRec(part, id, f, v === "" ? "" : opts.pct ? v : v);
+      }} />`;
+  const dateIn = (part, id, f) => html`<input className="ctlIn ltr" type="date" value=${valOf(part, id, f) || ""} onChange=${(e) => setRec(part, id, f, e.target.value)} />`;
+  const textIn = (part, id, f) => html`<input className="ctlIn" value=${valOf(part, id, f) || ""} onChange=${(e) => setRec(part, id, f, e.target.value)} />`;
+  const selectIn = (part, id, f, options) => {
+    const v = valOf(part, id, f) || "";
+    const st = options.find((o) => o.key === v);
+    return html`<select className="ctlIn" value=${v} style=${st ? { color: st.color } : undefined} onChange=${(e) => setRec(part, id, f, e.target.value)}>
+      <option value="">—</option>
+      ${options.map((o) => html`<option key=${o.key} value=${o.key}>${he ? o.he : o.en}</option>`)}
+    </select>`;
+  };
+  const noteBtns = (code, hk) => {
     const n = ((doc.notes || {})[code] || []).length;
-    const h = ((doc.history || {})[code] || []).length;
+    const h = ((doc.history || {})[hk || code] || []).length;
     return html`<span>
-      <button type="button" className="ctlIco" title=${t("notes")} onClick=${() => { setNoteFor(code); setNoteText(""); }}><${MessageSquarePlus} size=${16} strokeWidth=${1.75} />${n ? html`<span className="num">${n}</span>` : null}</button>
-      ${h ? html`<button type="button" className="ctlIco" title=${t("hist")} onClick=${() => setHistFor(code)}><${History} size=${16} strokeWidth=${1.75} /></button>` : null}
+      ${code ? html`<button type="button" className="ctlIco" title=${t("notes")} onClick=${() => { setNoteFor(code); setNoteText(""); }}><${MessageSquarePlus} size=${16} strokeWidth=${1.75} />${n ? html`<span className="num">${n}</span>` : null}</button>` : null}
+      ${h ? html`<button type="button" className="ctlIco" title=${t("hist")} onClick=${() => setHistFor(hk || code)}><${History} size=${16} strokeWidth=${1.75} /></button>` : null}
     </span>`;
   };
+
+  // Supplier: an item without its own supplier inherits the nearest group's.
+  const supplierOf = (code, parents) => {
+    const own = rowOf(code).supplier;
+    if (own) return { v: own, inh: false };
+    for (const p of parents) { const s = rowOf(p).supplier; if (s) return { v: s, inh: true }; }
+    return { v: "", inh: false };
+  };
+  const supplierIn = (code, parents) => {
+    const s = supplierOf(code, parents);
+    return html`<input className=${"ctlIn" + (s.inh ? " inh" : "")} title=${s.inh ? t("inherited") : undefined} value=${s.inh ? "" : s.v} placeholder=${s.inh ? s.v : ""}
+      onChange=${(e) => setField(code, "supplier", e.target.value)} />`;
+  };
+
   const schedCells = (code) => {
     const r = rowOf(code);
     const exp = expectedPct(r);
-    const act = r.progress == null ? null : Number(r.progress);
-    const gap = exp == null || act == null ? null : act - exp;
+    const act = r.progress == null || r.progress === "" ? null : Number(r.progress);
     return {
-      planStart: dateIn(code, "planStart"), planEnd: dateIn(code, "planEnd"),
-      actStart: dateIn(code, "actStart"), actEnd: dateIn(code, "actEnd"),
-      progress: pctIn(code),
+      planStart: dateIn("rows", code, "planStart"), planEnd: dateIn("rows", code, "planEnd"),
+      updStart: dateIn("rows", code, "updStart"), updEnd: dateIn("rows", code, "updEnd"),
+      actStart: dateIn("rows", code, "actStart"), actEnd: dateIn("rows", code, "actEnd"),
+      progress: numIn("rows", code, "progress", { pct: true }),
       expected: exp == null ? dash : html`<span className="num">${exp}%</span>`,
-      gap: gap == null ? dash : html`<span className=${"num ctlGap " + (gap >= 0 ? "pos" : "neg")}>${gap > 0 ? "+" : ""}${gap}</span>`,
+      gap: gapCell(exp == null || act == null ? null : act - exp, (g) => g),
     };
   };
+  const costCells = (code, boqTotal) => {
+    const r = rowOf(code);
+    const p = num(r.plannedCost), a = num(r.actualCost);
+    return {
+      plannedCost: numIn("rows", code, "plannedCost"), actualCost: numIn("rows", code, "actualCost"),
+      budgetGap: gapCell(p == null || a == null ? null : p - a, fmtMoney),
+      boqTotal,
+    };
+  };
+  const partialNote = (s) => (s && s.have < s.of ? html`<div className="sm">${t("partial")} ${s.have}/${s.of}</div>` : null);
 
-  const itemCells = (it) => {
+  const itemCells = (it, parents) => {
     const r = rowOf(it.code);
-    const sup = supplyOf(lliRows, it.code);
     const pmo = num(r.pmoQty);
-    const gap = pmo == null || it.qty == null ? null : pmo - it.qty;
+    const orders = ordersOf(it.code);
+    const total = it.price != null && it.qty != null ? it.price * it.qty : null;
     return {
       code: html`<span className="code">${it.code}</span>`,
-      desc: name(it),
+      desc: html`<span dir="auto">${name(it)}</span>`,
       unit: it.unit || "",
-      qtyBoq: it.qty == null ? dash : html`<span className="ctlLock" title=${t("locked")}><${Lock} size=${12} /><span className="num">${fmtNum(it.qty)}</span></span>`,
-      qtyLli: sup && sup.qtyActual != null ? html`<span className="num">${fmtNum(sup.qtyActual)}</span>` : dash,
-      qtyPmo: html`<input className="ctlIn" inputMode="decimal" value=${r.pmoQty ?? ""} onChange=${(e) => setField(it.code, "pmoQty", e.target.value.replace(/[^\d.\-]/g, ""))} />`,
-      qtyGap: gap == null ? dash : html`<span className=${"num ctlGap " + (gap === 0 ? "" : gap > 0 ? "pos" : "neg")}>${gap > 0 ? "+" : ""}${fmtNum(gap)}</span>`,
+      supplier: supplierIn(it.code, parents),
+      qtyBoq: locked(it.qty, fmtNum),
+      planQty: numIn("rows", it.code, "planQty"),
+      qtyPmo: numIn("rows", it.code, "pmoQty"),
+      qtyGap: gapCell(pmo == null || it.qty == null ? null : pmo - it.qty, fmtNum),
       sub: pill(subMap[it.code]),
       sd: pill(sdStatusOf(sdRows, it.code)),
-      supply: pill(sup),
+      supply: pill(supplyOf(lliRows, it.code)),
+      oNo: orders.length ? html`<span className="num">${orders.length === 1 ? orders[0].no || "1" : orders.length + " " + (he ? "הזמנות" : "orders")}</span>` : dash,
+      oQty: (() => { const s = moneySum(orders, (o) => num(o.qty)); return s ? html`<span className="num">${fmtNum(s.total)}</span>` : dash; })(),
+      price: locked(it.price, fmtMoney),
+      ...costCells(it.code, total == null ? dash : html`<span className="num">${fmtMoney(total)}</span>`),
+      ...schedCells(it.code),
       notes: noteBtns(it.code),
-      ...(tab === "sched" ? schedCells(it.code) : { progress: pctIn(it.code) }),
     };
   };
-  const groupCells = (g, items) => {
+  const groupCells = (g, items, parents) => {
     const sumBoq = groupSum(items, (it) => it.qty);
     const sumPmo = groupSum(items, (it) => num(rowOf(it.code).pmoQty));
-    const chev = shut[g.code] ? (he ? ChevronLeft : ChevronRight) : ChevronDown;
-    return {
+    const sumPlan = groupSum(items, (it) => num(rowOf(it.code).planQty));
+    const tot = moneySum(items, (it) => (it.price != null && it.qty != null ? it.price * it.qty : null));
+    const chev = open[g.code] || ql ? ChevronDown : (he ? ChevronLeft : ChevronRight);
+    const cells = {
+      cmd: html`<button type="button" className="ctlIco" onClick=${() => toggle(g.code)}><${chev} size=${16} /></button>`,
       code: html`<span className="code">${g.code}</span>`,
-      desc: html`<span><span className="ctlChev"><${chev} size=${15} /></span>${name(g)}</span>`,
+      desc: html`<span dir="auto">${name(g)}</span>`,
       unit: sumBoq ? sumBoq.unit : "",
+      supplier: supplierIn(g.code, parents),
       qtyBoq: sumBoq ? html`<span className="num">${fmtNum(sumBoq.total)}</span>` : "",
+      planQty: sumPlan ? html`<span className="num">${fmtNum(sumPlan.total)}</span>` : "",
       qtyPmo: sumPmo ? html`<span className="num">${fmtNum(sumPmo.total)}</span>` : "",
+      qtyGap: sumBoq && sumPmo ? gapCell(sumPmo.total - sumBoq.total, fmtNum) : "",
+      ...costCells(g.code, tot ? html`<span><span className="num">${fmtMoney(tot.total)}</span>${partialNote(tot)}</span>` : ""),
+      ...schedCells(g.code),
       notes: noteBtns(g.code),
-      ...(tab === "sched" ? schedCells(g.code) : (tab === "all" ? { progress: pctIn(g.code) } : {})),
     };
+    HO_FIELDS.forEach((f) => { cells[f] = selectIn("rows", g.code, f, HO_STATUS); });
+    return cells;
   };
+  const orderCells = (o, it) => ({
+    cmd: html`<button type="button" className="ctlIco" title=${t("remove")} onClick=${() => removeRec("orders", o.id)}><${Trash2} size=${14} /></button>`,
+    code: html`<span className="sm">${t("orderOf")}</span>`,
+    desc: html`<span className="sm">${name(it)}</span>`,
+    oNo: textIn("orders", o.id, "no"),
+    oDate: dateIn("orders", o.id, "date"),
+    // The delivery date of the order is the original one: once written it is
+    // kept, and a new date goes in the supplier's update column.
+    oDelivery: o.delivery ? html`<span className="ctlLock" title=${t("lockedDelivery")}><${Lock} size=${12} /><span className="num">${fmtDate(o.delivery)}</span></span>` : dateIn("orders", o.id, "delivery"),
+    oSupplier: dateIn("orders", o.id, "supplierDate"),
+    oQty: numIn("orders", o.id, "qty"),
+    notes: noteBtns(null, "order:" + o.id),
+  });
+  const voCells = (v) => ({
+    cmd: html`<button type="button" className="ctlIco" title=${t("remove")} onClick=${() => removeRec("vos", v.id)}><${Trash2} size=${14} /></button>`,
+    code: html`<span className="code">VO</span>`,
+    desc: textIn("vos", v.id, "desc"),
+    vNo: textIn("vos", v.id, "no"),
+    vReq: dateIn("vos", v.id, "reqDate"), vSub: dateIn("vos", v.id, "subDate"),
+    vReqAmt: numIn("vos", v.id, "reqAmt"), vApprAmt: numIn("vos", v.id, "apprAmt"),
+    vStatus: selectIn("vos", v.id, "status", VO_STATUS), vApprDate: dateIn("vos", v.id, "apprDate"),
+    notes: noteBtns(null, "vo:" + v.id),
+  });
+
+  const tabColor = (c) => { const g = groupOf[c]; return g ? TAB[GROUPS[g].tab].color : null; };
   const tr_ = (key, cls, cells, onHead) => html`<tr key=${key} className=${cls}>
-    ${cols.map((c) => html`<td key=${c} className=${c === "desc" ? "d" : ""} onClick=${c === "desc" && onHead ? onHead : undefined}>${cells[c] ?? ""}</td>`)}
+    ${cols.map((c) => {
+      const col = tabColor(c);
+      const isId = !col && c !== "notes";
+      return html`<td key=${c} className=${(c === "desc" ? "d " : "") + (isId ? "id" : "")}
+        style=${col && cls !== "vo" && cls !== "voHead" ? { background: tint(col, cls === "ch" ? 0.16 : cls === "sb" ? 0.1 : 0.05) } : undefined}
+        onClick=${c === "desc" && onHead ? onHead : undefined}>${cells[c] ?? ""}</td>`;
+    })}
   </tr>`;
-  const toggle = (code) => setShut((s) => ({ ...s, [code]: !s[code] }));
+  const toggle = (code) => setOpen((s) => ({ ...s, [code]: !s[code] }));
   const allCodes = () => { const o = {}; tree.forEach((ch) => { o[ch.code] = true; ch.subs.forEach((sb) => { o[sb.code] = true; }); }); return o; };
+  const isOpen = (code) => !!open[code] || !!ql;
 
   const rows = [];
   view.forEach((ch) => {
     const chItems = ch.subs.flatMap((sb) => sb.items);
-    rows.push(tr_("c" + ch.code, "ch", groupCells(ch, chItems), () => toggle(ch.code)));
-    if (shut[ch.code] && !ql) return;
-    ch.subs.forEach((sb) => {
-      rows.push(tr_("s" + sb.code, "sb", groupCells(sb, sb.items), () => toggle(sb.code)));
-      if (shut[sb.code] && !ql) return;
-      sb.items.forEach((it) => rows.push(tr_("i" + it.code, "it", itemCells(it))));
-    });
+    rows.push(tr_("c" + ch.code, "ch", groupCells(ch, chItems, []), () => toggle(ch.code)));
+    if (isOpen(ch.code)) {
+      ch.subs.forEach((sb) => {
+        rows.push(tr_("s" + sb.code, "sb", groupCells(sb, sb.items, [ch.code]), () => toggle(sb.code)));
+        // Handover is kept on chapter and sub-chapter rows, never per BOQ line.
+        if (!isOpen(sb.code) || tab === "handover") return;
+        sb.items.forEach((it) => {
+          const cells = itemCells(it, [sb.code, ch.code]);
+          if (tab === "orders") cells.cmd = html`<button type="button" className="ctlIco" title=${t("addOrder")} onClick=${() => addOrder(it.code)}><${Plus} size=${16} /></button>`;
+          rows.push(tr_("i" + it.code, "it", cells));
+          if (tab === "orders") ordersOf(it.code).forEach((o) => rows.push(tr_("o" + o.id, "ord", orderCells(o, it))));
+        });
+      });
+    }
+    // Change orders: a yellow row at the end of every chapter, with +.
+    if (tab === "changes" || tab === "all") {
+      const vos = vosOf(ch.code);
+      if (tab === "changes" || vos.length) {
+        rows.push(tr_("vh" + ch.code, "voHead", {
+          cmd: tab === "changes" ? html`<button type="button" className="ctlIco" title=${t("addVo")} onClick=${() => addVo(ch.code)}><${Plus} size=${16} /></button>` : "",
+          code: html`<span className="code">${ch.code} VO</span>`,
+          desc: html`<span>${t("voRow")}${vos.length ? html` <span className="num">(${vos.length})</span>` : null}</span>`,
+        }));
+        if (tab === "changes") vos.forEach((v) => rows.push(tr_("v" + v.id, "vo", voCells(v))));
+      }
+    }
   });
 
   const labelOf = (c) => tr(L[c], he);
   const histList = histFor ? ((doc.history || {})[histFor] || []).slice().reverse() : [];
-  const noteList = noteFor ? ((doc.notes || {})[noteFor] || []).slice().reverse() : [];
-  const showVal = (f, v) => (v == null || v === "" ? "—" : f.indexOf("plan") === 0 || f.indexOf("act") === 0 ? fmtDate(v) : f === "progress" ? v + "%" : fmtNum(v));
+  const noteList = noteFor ? ((doc.notes || {})[noteFor] || []).slice() : [];   // oldest first (D-020)
+  const showVal = (f, v) => {
+    if (v == null || v === "") return "—";
+    if (DATE_FIELDS.has(f)) return fmtDate(v);
+    if (f === "progress") return v + "%";
+    if (MONEY_FIELDS.has(f)) return fmtMoney(v);
+    if (f === "status") { const s = VO_STATUS.find((x) => x.key === v); return s ? (he ? s.he : s.en) : v; }
+    if (HO_FIELDS.includes(f)) { const s = HO_STATUS.find((x) => x.key === v); return s ? (he ? s.he : s.en) : v; }
+    if (f === "removed") return v ? "✓" : "—";
+    return typeof v === "number" ? fmtNum(v) : String(v);
+  };
+  const histTitle = (k) => (String(k).indexOf("order:") === 0 ? t("orderOf") : String(k).indexOf("vo:") === 0 ? "VO" : k);
 
   return html`<div className="ctl" dir=${he ? "rtl" : "ltr"}><style>${css}</style>
     <div className="ctlTop">
       <div className="ctlSearch"><${Search} size=${16} strokeWidth=${1.75} /><input value=${q} placeholder=${t("search")} onChange=${(e) => setQ(e.target.value)} /></div>
       <div className="ctlTabs">
-        ${Object.keys(L.tabs).map((k) => html`<button key=${k} type="button" className=${"ctlTab " + (tab === k ? "on" : "")} onClick=${() => setTab(k)}>${tr(L.tabs[k], he)}</button>`)}
+        ${TABS.map((x) => html`<button key=${x.key} type="button" className=${"ctlTab " + (tab === x.key ? "on" : "")}
+            style=${tab === x.key ? { background: tint(x.color, 0.12), color: x.color } : undefined} onClick=${() => setTab(x.key)}>
+          <${x.icon} size=${20} strokeWidth=${1.75} color=${x.color} />
+          <span>${tr(x.label, he)}</span>
+        </button>`)}
       </div>
       <div className="ctlTools">
         <span className="ctlSave">${saveState === "saving" ? t("saving") : saveState === "saved" ? t("saved") + " ✓" : ""}</span>
-        <button type="button" className="ctlBtn" onClick=${() => setShut({})}>${t("openAll")}</button>
-        <button type="button" className="ctlBtn" onClick=${() => setShut(allCodes())}>${t("closeAll")}</button>
+        <button type="button" className="ctlBtn" onClick=${() => setOpen(allCodes())}>${t("openAll")}</button>
+        <button type="button" className="ctlBtn" onClick=${() => setOpen({})}>${t("closeAll")}</button>
       </div>
     </div>
     ${err ? html`<p className="ctlErr">${err}</p>` : null}
+    ${tree.length && !hasPrice && (tab === "budget" || tab === "all") ? html`<p className="ctlInfo">${t("noPrice")}</p>` : null}
     ${!tree.length ? html`<p className="ctlEmpty">${t("noBoq")}</p>` : html`
     <div className="ctlWrap">
-      <table className="ctlT">
+      <table className="ctlT" style=${{ minWidth: cols.reduce((n, c) => n + (WIDTH[c] || 240), 0) }}>
         <colgroup>${cols.map((c) => html`<col key=${c} style=${WIDTH[c] ? { width: WIDTH[c] } : undefined} />`)}</colgroup>
-        <thead><tr>${cols.map((c) => html`<th key=${c}>${labelOf(c)}</th>`)}</tr></thead>
+        <thead>
+          <tr className="band">${bands.map((b, i) => (b.g
+            ? html`<th key=${i} colSpan=${b.span} style=${{ background: TAB[GROUPS[b.g].tab].color, borderColor: TAB[GROUPS[b.g].tab].color }}>${tr(L.g[b.g], he)}</th>`
+            : html`<th key=${i} colSpan=${b.span} className="blank"></th>`))}</tr>
+          <tr className="cols">${cols.map((c) => html`<th key=${c}>${labelOf(c)}${c === "qtyGap" ? html`<div className="sm" style=${{ color: "#dfe6ea" }}>PMO−BOQ</div>` : null}</th>`)}</tr>
+        </thead>
         <tbody>${rows}</tbody>
       </table>
     </div>`}
@@ -478,7 +764,7 @@ export function ControlTable({ projectId, projectName, currentEmail, isRTL = tru
       <div className="ctlModal" onClick=${(e) => e.stopPropagation()}>
         <h3>${t("notes")}</h3><div className="sub code">${noteFor}</div>
         <div className="body">
-          ${noteList.length ? html`<ul className="ctlLog">${noteList.map((n) => html`<li key=${n.id}>${n.t}<div className="meta">${fmtStamp(n.at)}${n.by ? " · " + n.by : ""}</div></li>`)}</ul>` : html`<p className="ctlEmpty">${t("noteEmpty")}</p>`}
+          ${noteList.length ? html`<ul className="ctlLog">${noteList.map((n) => html`<li key=${n.id}><div className="meta">${fmtStamp(n.at)}${n.by ? " · " + n.by : ""}</div>${n.t}</li>`)}</ul>` : html`<p className="ctlEmpty">${t("noteEmpty")}</p>`}
           <textarea className="ctlNoteIn" value=${noteText} placeholder=${t("noteAdd")} onChange=${(e) => setNoteText(e.target.value)}></textarea>
         </div>
         <div className="foot">
@@ -488,7 +774,7 @@ export function ControlTable({ projectId, projectName, currentEmail, isRTL = tru
       </div></div>` : null}
     ${histFor ? html`<div className="ctlScrim" onClick=${() => setHistFor(null)}>
       <div className="ctlModal" onClick=${(e) => e.stopPropagation()}>
-        <h3>${t("hist")}</h3><div className="sub code">${histFor}</div>
+        <h3>${t("hist")}</h3><div className="sub code">${histTitle(histFor)}</div>
         <div className="body">
           ${histList.length ? html`<ul className="ctlLog">${histList.map((h) => html`<li key=${h.id}><b>${tr(L.fields[h.f], he) || h.f}</b>: <span className="num">${showVal(h.f, h.from)}</span> ${he ? "←" : "→"} <span className="num">${showVal(h.f, h.to)}</span><div className="meta">${fmtStamp(h.at)}${h.by ? " · " + h.by : ""}</div></li>`)}</ul>` : html`<p className="ctlEmpty">${t("histEmpty")}</p>`}
         </div>

@@ -11420,35 +11420,115 @@ function boqCleanCode(v) {
 function boqCodeLoose(v) {
   return boqCode(boqCleanCode(v));
 }
+// 21.12.26 — BiNA import rules (bina-platform engines/imports, CT-01/CT-02):
+//   • the header row is found by its titles, in any order and either language
+//     (מס׳ סעיף / תיאור / יח׳ / כמות / מחיר ...), within the first 40 rows; the
+//     columns it names win over guessing. Without such a row the old guess runs;
+//   • the unit price is read too (boq_price) — the control table needs it;
+//   • "כנ״ל" at the start of a description is resolved from the previous item
+//     of the same sub-chapter, and the original text is kept beside it;
+//   • summary lines (סה״כ, total ...) are skipped; a code read twice keeps the
+//     first one. Nothing here overwrites a value: this only reads the file.
+var BOQ_HEADERS = {
+  code: ["מס׳ סעיף", "מס' סעיף", "מספר סעיף", "מס סעיף", "סעיף", "קוד סעיף", "מס׳", "מס'", "item", "item no", "item no.", "no.", "code"],
+  desc: ["תיאור", "תאור", "תיאור הסעיף", "תאור הסעיף", "תיאור העבודה", "תאור העבודה", "פירוט", "description", "item description"],
+  unit: ["יח׳", "יח'", "יח", "יחידה", "יחידת מידה", "יח׳ מידה", "unit", "uom"],
+  qty: ["כמות", "כמות BOQ", "כמות חוזית", "qty", "quantity"],
+  price: ["מחיר", "מחיר יחידה", "מחיר ליחידה", "מחיר יח׳", "מחיר יח'", "price", "unit price", "rate"]
+};
+var BOQ_SAME_AS_ABOVE = ["כנ\"ל", "כנ״ל", "כנ'ל", "כנל", "כנ”ל"];
+var BOQ_SUMMARY_WORDS = ["סה\"כ", "סה״כ", "סך הכל", "סך הכול", "total", "subtotal"];
+function boqNormHeader(v) {
+  return String(v == null ? "" : v).toLowerCase().replace(/[\s"'`״׳.:,;\-_/\\()[\]”]+/g, "");
+}
+function boqStartsWith(text, words) {
+  const n = boqNormHeader(text);
+  return words.some((w) => { const nw = boqNormHeader(w); return nw && n.startsWith(nw); });
+}
+function boqNumOrNull(v) {
+  if (v == null) return null;
+  if (typeof v === "number") return isFinite(v) ? v : null;
+  const t = String(v).replace(/[\s,₪$€]/g, "");
+  if (t === "" || t === "-") return null;
+  const n = Number(t);
+  return isFinite(n) ? n : null;
+}
+function boqFindHeader(rows) {
+  let best = null;
+  for (let i = 0; i < Math.min(40, rows.length); i++) {
+    const found = {};
+    (rows[i] || []).forEach((cell, c) => {
+      const n = boqNormHeader(cell);
+      if (!n) return;
+      Object.keys(BOQ_HEADERS).forEach((f) => {
+        if (found[f] == null && BOQ_HEADERS[f].some((h) => boqNormHeader(h) === n)) found[f] = c;
+      });
+    });
+    const size = Object.keys(found).length;
+    if ((found.code != null || found.desc != null) && size >= 2 && (!best || size > best.size)) best = { line: i, cols: found, size };
+  }
+  return best;
+}
 function boqRowsFromAoa(aoa) {
   const rows = aoa || [];
+  const head = boqFindHeader(rows);
+  let codeCol, descCol, unitCol, qtyCol, priceCol = null, from = 0;
   const hits = {};
   rows.forEach((row) => {
     (row || []).forEach((cell, c) => { if (boqCodeLoose(cell)) hits[c] = (hits[c] || 0) + 1; });
   });
   const cols = Object.keys(hits).map(Number);
-  if (!cols.length) return [];
-  const codeCol = cols.sort((x, y) => hits[y] - hits[x] || x - y)[0];
-  const coded = rows.filter((row) => boqCodeLoose((row || [])[codeCol]));
-  // The description: of the next few columns, the one with the most text.
-  let descCol = codeCol + 1;
-  let best = -1;
-  for (let c = codeCol + 1; c <= codeCol + 4; c++) {
-    const score = coded.reduce((sum, row) => {
-      const v = row[c];
-      return sum + (typeof v === "string" && /[A-Za-z֐-׿]{2}/.test(v) ? 1 : 0);
-    }, 0);
-    if (score > best) { best = score; descCol = c; }
+  if (head && head.cols.code != null && hits[head.cols.code]) codeCol = head.cols.code;
+  else if (cols.length) codeCol = cols.sort((x, y) => hits[y] - hits[x] || x - y)[0];
+  else return [];
+  if (head && head.cols.desc != null) {
+    from = head.line + 1;
+    descCol = head.cols.desc;
+    unitCol = head.cols.unit != null ? head.cols.unit : descCol + 1;
+    qtyCol = head.cols.qty != null ? head.cols.qty : descCol + 2;
+    priceCol = head.cols.price != null ? head.cols.price : null;
+  } else {
+    // No header row: the description is, of the next few columns, the one with the most text.
+    const coded = rows.filter((row) => boqCodeLoose((row || [])[codeCol]));
+    descCol = codeCol + 1;
+    let best = -1;
+    for (let c = codeCol + 1; c <= codeCol + 4; c++) {
+      const score = coded.reduce((sum, row) => {
+        const v = row[c];
+        return sum + (typeof v === "string" && /[A-Za-z֐-׿]{2}/.test(v) ? 1 : 0);
+      }, 0);
+      if (score > best) { best = score; descCol = c; }
+    }
+    unitCol = descCol + 1;
+    qtyCol = descCol + 2;
   }
   const out = [];
-  for (const row of coded) {
+  const lastDesc = {};
+  for (let i = from; i < rows.length; i++) {
+    const row = rows[i] || [];
     const code = boqCodeLoose(row[codeCol]);
-    out.push({
+    const desc = String(row[descCol] == null ? "" : row[descCol]).trim().replace(/\s+/g, " ");
+    if (!code) continue;
+    if (boqStartsWith(desc, BOQ_SUMMARY_WORDS) && row[unitCol] === "" && row[qtyCol] === "") continue;
+    const r = {
       ...code,
-      desc: String((row[descCol] == null ? "" : row[descCol])).trim().replace(/\s+/g, " "),
-      unit: String((row[descCol + 1] == null ? "" : row[descCol + 1])).trim(),
-      qty: row[descCol + 2] == null || row[descCol + 2] === "" ? null : boqNum(row[descCol + 2])
-    });
+      desc,
+      unit: String(row[unitCol] == null ? "" : row[unitCol]).trim(),
+      qty: row[qtyCol] == null || row[qtyCol] === "" ? null : boqNum(row[qtyCol])
+    };
+    if (priceCol != null) r.price = boqNumOrNull(row[priceCol]);
+    if (code.i > 0) {
+      const scope = `${code.c}.${code.s}`;
+      if (desc && boqStartsWith(desc, BOQ_SAME_AS_ABOVE)) {
+        const base = lastDesc[scope];
+        if (base) {
+          const rest = desc.replace(/^\S+[\s,.:;\-–]*/, "");
+          r.source = desc;
+          r.desc = rest ? `${base.replace(/[\s.,;:]+$/, "")}, ${rest}` : base;
+        }
+      } else if (desc) lastDesc[scope] = desc;
+    }
+    out.push(r);
   }
   return out;
 }
@@ -11494,8 +11574,9 @@ function boqBuild(sources) {
     const lang = src.lang === "he" ? "he" : "en";
     (src.rows || []).forEach((r) => {
       const k = boqKey(r.c, r.s, r.i);
-      const cur = byCode[k] || { c: r.c, s: r.s, i: r.i, en: "", he: "", unit: "", qty: null };
+      const cur = byCode[k] || { c: r.c, s: r.s, i: r.i, en: "", he: "", unit: "", qty: null, price: null };
       if (!cur[lang]) cur[lang] = r.desc;
+      if (cur.price == null && r.price != null) cur.price = r.price;
       if (!cur.unit && r.unit) cur.unit = r.unit;
       if (cur.qty == null && r.qty != null) cur.qty = r.qty;
       byCode[k] = cur;
@@ -11532,7 +11613,9 @@ function boqBuild(sources) {
     const sub = subOf[boqSubKey(r.c, r.s)];
     if (!sub) return;
     const t = text(r);
-    sub.items.push({ code: `${sub.code}.${String(r.i).padStart(4, "0")}`, en: t.en, he: t.he, unit: r.unit, qty: r.qty });
+    const item = { code: `${sub.code}.${String(r.i).padStart(4, "0")}`, en: t.en, he: t.he, unit: r.unit, qty: r.qty };
+    if (r.price != null) item.price = r.price;
+    sub.items.push(item);
   });
   // The quantity of the group is the sum of the lines that share the commonest
   // unit. Mixing metres and units into one number would be a lie.
