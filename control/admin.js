@@ -397,7 +397,7 @@ export function ControlTable({ projectId, projectName, currentEmail, isRTL = tru
   const [saveState, setSaveState] = useState("");
   const [tab, setTab] = useState("all");
   const [q, setQ] = useState("");
-  const [open, setOpen] = useState({});            // chapter / sub code -> open (closed by default)
+  const [open, setOpen] = useState({});            // chapter / sub code -> open; unset = default (chapters open to sub-chapter level, sub-chapters closed)
   const [noteFor, setNoteFor] = useState(null);     // code
   const [histFor, setHistFor] = useState(null);     // history key
   const [noteText, setNoteText] = useState("");
@@ -408,6 +408,7 @@ export function ControlTable({ projectId, projectName, currentEmail, isRTL = tru
   const timerRef = useRef(null);
 
   const tree = useMemo(() => buildTree(boqData), [boqData]);
+  const chapterCodes = useMemo(() => new Set(tree.map((ch) => ch.code)), [tree]);
   const subMap = useMemo(() => subStatusByCode(submittals, submittalApprovals), [submittals, submittalApprovals]);
   const hasPrice = useMemo(() => tree.some((ch) => ch.subs.some((sb) => sb.items.some((it) => it.price != null))), [tree]);
 
@@ -627,7 +628,7 @@ export function ControlTable({ projectId, projectName, currentEmail, isRTL = tru
     const sumPmo = groupSum(items, (it) => num(rowOf(it.code).pmoQty));
     const sumPlan = groupSum(items, (it) => num(rowOf(it.code).planQty));
     const tot = moneySum(items, (it) => (it.price != null && it.qty != null ? it.price * it.qty : null));
-    const chev = open[g.code] || ql ? ChevronDown : (he ? ChevronLeft : ChevronRight);
+    const chev = isOpen(g.code) ? ChevronDown : (he ? ChevronLeft : ChevronRight);
     const cells = {
       cmd: html`<button type="button" className="ctlIco" onClick=${() => toggle(g.code)}><${chev} size=${16} /></button>`,
       code: html`<span className="code">${g.code}</span>`,
@@ -679,9 +680,11 @@ export function ControlTable({ projectId, projectName, currentEmail, isRTL = tru
         onClick=${c === "desc" && onHead ? onHead : undefined}>${cells[c] ?? ""}</td>`;
     })}
   </tr>`;
-  const toggle = (code) => setOpen((s) => ({ ...s, [code]: !s[code] }));
-  const allCodes = () => { const o = {}; tree.forEach((ch) => { o[ch.code] = true; ch.subs.forEach((sb) => { o[sb.code] = true; }); }); return o; };
-  const isOpen = (code) => !!open[code] || !!ql;
+  const toggle = (code) => setOpen((s) => ({ ...s, [code]: !isOpen(code) }));
+  const allCodes = (v) => { const o = {}; tree.forEach((ch) => { o[ch.code] = v; ch.subs.forEach((sb) => { o[sb.code] = v; }); }); return o; };
+  // Her rule (21.12.2026): by default a chapter opens down to its sub-chapters;
+  // the BOQ lines under a sub-chapter stay closed until it is opened.
+  const isOpen = (code) => !!ql || (code in open ? open[code] : chapterCodes.has(code));
 
   const rows = [];
   view.forEach((ch) => {
@@ -741,8 +744,8 @@ export function ControlTable({ projectId, projectName, currentEmail, isRTL = tru
       </div>
       <div className="ctlTools">
         <span className="ctlSave">${saveState === "saving" ? t("saving") : saveState === "saved" ? t("saved") + " ✓" : ""}</span>
-        <button type="button" className="ctlBtn" onClick=${() => setOpen(allCodes())}>${t("openAll")}</button>
-        <button type="button" className="ctlBtn" onClick=${() => setOpen({})}>${t("closeAll")}</button>
+        <button type="button" className="ctlBtn" onClick=${() => setOpen(allCodes(true))}>${t("openAll")}</button>
+        <button type="button" className="ctlBtn" onClick=${() => setOpen(allCodes(false))}>${t("closeAll")}</button>
       </div>
     </div>
     ${err ? html`<p className="ctlErr">${err}</p>` : null}
