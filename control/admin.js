@@ -287,7 +287,8 @@ const css = `
 .ctl{font-family:'DM Sans','Rubik',sans-serif;color:var(--ink,#333);font-size:14px;width:100%;box-sizing:border-box}
 .ctl *{box-sizing:border-box}
 .ctlTop{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:0 0 10px}
-.ctlTabs{display:flex;gap:4px;justify-content:center;flex:1;flex-wrap:nowrap;overflow-x:auto}
+.ctlTabs{display:flex;gap:4px;justify-content:center;flex:1;flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;padding:4px 2px;scrollbar-width:none}
+.ctlTabs::-webkit-scrollbar{display:none}
 .ctlTab{border:none;background:transparent;font:inherit;font-size:13px;font-weight:500;color:var(--steel,#5b5e66);padding:6px 10px;border-radius:8px;cursor:pointer;transition:background .18s,transform .18s;display:flex;flex-direction:column;align-items:center;gap:3px;white-space:nowrap}
 .ctlTab:hover{transform:scale(1.04)}
 .ctlTab.on{font-weight:700}
@@ -407,6 +408,9 @@ export function ControlTable({ projectId, projectName, currentEmail, isRTL = tru
   const [picked, setPicked] = useState([]);   // [] = All
   const shown = picked.length ? picked : FILTER_KEYS;
   const has = (k) => shown.includes(k);
+  // Rows that belong to one tab (orders under a line, change orders under a
+  // chapter) show only when that tab is picked, never in "All" (her rule 21.12.2026).
+  const picks = (k) => picked.includes(k);
   const pickTab = (k) => setPicked((p) => (k === "all" ? [] : p.includes(k) ? p.filter((x) => x !== k) : FILTER_KEYS.filter((x) => x === k || p.includes(x))));
   const [q, setQ] = useState("");
   const [open, setOpen] = useState({});            // chapter / sub code -> open; unset = default (chapters open to sub-chapter level, sub-chapters closed)
@@ -731,14 +735,14 @@ export function ControlTable({ projectId, projectName, currentEmail, isRTL = tru
         if (!isOpen(sb.code) || (shown.length === 1 && has("handover"))) return;
         sb.items.forEach((it) => {
           const cells = itemCells(it, [sb.code, ch.code]);
-          if (has("orders")) cells.cmd = html`<button type="button" className="ctlIco" title=${t("addOrder")} onClick=${() => addOrder(it.code)}><${Plus} size=${16} /></button>`;
+          if (picks("orders")) cells.cmd = html`<button type="button" className="ctlIco" title=${t("addOrder")} onClick=${() => addOrder(it.code)}><${Plus} size=${16} /></button>`;
           rows.push(tr_("i" + it.code, "it", cells));
-          if (has("orders")) ordersOf(it.code).forEach((o) => rows.push(tr_("o" + o.id, "ord", orderCells(o, it))));
+          if (picks("orders")) ordersOf(it.code).forEach((o) => rows.push(tr_("o" + o.id, "ord", orderCells(o, it))));
         });
       });
     }
     // Change orders: a yellow row at the end of every chapter, with +.
-    if (has("changes")) {
+    if (picks("changes")) {
       const vos = vosOf(ch.code);
       rows.push(tr_("vh" + ch.code, "voHead", {
           cmd: html`<button type="button" className="ctlIco" title=${t("addVo")} onClick=${() => addVo(ch.code)}><${Plus} size=${16} /></button>`,
