@@ -367,16 +367,17 @@ const GROUPS = {
   prog: { tab: "sched", cols: ["expected", "progress", "gap"] },
   handover: { tab: "handover", cols: HO_FIELDS },
 };
-// "All" shows a summary of each tab; the full set of a tab is in the tab.
-const ALL_GROUPS = [
-  ["general", ["supplier"]], ["qty", ["qtyBoq", "qtyPmo", "qtyGap"]], ["appr", ["sub", "sd"]],
-  ["orders", ["supply"]], ["budget", ["boqTotal", "budgetGap"]], ["prog", ["progress", "gap"]],
-];
-function layoutFor(tab) {
-  let groups;
-  if (tab === "all") groups = ALL_GROUPS;
-  else if (tab === "sched") groups = ["plan", "upd", "act", "prog"].map((g) => [g, GROUPS[g].cols]);
-  else groups = [[tab, GROUPS[tab].cols]];
+// Her rule (21.12.2026): the tab icons are filters and more than one can be on.
+// "All" (nothing picked) shows every tab's columns, in the order of the icons;
+// picking icons shows only those tabs, still in the order of the icons.
+const TAB_GROUPS = {
+  general: ["general"], qty: ["qty"], appr: ["appr"], orders: ["orders"], changes: ["changes"],
+  budget: ["budget"], sched: ["plan", "upd", "act", "prog"], handover: ["handover"],
+};
+const FILTER_KEYS = Object.keys(TAB_GROUPS);
+function layoutFor(shown) {
+  const groups = [];
+  FILTER_KEYS.forEach((k) => { if (shown.includes(k)) TAB_GROUPS[k].forEach((g) => groups.push([g, GROUPS[g].cols])); });
   const cols = ID_COLS.slice();
   const bands = [{ g: null, span: ID_COLS.length }];
   groups.forEach(([g, list]) => { list.forEach((c) => cols.push(c)); bands.push({ g, span: list.length }); });
@@ -403,7 +404,10 @@ export function ControlTable({ projectId, projectName, currentEmail, isRTL = tru
   const [loadedFor, setLoadedFor] = useState(null);
   const [err, setErr] = useState("");
   const [saveState, setSaveState] = useState("");
-  const [tab, setTab] = useState("all");
+  const [picked, setPicked] = useState([]);   // [] = All
+  const shown = picked.length ? picked : FILTER_KEYS;
+  const has = (k) => shown.includes(k);
+  const pickTab = (k) => setPicked((p) => (k === "all" ? [] : p.includes(k) ? p.filter((x) => x !== k) : FILTER_KEYS.filter((x) => x === k || p.includes(x))));
   const [q, setQ] = useState("");
   const [open, setOpen] = useState({});            // chapter / sub code -> open; unset = default (chapters open to sub-chapter level, sub-chapters closed)
   const [noteFor, setNoteFor] = useState(null);     // code
@@ -532,7 +536,7 @@ export function ControlTable({ projectId, projectName, currentEmail, isRTL = tru
   if (err && !doc) return html`<div className="ctl" dir=${he ? "rtl" : "ltr"}><style>${css}</style><p className="ctlErr">${err}</p></div>`;
   if (!doc) return html`<div className="ctl" dir=${he ? "rtl" : "ltr"}><style>${css}</style><p className="ctlEmpty">${t("loading")}</p></div>`;
 
-  const { cols, bands, groupOf } = layoutFor(tab);
+  const { cols, bands, groupOf } = layoutFor(shown);
   const rowOf = (code) => (doc.rows || {})[code] || {};
   const ordersOf = (code) => Object.values(doc.orders || {}).filter((o) => o.code === code && !o.removed).sort((a, b) => String(a.date || "").localeCompare(String(b.date || "")) || String(a.id).localeCompare(String(b.id)));
   const vosOf = (ch) => Object.values(doc.vos || {}).filter((v) => v.ch === ch && !v.removed).sort((a, b) => String(a.reqDate || a.id).localeCompare(String(b.reqDate || b.id)));
@@ -704,8 +708,7 @@ export function ControlTable({ projectId, projectName, currentEmail, isRTL = tru
   </tr>`;
   const toggle = (code) => setOpen((s) => ({ ...s, [code]: !isOpen(code) }));
   const allCodes = (v) => { const o = {}; tree.forEach((ch) => { o[ch.code] = v; ch.subs.forEach((sb) => { o[sb.code] = v; }); }); return o; };
-  // Her rule (21.12.2026): by default a chapter opens down to its sub-chapters;
-  // the BOQ lines under a sub-chapter stay closed until it is opened.
+  // Her rule (21.12.2026, 21:11): every chapter is closed by default.
   const isOpen = (code) => !!ql || !!open[code];
 
   const rows = [];
@@ -716,26 +719,24 @@ export function ControlTable({ projectId, projectName, currentEmail, isRTL = tru
       ch.subs.forEach((sb) => {
         rows.push(tr_("s" + sb.code, "sb", groupCells(sb, sb.items, [ch.code]), () => toggle(sb.code)));
         // Handover is kept on chapter and sub-chapter rows, never per BOQ line.
-        if (!isOpen(sb.code) || tab === "handover") return;
+        if (!isOpen(sb.code) || (shown.length === 1 && has("handover"))) return;
         sb.items.forEach((it) => {
           const cells = itemCells(it, [sb.code, ch.code]);
-          if (tab === "orders") cells.cmd = html`<button type="button" className="ctlIco" title=${t("addOrder")} onClick=${() => addOrder(it.code)}><${Plus} size=${16} /></button>`;
+          if (has("orders")) cells.cmd = html`<button type="button" className="ctlIco" title=${t("addOrder")} onClick=${() => addOrder(it.code)}><${Plus} size=${16} /></button>`;
           rows.push(tr_("i" + it.code, "it", cells));
-          if (tab === "orders") ordersOf(it.code).forEach((o) => rows.push(tr_("o" + o.id, "ord", orderCells(o, it))));
+          if (has("orders")) ordersOf(it.code).forEach((o) => rows.push(tr_("o" + o.id, "ord", orderCells(o, it))));
         });
       });
     }
     // Change orders: a yellow row at the end of every chapter, with +.
-    if (tab === "changes" || tab === "all") {
+    if (has("changes")) {
       const vos = vosOf(ch.code);
-      if (tab === "changes" || vos.length) {
-        rows.push(tr_("vh" + ch.code, "voHead", {
-          cmd: tab === "changes" ? html`<button type="button" className="ctlIco" title=${t("addVo")} onClick=${() => addVo(ch.code)}><${Plus} size=${16} /></button>` : "",
+      rows.push(tr_("vh" + ch.code, "voHead", {
+          cmd: html`<button type="button" className="ctlIco" title=${t("addVo")} onClick=${() => addVo(ch.code)}><${Plus} size=${16} /></button>`,
           code: html`<span className="code">${ch.code} VO</span>`,
           desc: html`<span>${t("voRow")}${vos.length ? html` <span className="num">(${vos.length})</span>` : null}</span>`,
         }));
-        if (tab === "changes") vos.forEach((v) => rows.push(tr_("v" + v.id, "vo", voCells(v))));
-      }
+      vos.forEach((v) => rows.push(tr_("v" + v.id, "vo", voCells(v))));
     }
   });
 
@@ -758,11 +759,11 @@ export function ControlTable({ projectId, projectName, currentEmail, isRTL = tru
     <div className="ctlTop">
       <div className="ctlSearch"><${Search} size=${16} strokeWidth=${1.75} /><input value=${q} placeholder=${t("search")} onChange=${(e) => setQ(e.target.value)} /></div>
       <div className="ctlTabs">
-        ${TABS.map((x) => html`<button key=${x.key} type="button" className=${"ctlTab " + (tab === x.key ? "on" : "")}
-            style=${tab === x.key ? { background: tint(x.color, 0.12), color: x.color } : undefined} onClick=${() => setTab(x.key)}>
+        ${TABS.map((x) => { const on = x.key === "all" ? !picked.length : picked.includes(x.key); return html`<button key=${x.key} type="button" className=${"ctlTab " + (on ? "on" : "")}
+            aria-pressed=${on} style=${on ? { background: tint(x.color, 0.12), color: x.color } : undefined} onClick=${() => pickTab(x.key)}>
           <${x.icon} size=${20} strokeWidth=${1.75} color=${x.color} />
           <span>${tr(x.label, he)}</span>
-        </button>`)}
+        </button>`; })}
       </div>
       <div className="ctlTools">
         <span className="ctlSave">${saveState === "saving" ? t("saving") : saveState === "saved" ? t("saved") + " ✓" : ""}</span>
@@ -771,7 +772,7 @@ export function ControlTable({ projectId, projectName, currentEmail, isRTL = tru
       </div>
     </div>
     ${err ? html`<p className="ctlErr">${err}</p>` : null}
-    ${tree.length && !hasPrice && (tab === "budget" || tab === "all") ? html`<p className="ctlInfo">${t("noPrice")}</p>` : null}
+    ${tree.length && !hasPrice && has("budget") ? html`<p className="ctlInfo">${t("noPrice")}</p>` : null}
     ${!tree.length ? html`<p className="ctlEmpty">${t("noBoq")}</p>` : html`
     <div className="ctlWrap">
       <table className="ctlT" style=${{ minWidth: cols.reduce((n, c) => n + (WIDTH[c] || 240), 0) }}>
