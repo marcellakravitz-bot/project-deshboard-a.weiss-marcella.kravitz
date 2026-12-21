@@ -417,7 +417,6 @@ export function ControlTable({ projectId, projectName, currentEmail, isRTL = tru
   const timerRef = useRef(null);
 
   const tree = useMemo(() => buildTree(boqData), [boqData]);
-  const chapterCodes = useMemo(() => new Set(tree.map((ch) => ch.code)), [tree]);
   const subMap = useMemo(() => subStatusByCode(submittals, submittalApprovals), [submittals, submittalApprovals]);
   const hasPrice = useMemo(() => tree.some((ch) => ch.subs.some((sb) => sb.items.some((it) => it.price != null))), [tree]);
 
@@ -707,7 +706,7 @@ export function ControlTable({ projectId, projectName, currentEmail, isRTL = tru
   const allCodes = (v) => { const o = {}; tree.forEach((ch) => { o[ch.code] = v; ch.subs.forEach((sb) => { o[sb.code] = v; }); }); return o; };
   // Her rule (21.12.2026): by default a chapter opens down to its sub-chapters;
   // the BOQ lines under a sub-chapter stay closed until it is opened.
-  const isOpen = (code) => !!ql || (code in open ? open[code] : chapterCodes.has(code));
+  const isOpen = (code) => !!ql || !!open[code];
 
   const rows = [];
   view.forEach((ch) => {
