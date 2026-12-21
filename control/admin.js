@@ -115,6 +115,7 @@ const L = {
   lockedDelivery: ["התאריך המקורי נשמר ולא נדרס. שינוי מועד נרשם בעמודת העדכון.", "The original date is kept. A new date goes in the update column."],
   inherited: ["עובר מהקבוצה. אפשר לכתוב ספק אחר לסעיף הזה.", "From the group. Type another supplier to override."],
   openAll: ["פתיחת הכל", "Open all"], closeAll: ["סגירת הכל", "Close all"],
+  notesGroup: ["הערות", "Notes"],
   addOrder: ["הוספת הזמנה", "Add order"], addVo: ["הוספת הוראת שינוי", "Add change order"], voRow: ["הוראות שינוי", "Change orders"],
   fullDesc: ["לחיצה מציגה את הסעיף המלא מכתב הכמויות", "Click to see the full BOQ line"],
   fullTitle: ["הסעיף המלא מכתב הכמויות", "The full BOQ line"], boqHe: ["עברית", "Hebrew"], boqEn: ["אנגלית", "English"],
@@ -167,12 +168,18 @@ function buildTree(boqData) {
     const chCode = ch.code || String(ch.c).padStart(2, "0");
     const subs = [];
     (ch.subs || []).forEach((sb) => {
-      const items = (sb.items || []).filter((it) => it && it.code).map((it) => ({
+      const all = (sb.items || []).filter((it) => it && it.code).map((it) => ({
         kind: "item", code: it.code, he: it.he || it.en || "", en: it.en || it.he || "", unit: it.unit || "",
         qty: it.qty == null || it.qty === "" ? null : Number(it.qty),
         price: it.price == null || it.price === "" ? null : Number(it.price),
       }));
-      subs.push({ kind: "sub", code: sb.code || `${chCode}.${String(sb.s).padStart(2, "0")}`, he: sb.he || sb.en || "", en: sb.en || sb.he || "", items });
+      // Her rule (21.12.2026): the BOQ's note lines (unit "הערה") are a
+      // sub-group of their own, "הערות", not work items: no quantities, no
+      // approvals, never counted in a total.
+      const isNote = (it) => /^הער/.test(String(it.unit).trim()) || /^notes?$/i.test(String(it.unit).trim());
+      const items = all.filter((it) => !isNote(it));
+      const notes = all.filter(isNote);
+      subs.push({ kind: "sub", code: sb.code || `${chCode}.${String(sb.s).padStart(2, "0")}`, he: sb.he || sb.en || "", en: sb.en || sb.he || "", items, notes });
     });
     out.push({ kind: "chapter", code: chCode, he: ch.he || ch.en || "", en: ch.en || ch.he || "", subs });
   });
@@ -351,6 +358,9 @@ const css = `
 .ctlT tr.sb td.id{background:#f4f7f9}
 .ctlT tr.ch td.d,.ctlT tr.sb td.d{cursor:pointer}
 .ctlT tr.vo td{background:#fdf6d8 !important}
+.ctlT tr.nt td{background:#f6f6f7;color:var(--steel,#5b5e66);font-weight:600;cursor:pointer}
+.ctlT tr.ntl td{background:#fbfbfb;color:#6b6e75;font-size:12.5px}
+.ctlT tr.ntl .ctlDesc{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;text-align:start}
 .ctlT tr.voHead td{background:#faeeb4 !important;font-weight:700}
 .ctlT tr.ord td.id{background:#fbfbfb}
 .ctlT .num{font-family:'DM Sans',sans-serif;font-variant-numeric:tabular-nums;direction:ltr;unicode-bidi:isolate}
@@ -602,7 +612,7 @@ export function ControlTable({ projectId, projectName, currentEmail, isRTL = tru
   const view = useMemo(() => tree.map((ch) => {
     const subs = ch.subs.map((sb) => {
       const items = hit(ch) || hit(sb) ? sb.items : sb.items.filter(hit);
-      return { ...sb, items };
+      return { ...sb, items, notes: ql ? (sb.notes || []).filter(hit) : sb.notes };
     }).filter((sb) => !ql || sb.items.length || hit(sb) || hit(ch));
     return { ...ch, subs };
   }).filter((ch) => !ql || ch.subs.length || hit(ch)), [tree, ql]);
@@ -815,6 +825,17 @@ export function ControlTable({ projectId, projectName, currentEmail, isRTL = tru
     if (isOpen(ch.code)) {
       ch.subs.forEach((sb) => {
         rows.push(tr_("s" + sb.code, "sb", groupCells(sb, sb.items, [ch.code]), () => toggle(sb.code)));
+        const nk = "notes:" + sb.code;
+        if (isOpen(sb.code) && (sb.notes || []).length) {
+          rows.push(tr_("n" + sb.code, "nt", {
+            cmd: html`<button type="button" className="ctlIco" onClick=${() => toggle(nk)}><${isOpen(nk) ? ChevronDown : (he ? ChevronLeft : ChevronRight)} size=${16} /></button>`,
+            desc: html`<span>${t("notesGroup")} <span className="num">(${sb.notes.length})</span></span>`,
+          }, () => toggle(nk)));
+          if (isOpen(nk)) sb.notes.forEach((it) => rows.push(tr_("nt" + it.code, "ntl", {
+            code: html`<span className="code">${it.code}</span>`,
+            desc: html`<button type="button" className="ctlDesc" dir="auto" title=${t("fullDesc")} onClick=${() => setDescFor(it)}>${name(it)}</button>`,
+          })));
+        }
         // Handover is kept on chapter and sub-chapter rows, never per BOQ line.
         if (!isOpen(sb.code) || (shown.length === 1 && has("handover"))) return;
         sb.items.forEach((it) => {
