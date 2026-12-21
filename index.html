@@ -580,7 +580,7 @@ var CLIENT_CARDS = ["schedule", "rooms", "sd", "submittal", "lli"];
 // which they read and never edit (build 57). LEED is the administrator's.
 // (7.9.26)
 var CONTRACTOR_CARDS = CLIENT_CARDS.concat(["contacts", "rfi", "changeInstructions"]);
-var APP_BUILD = "17.12.2026 · build 355";
+var APP_BUILD = "21.12.2026 · build 356";
 // 28.8.26 — the frame does not move. Switching the language used to mirror the
 // whole site: the logo crossed to the other side, the menu button jumped, the
 // nine cards re-ordered themselves. Nothing about that is information — it is
@@ -12222,6 +12222,9 @@ async function loadExcelJs() {
 // A picture in a cell: big enough to see what the thing is, small enough that a
 // sheet of eighty rows is still a sheet (30.8.26).
 var BOARD_XLSX_IMG_ROW = 58;   // row height, in points
+// 21.12.26 — the Item Tracker's own photo cell: twice the height and about twice the width.
+var LLI_XLSX_IMG_ROW = 116;
+var LLI_XLSX_IMG_W = 28;
 var BOARD_XLSX_EMU = 9525;     // EMU per pixel, which is what Excel measures in
 // Excel's own arithmetic: a column of width w is about w*7+5 pixels across, and
 // a row of h points is h*96/72 pixels tall. Needed to fit a picture inside a
@@ -12316,6 +12319,9 @@ function boardImageKind(dataUrl) {
 async function boardXlsxStyled(ExcelJS, opts) {
   const { title, subtitle, sheetName, head, body, widths, accent, isRTL, alertRows, toneRows,
           imgCol, imgs, colTypes, sections, orientation, summary } = opts;
+  // 21.12.26 — a board may ask for a taller photo row (the Item Tracker does).
+  // Only a row that carries a photo takes it; the rest keep the usual height.
+  const picRow = opts.imgRow || BOARD_XLSX_IMG_ROW;
   const P = boardExportPalette(accent);
   const wb = new ExcelJS.Workbook();
   wb.creator = "A. Weiss";
@@ -12371,7 +12377,7 @@ async function boardXlsxStyled(ExcelJS, opts) {
     const kind = pic ? boardImageKind(pic) : null;
     if (!kind) return;
     const boxW = boardColPx(widths[imgCol]);
-    const boxH = boardRowPx(BOARD_XLSX_IMG_ROW);
+    const boxH = boardRowPx(picRow);
     const nat = await boardImageSize(pic);
     let dw = Math.round(boxW - 6);
     let dh = Math.round(boxH - 6);
@@ -12472,7 +12478,7 @@ async function boardXlsxStyled(ExcelJS, opts) {
           if (tint) c.fill = fill(tint);
         });
         if (withPics && gi >= 0) {
-          r.height = BOARD_XLSX_IMG_ROW;
+          r.height = imgs[gi] ? picRow : BOARD_XLSX_IMG_ROW;
           await placePic(imgs[gi], at - 1);
         }
         at++;
@@ -12520,9 +12526,9 @@ async function boardXlsxStyled(ExcelJS, opts) {
     const pic = imgCol != null && imgs ? imgs[ri] : null;
     const kind = pic ? boardImageKind(pic) : null;
     if (kind) {
-      r.height = BOARD_XLSX_IMG_ROW;
+      r.height = picRow;
       const boxW = boardColPx(widths[imgCol]);
-      const boxH = boardRowPx(BOARD_XLSX_IMG_ROW);
+      const boxH = boardRowPx(picRow);
       const nat = await boardImageSize(pic);
       // Fitted to the cell at its own proportions — a photo of a door must not
       // come out square because the cell is — and centred in what is left.
@@ -14339,7 +14345,7 @@ function LliCard({ appIsRTL, boqData, boqFlags, onChangeBoqFlags, rows, onChange
     // paper — its own column, in the same place, with the picture in the cell
     // (30.8.26).
     let head = g.head.slice(0, 4).concat([T("image")], g.head.slice(4));
-    let widths = g.widths.slice(0, 4).concat([15], g.widths.slice(4));
+    let widths = g.widths.slice(0, 4).concat([LLI_XLSX_IMG_W], g.widths.slice(4));
     let body = g.body.map((r) => r.slice(0, 4).concat([""], r.slice(4)));
     let colTypes = g.types.slice(0, 4).concat(["text"], g.types.slice(4));
     let imgs = g.imgs;
@@ -14370,7 +14376,7 @@ function LliCard({ appIsRTL, boqData, boqFlags, onChangeBoqFlags, rows, onChange
       // The photo column is text; everything else keeps the kind the board
       // gave it.
       colTypes,
-      imgCol, imgs: O.imgs,
+      imgCol, imgs: O.imgs, imgRow: LLI_XLSX_IMG_ROW,
       accent: (printBrand || {}).accent, isRTL: lg === "he"
     });
     if (res && res.styled === false) setPoNote(sbText(BOARD_EXPORT_T.plainNote, lg));
@@ -27118,7 +27124,7 @@ function BoqExtraBlock({ isRTL, projectId, list, lliRows, onApply }) {
     setBusy(t("מכין את התמונות…", "Preparing the pictures…"));
     try {
       const pictures = {};
-      for (const ln of lines) { const b = boqxPictureFor(draft.pics, ln.row, imgCol); if (b) pictures[ln.row] = await boqxShrink(b, 400); }
+      for (const ln of lines) { const b = boqxPictureFor(draft.pics, ln.row, imgCol); if (b) pictures[ln.row] = await boqxShrink(b, 900); }
       setBusy(t("שומר את הקובץ…", "Saving the file…"));
       let stored = {};
       try { stored = await sbUploadFile(projectId, "boq", draft.file) || {}; } catch (e) { console.warn("[awdash] extra BOQ storage", e); }
