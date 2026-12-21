@@ -583,7 +583,7 @@ var CLIENT_CARDS = ["schedule", "rooms", "sd", "submittal", "lli"];
 // which they read and never edit (build 57). LEED is the administrator's.
 // (7.9.26)
 var CONTRACTOR_CARDS = CLIENT_CARDS.concat(["contacts", "rfi", "changeInstructions"]);
-var APP_BUILD = "21.12.2026 · build 361";
+var APP_BUILD = "21.12.2026 · build 362";
 // 28.8.26 — the frame does not move. Switching the language used to mirror the
 // whole site: the logo crossed to the other side, the menu button jumped, the
 // nine cards re-ordered themselves. Nothing about that is information — it is
@@ -22089,7 +22089,13 @@ function sbMeasureInfoBox(rec, lang, brand, sigs) {
     setTimeout(() => finish(null), 6000);
   });
 }
-function SubmittalForm({ onNewRevision, onSignAsClient, onSwitchLang, siteRTL, rec, lang, isRTL, langSwitch, canEdit, canSign, projectId, scopeOptions, onSave, onCancel, onDelete, queue, onQueueChange, printBrand, userSignatures, currentEmail }) {
+// 21.12.26 — the BOQ line a submittal was opened from, for its quantity.
+function sbBoqItem(boqData, code) {
+  if (!code) return null;
+  for (const ch of (boqData && boqData.chapters) || []) for (const sb of ch.subs || []) for (const it of sb.items || []) if (it.code === code) return it;
+  return null;
+}
+function SubmittalForm({ boqLine, onNewRevision, onSignAsClient, onSwitchLang, siteRTL, rec, lang, isRTL, langSwitch, canEdit, canSign, projectId, scopeOptions, onSave, onCancel, onDelete, queue, onQueueChange, printBrand, userSignatures, currentEmail }) {
   const [printAsk, setPrintAsk] = useState6(null);
   const [d, setD] = useState6(rec);
   const [busy, setBusy] = useState6(null);
@@ -23154,7 +23160,25 @@ function SubmittalForm({ onNewRevision, onSignAsClient, onSwitchLang, siteRTL, r
         field("typeId"),
         field("itemDescription"),
         field("modelCode"),
-        field("manufacturer")
+        field("manufacturer"),
+        // 21.12.26 — BiNA: the quantity comes from the BOQ with its unit. V off
+        // (the default): shown, read-only, and not printed. V on: editable for
+        // this submittal only, and printed. The contract quantity never moves.
+        (() => {
+          const boqQty = boqLine && boqLine.qty != null ? `${boqLine.qty}${boqLine.unit ? " " + boqUnit(boqLine.unit, lang) : ""}` : "";
+          return sbH(
+            "label",
+            { className: "sbField", key: "qty" },
+            sbH("span", { className: "sbFieldLbl", style: { display: "flex", alignItems: "center", gap: 8 } },
+              L("quantity"),
+              sbH("span", { style: { display: "inline-flex", alignItems: "center", gap: 4, fontWeight: 500, fontSize: 12 } },
+                sbH("input", { type: "checkbox", checked: !!d.qtyOn, disabled: ro, onChange: (e) => set(e.target.checked ? { qtyOn: true, qty: d.qty || boqQty } : { qtyOn: false }) }),
+                L("qtyInclude"))),
+            d.qtyOn
+              ? sbH("input", { type: "text", dir: "auto", value: d.qty || "", readOnly: ro, onChange: (e) => set({ qty: e.target.value }), style: inS })
+              : sbH("input", { type: "text", dir: "auto", value: boqQty, readOnly: true, placeholder: boqLine ? "" : "—", title: L("qtyFromBoq"), style: { ...inS, background: "#f6f7f9", color: "#6b7280" } })
+          );
+        })()
       ),
       // The picture cube. One click selects it and Ctrl+V drops a screenshot
       // in; the corner button chooses a file. It used to be a <label> around a
@@ -25452,6 +25476,7 @@ function SubmittalCard({
     }
     return sbH(SubmittalForm, {
       rec: sbWhoFix(draft, lang),
+      boqLine: sbBoqItem(boqData, draft && draft.boqCode),
       onNewRevision: draft && draft.sent && canEdit ? () => startRevision(draft) : null,
       onSwitchLang: (lg) => setLang(lg),
       siteRTL: appIsRTL,

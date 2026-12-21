@@ -182,6 +182,9 @@ body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 /* The same block of space is kept under the frame on every page, so every
    frame ends on the same line whether or not the strip is printed there. */
 .pgFoot { flex: 0 0 auto; padding-top: 2.5mm; }
+.pgFoot:has(.pageStamp3) { align-self: stretch; width: 100%; box-sizing: border-box; padding-left: 4mm; padding-right: 4mm; }
+.pageStamp3 { width: 100%; display: flex; justify-content: space-between; align-items: center; font-size: 7.5px; font-weight: 600; color: #9aa3af; letter-spacing: .2px; }
+.pageStamp3 span { flex: 1; text-align: start; } .pageStamp3 span:nth-child(2) { text-align: center; } .pageStamp3 span:last-child { text-align: end; }
 .footImg { text-align: center; }
 .footImg img { width: 50%; height: auto; display: block; margin: 0 auto; }
 .pageStamp { text-align: center; font-size: 7.5px; font-weight: 600; color: #9aa3af;
@@ -200,7 +203,11 @@ ${PRINT_PREFS.frame === false ? ".frame { border-color: transparent !important; 
 function printStaticPage(inner, o) {
   const opts = o || {};
   const foot = opts.footHtml || "";
-  const stamp = `<div class="pageStamp">${String(opts.stamp || "").replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" })[c])}</div>`;
+  // 21.12.26 — a document may pass its own three-part stamp (BiNA: date on the
+  // start side, "הופק ע״י BiNA" in the centre, page n/N on the end side).
+  const stamp = opts.stampHtml != null
+    ? `<div class="pageStamp3">${opts.stampHtml}</div>`
+    : `<div class="pageStamp">${String(opts.stamp || "").replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" })[c])}</div>`;
   return `<div class="page"><div class="sheet"><div class="frame"><div class="pgBody${opts.flow ? " flow" : ""}">${inner}</div></div><div class="pgFoot">${foot}${stamp}</div></div></div>`;
 }
 // ---------------------------------------------------------------------------
@@ -425,6 +432,11 @@ function sbSubcatLabel(value, catKey, lang) {
 var SB_L = {
   formTitle: { en: "EQUIPMENT / MATERIAL SUBMITTAL", he: "הגשת ציוד / חומרים לאישור" },
   submittalNo: { en: "SUBMITTAL NO.", he: "מס' סבמיטל" },
+  // 21.12.26 — BiNA form (Submittal spec V2.0, section 7).
+  quantity: { en: "Quantity", he: "כמות" },
+  qtyInclude: { en: "Include in the submittal", he: "להכליל בהגשה" },
+  qtyFromBoq: { en: "From the BOQ, not printed", he: "מכתב הכמויות, לא מודפס" },
+  producedBy: { en: "Produced by BiNA", he: "הופק ע״י BiNA" },
   revision: { en: "Revision", he: "מהדורה / רוויזיה" },
   projectInfo: { en: "PROJECT INFORMATION", he: "פרטי הפרויקט" },
   projectName: { en: "Project Name", he: "שם הפרויקט" },
@@ -492,7 +504,7 @@ var SB_L = {
   equipment: { en: "EQUIPMENT / MATERIAL DETAILS", he: "פרטי ציוד / חומר" },
   typeId: { en: "Type ID", he: "איפיון" },
   itemDescription: { en: "Item Description", he: "תיאור הפריט" },
-  modelCode: { en: "Model / Product Code", he: "דגם / מק\"ט מוצר" },
+  modelCode: { en: "Catalogue name / Model", he: "שם קטלוגי / דגם" },
   manufacturer: { en: "Manufacturer", he: "יצרן" },
   picture: { en: "Picture", he: "תמונה" },
   addPicture: { en: "Add picture", he: "העלאת תמונה" },
@@ -785,6 +797,8 @@ function sbBuildPrintHtml(rec, lang, brand, specPages, signatures) {
   const dir = isHe ? "rtl" : "ltr";
   const L = (k) => sbEsc(sbText(SB_L[k], lang));
   const accent = brand && brand.accent || SB_ACCENT;
+  // Field names in a light tint of the organisation's colour (BiNA form).
+  const lblBg = /^#[0-9a-f]{6}$/i.test(accent) ? `${accent}1f` : "#f3f7fa";
   const logo = brand && brand.logoUrl ? `<img class="logo" src="${brand.logoUrl}" alt="">` : "";
   // The same footer the contacts and user-list documents print with.
   const footImg = brand && brand.footerImg ? `<div class="footImg"><img src="${brand.footerImg}" alt=""></div>` : "";
@@ -831,7 +845,7 @@ function sbBuildPrintHtml(rec, lang, brand, specPages, signatures) {
   // so nothing here is paginated — but the paper is the house paper, the same
   // shell every other document is printed on (7.9.26).
   const formBody = `<div class="hdr"><div class="side">${logo}</div><div class="mid"><div class="ttl">${L("formTitle")}</div></div>
-<div class="no"><b>${L("submittalNo")}</b><span>${sbEsc(sbNumber(rec.category, rec.seq))}</span><i>Rev.${sbEsc((Number(rec.rev) || 0) + 1)}</i></div></div>
+<div class="no"><b>Submittal</b><span>${sbEsc(sbNumber(rec.category, rec.seq))}</span><i>Rev.${sbEsc((Number(rec.rev) || 0) + 1)}</i></div></div>
 
 <div class="secBar">${L("projectInfo")}</div>
 <table class="info">
@@ -843,10 +857,11 @@ ${infoRow(L("subCategory"), sbEsc(sbSubcatLabel(rec.subCategory || rec.scope, re
 
 <div class="secBar">${L("equipment")}</div>
 <table class="eq">
-<tr><th>${L("typeId")}</th><td class="v">${val(rec.typeId)}</td><td class="pic" rowspan="4">${img}</td></tr>
+<tr><th>${L("typeId")}</th><td class="v">${val(rec.typeId)}</td><td class="pic" rowspan="${rec.qtyOn && String(rec.qty || "").trim() ? 5 : 4}">${img}</td></tr>
 <tr><th>${L("itemDescription")}</th><td class="v">${val(rec.itemDescription)}</td></tr>
 <tr><th>${L("modelCode")}</th><td class="v">${val(rec.modelCode)}</td></tr>
 <tr><th>${L("manufacturer")}</th><td class="v">${val(rec.manufacturer)}</td></tr>
+${rec.qtyOn && String(rec.qty || "").trim() ? `<tr><th>${L("quantity")}</th><td class="v" dir="auto">${val(rec.qty)}</td></tr>` : ""}
 </table>
 
 <div class="secBar">${L("documents")}</div>
@@ -856,8 +871,10 @@ ${infoRow(L("subCategory"), sbEsc(sbSubcatLabel(rec.subCategory || rec.scope, re
 <div class="addWrap">
 <div class="txtBox" dir="${dir}">${sbEsc((isHe ? rec.infoHe : rec.infoEn) || "")}</div>
 </div>
-${reviewBlock}
-<div class="ftr">${sbEsc(sbNumber(rec.category, rec.seq))} &nbsp;·&nbsp; Rev.${sbEsc((Number(rec.rev) || 0) + 1)} &nbsp;·&nbsp; ${sbEsc(sbFmtDate(rec.date))}</div>`;
+${reviewBlock}`;
+  const pageCount = 1 + (specPages || []).length;
+  const today = (() => { const d0 = new Date(); const p2 = (n) => String(n).padStart(2, "0"); return `${p2(d0.getDate())}/${p2(d0.getMonth() + 1)}/${d0.getFullYear()}`; })();
+  const bStamp = (n) => `<span><bdi dir="ltr">${today}</bdi></span><span>${L("producedBy")}</span><span><bdi dir="ltr">${n}/${pageCount}</bdi></span>`;
   const html = `<!doctype html><html dir="${dir}"><head><meta charset="utf-8"><title>${sbEsc(sbPrintName(rec, lang))}</title><style>
 @import url('https://fonts.googleapis.com/css2?family=Rubik:wght@400;600;700;800&family=DM+Sans:wght@500;600;700&display=swap');
 ${printSheetCss({ landscape: false, accent })}
@@ -879,11 +896,11 @@ th, td { border: 1px solid #cfd6e0; padding: 0 6px; vertical-align: middle; }
 /* One uniform row height across the whole document. The equipment rows are
    exactly two of them, because that is where the text actually lands. */
 .info th, .info td, tbody .docName, tbody .docBox { height: 17px; }
-.info th { background: #f3f7fa; font-weight: 700; width: 17%; white-space: nowrap; text-align: ${isHe ? "right" : "left"}; }
+.info th { background: ${lblBg}; font-weight: 700; width: 17%; white-space: nowrap; text-align: ${isHe ? "right" : "left"}; }
 .info td { width: 33%; text-align: center; font-size: var(--val); }
 .eq { table-layout: fixed; }
 .eq th, .eq td.v { height: 36px; }
-.eq th { background: #f3f7fa; font-weight: 700; width: 26%; text-align: ${isHe ? "right" : "left"}; }
+.eq th { background: ${lblBg}; font-weight: 700; width: 26%; text-align: ${isHe ? "right" : "left"}; }
 .eq td.v { width: 38%; text-align: center; font-size: var(--val); }
 .eq td.pic { width: 36%; text-align: center; padding: 3px; }
 .eq td.pic img { max-width: 100%; max-height: 130px; object-fit: contain; }
@@ -918,10 +935,11 @@ th, td { border: 1px solid #cfd6e0; padding: 0 6px; vertical-align: middle; }
 </style></head><body>${printStaticPage(formBody, {
     flow: true,
     stamp,
+    stampHtml: bStamp(1),
     footHtml: `${footTxt}${footImg}`
-  })}${(specPages || []).map((sp) => printStaticPage(
+  })}${(specPages || []).map((sp, i) => printStaticPage(
     `<div class="specWrap"><div class="specLbl">${sbEsc(sp.label)}</div><img src="${sp.dataUrl}" alt=""></div>`,
-    { stamp }
+    { stamp, stampHtml: bStamp(i + 2) }
   )).join("")}</body></html>`;
   return html;
 }
