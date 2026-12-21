@@ -55,7 +55,7 @@ import {
   ChevronDown, ChevronLeft, ChevronRight, History, MessageSquarePlus, Search, Lock, Plus, Trash2,
   LayoutGrid, Info, Ruler, BadgeCheck, ShoppingCart, FilePen, Wallet, CalendarDays, KeyRound,
 } from "lucide-react";
-import { supabase, SB_DECISIONS, SD_STATUSES } from "../sign.js";
+import { supabase, SB_DECISIONS, SD_STATUSES, sbStatusOf, sdApprovalOf } from "../sign.js";
 
 const html = htm.bind(React.createElement);
 export const CONTROL_BUILD = "control build 2 · 21.12.2026";
@@ -202,25 +202,50 @@ function moneySum(items, pick) {
 }
 
 // ---------------------------------------------------------------- statuses
-function subStatusByCode(submittals, approvals) {
-  const latest = {};
-  (submittals || []).forEach((r) => {
-    if (!r || !r.boqCode || r.hidden) return;
-    const cur = latest[r.boqCode];
-    if (!cur || (Number(r.rev) || 0) > (Number(cur.rev) || 0)) latest[r.boqCode] = r;
+// SUB per BOQ code, read the way the Item Tracker reads it (30.11.26): the
+// client's decision merged in from its own record, the newest approved
+// revision wins, otherwise the newest revision's state. A record counts for a
+// code when it was filed on that BOQ code or on the Item Tracker line.
+function mergeApproval(rec, approvals) {
+  const ap = rec && approvals && approvals[rec.id];
+  if (!ap) return rec;
+  const reviews = (rec.reviews || []).slice();
+  reviews[0] = { ...(reviews[0] || {}), ...(ap.review || {}) };
+  return { ...rec, reviews };
+}
+const signedAt = (rec) => { const rv = ((rec && rec.reviews) || [])[0] || {}; return rv.decision && rv.signedAt ? rv.signedAt : ""; };
+function subHitsByCode(submittals, approvals) {
+  const by = {};
+  (submittals || []).forEach((x) => {
+    if (!x || x.hidden) return;
+    const rec = mergeApproval(x, approvals);
+    [x.boqCode, x.lliKey].filter(Boolean).forEach((k, i, arr) => { if (arr.indexOf(k) !== i) return; (by[k] = by[k] || []).push(rec); });
   });
+  return by;
+}
+function subStatusByCode(submittals, approvals) {
+  const by = subHitsByCode(submittals, approvals);
   const out = {};
-  Object.keys(latest).forEach((code) => {
-    const r = latest[code];
-    const decision = (((approvals || {})[r.id] || {}).review || {}).decision || ((r.reviews || [])[0] || {}).decision || null;
-    const d = SB_DECISIONS.find((x) => x.key === decision);
-    out[code] = d ? { he: d.he, en: d.en, color: d.color } : r.sent ? { he: L.sent[0], en: L.sent[1], color: ST.pending } : { he: L.notSent[0], en: L.notSent[1], color: ST.draft };
+  Object.keys(by).forEach((code) => {
+    const hits = by[code];
+    const lead = hits.slice().sort((x, y) => (Number(y.rev) || 0) - (Number(x.rev) || 0))[0];
+    const okd = hits.filter((x) => { const st = sbStatusOf(x); return st === "approved" || st === "approvedNoted"; })
+      .sort((x, y) => String(signedAt(y)).localeCompare(String(signedAt(x))))[0] || null;
+    const st = okd ? sbStatusOf(okd) : sbStatusOf(lead);
+    const d = SB_DECISIONS.find((x) => x.key === st);
+    const rev = " · Rev." + (Number((okd || lead).rev) || 0);
+    out[code] = d ? { he: d.he + rev, en: d.en + rev, color: d.color }
+      : lead.sent ? { he: L.sent[0] + rev, en: L.sent[1] + rev, color: ST.pending } : { he: L.notSent[0] + rev, en: L.notSent[1] + rev, color: ST.draft };
   });
   return out;
 }
-function sdStatusOf(sdRows, code) {
+// SD per BOQ code, read the way the SD board reads it: a client approval on
+// record is "approved" whatever the row says; a removed row shows nothing.
+function sdStatusOf(sdRows, sdApprovals, code) {
   const v = (sdRows || {})[code];
-  if (!v || !v.status) return null;
+  if (!v || v.removed) return null;
+  if (sdApprovalOf(sdApprovals, code)) { const a = SD_STATUSES.find((x) => x.key === "approved"); return { he: a.he, en: a.en, color: a.color }; }
+  if (!v.status) return null;
   const st = SD_STATUSES.find((x) => x.key === v.status);
   return st ? { he: st.he, en: st.en || st.he, color: st.color || ST.draft } : null;
 }
@@ -310,8 +335,14 @@ const css = `
 .ctlT .fz{position:sticky;z-index:1}
 .ctlT thead th.fz{z-index:4}
 .ctlT td.fz.edge,.ctlT th.fz.edge{box-shadow:inset 1px 0 0 #c9ced4}
-.ctlThumb{display:block;margin:auto;max-width:52px;max-height:40px;object-fit:contain;border-radius:4px;cursor:zoom-in}
-.ctlBig{max-width:min(90vw,900px);max-height:80vh;object-fit:contain;border-radius:12px;background:#fff;box-shadow:0 12px 40px rgba(0,0,0,.25)}
+.ctlThumb{display:block;margin:auto;max-width:52px;max-height:40px;object-fit:contain;border-radius:4px}
+.ctlPicBtn{position:relative;border:none;background:transparent;padding:0;cursor:zoom-in;display:block;margin:auto}
+.ctlPicN{position:absolute;top:-6px;inset-inline-end:-8px;background:var(--bina-primary,#354d61);color:#fff;border-radius:999px;font-size:10.5px;font-weight:700;min-width:18px;height:18px;line-height:18px;padding:0 4px}
+.ctlGal{background:#fff;border-radius:16px;max-width:min(92vw,960px);max-height:86vh;overflow:auto;padding:16px;display:flex;flex-wrap:wrap;gap:16px;justify-content:center;box-shadow:0 12px 40px rgba(0,0,0,.25)}
+.ctlGal figure{margin:0;display:flex;flex-direction:column;align-items:center;gap:6px}
+.ctlGal figcaption{font-size:12.5px;color:var(--steel,#5b5e66)}
+.ctlGal .foot{flex-basis:100%;display:flex;justify-content:center}
+.ctlBig{max-width:min(86vw,880px);max-height:62vh;object-fit:contain;border-radius:10px}
 .ctlT thead.one tr.cols th{top:0}
 .ctlT td{border:1px solid #e3e3e3;padding:4px 5px;text-align:center;vertical-align:middle;font-size:13.5px;line-height:1.35;background:#fff}
 .ctlT tr.ch td{font-weight:700}
@@ -398,7 +429,7 @@ function layoutFor(shown) {
 }
 const WIDTH = {
   cmd: 40, code: 92, mark: 84, desc: null, img: 64, unit: 56, supplier: 140, qtyBoq: 88, planQty: 92, qtyPmo: 92, qtyGap: 80,
-  sub: 116, sd: 116, supply: 108, oNo: 104, oDate: 126, oDelivery: 126, oSupplier: 126, oQty: 90,
+  sub: 150, sd: 130, supply: 108, oNo: 104, oDate: 126, oDelivery: 126, oSupplier: 126, oQty: 90,
   vNo: 90, vReq: 126, vSub: 126, vReqAmt: 104, vApprAmt: 104, vStatus: 130, vApprDate: 126,
   price: 96, boqTotal: 110, plannedCost: 110, actualCost: 110, budgetGap: 110,
   planStart: 122, planEnd: 122, updStart: 122, updEnd: 122, actStart: 122, actEnd: 122, expected: 72, progress: 80, gap: 64,
@@ -406,7 +437,7 @@ const WIDTH = {
 };
 const tint = (hex, a) => { const n = parseInt(hex.slice(1), 16); return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${a})`; };
 
-export function ControlTable({ projectId, projectName, currentEmail, isRTL = true, boqData, lliRows, sdRows, submittals, submittalApprovals }) {
+export function ControlTable({ projectId, projectName, currentEmail, isRTL = true, boqData, lliRows, sdRows, sdApprovals, submittals, submittalApprovals }) {
   const he = isRTL !== false;
   const t = (k) => tr(L[k], he);
   const [doc, setDoc] = useState(null);
@@ -455,6 +486,7 @@ export function ControlTable({ projectId, projectName, currentEmail, isRTL = tru
 
   const tree = useMemo(() => buildTree(boqData), [boqData]);
   const subMap = useMemo(() => subStatusByCode(submittals, submittalApprovals), [submittals, submittalApprovals]);
+  const subHits = useMemo(() => subHitsByCode(submittals, submittalApprovals), [submittals, submittalApprovals]);
   const hasPrice = useMemo(() => tree.some((ch) => ch.subs.some((sb) => sb.items.some((it) => it.price != null))), [tree]);
 
   // ---------------------------------------------------------------- load
@@ -668,7 +700,22 @@ export function ControlTable({ projectId, projectName, currentEmail, isRTL = tru
   const shortDesc = (it) => html`<button type="button" className="ctlDesc" dir="auto" title=${t("fullDesc")} onClick=${() => setDescFor(it)}>${shortOf(it).text}${shortOf(it).cut ? " …" : ""}</button>`;
   const lliOf = (code) => (lliRows || {})[code] || {};
   const markOf = (code) => { const m = String(lliOf(code).typeMark || "").trim(); return m ? html`<span className="code">${m}</span>` : ""; };
-  const imgOf = (code) => { const im = lliOf(code).image; const src = typeof im === "string" ? im : im && im.thumb; return src ? html`<img className="ctlThumb" src=${src} alt="" onClick=${() => setImgFor(src)} />` : ""; };
+  // Every picture tied to the BOQ line (her rule 21.12.2026): the Item Tracker
+  // picture, then the picture of each Submittal revision filed on it.
+  const picsOf = (code) => {
+    const out = [];
+    const add = (src, cap) => { if (src && !out.some((p) => p.src === src)) out.push({ src, cap }); };
+    const im = lliOf(code).image;
+    add(typeof im === "string" ? im : im && im.thumb, he ? "מעקב פריטים" : "Item Tracker");
+    (subHits[code] || []).slice().sort((x, y) => (Number(y.rev) || 0) - (Number(x.rev) || 0))
+      .forEach((x) => add(x.image && x.image.thumb, "Submittal Rev." + (Number(x.rev) || 0)));
+    return out;
+  };
+  const imgOf = (code) => {
+    const pics = picsOf(code);
+    if (!pics.length) return "";
+    return html`<button type="button" className="ctlPicBtn" onClick=${() => setImgFor(pics)}><img className="ctlThumb" src=${pics[0].src} alt="" />${pics.length > 1 ? html`<span className="ctlPicN">${pics.length}</span>` : null}</button>`;
+  };
   const itemCells = (it, parents) => {
     const r = rowOf(it.code);
     const pmo = num(r.pmoQty);
@@ -686,7 +733,7 @@ export function ControlTable({ projectId, projectName, currentEmail, isRTL = tru
       qtyPmo: numIn("rows", it.code, "pmoQty"),
       qtyGap: gapCell(pmo == null || it.qty == null ? null : pmo - it.qty, fmtNum),
       sub: pill(subMap[it.code]),
-      sd: pill(sdStatusOf(sdRows, it.code)),
+      sd: pill(sdStatusOf(sdRows, sdApprovals, it.code)),
       supply: pill(supplyOf(lliRows, it.code)),
       oNo: orders.length ? html`<span className="num">${orders.length === 1 ? orders[0].no || "1" : orders.length + " " + (he ? "הזמנות" : "orders")}</span>` : dash,
       oQty: (() => { const s = moneySum(orders, (o) => num(o.qty)); return s ? html`<span className="num">${fmtNum(s.total)}</span>` : dash; })(),
@@ -836,7 +883,11 @@ export function ControlTable({ projectId, projectName, currentEmail, isRTL = tru
         <tbody>${rows}</tbody>
       </table>
     </div>`}
-    ${imgFor ? html`<div className="ctlScrim" onClick=${() => setImgFor(null)}><img className="ctlBig" src=${imgFor} alt="" /></div>` : null}
+    ${imgFor ? html`<div className="ctlScrim" onClick=${() => setImgFor(null)}>
+      <div className="ctlGal" onClick=${(e) => e.stopPropagation()}>
+        ${imgFor.map((p, i) => html`<figure key=${i}><img className="ctlBig" src=${p.src} alt="" /><figcaption>${p.cap}</figcaption></figure>`)}
+        <div className="foot"><button type="button" className="ctlBtn" onClick=${() => setImgFor(null)}>${t("close")}</button></div>
+      </div></div>` : null}
     ${noteFor ? html`<div className="ctlScrim" onClick=${() => setNoteFor(null)}>
       <div className="ctlModal" onClick=${(e) => e.stopPropagation()}>
         <h3>${t("notes")}</h3><div className="sub code">${noteFor}</div>

@@ -4899,6 +4899,17 @@ var binaStage3 = `
         thead th.prColTh:hover, thead th.prAllTh:hover { background-color: rgba(255,255,255,.14); }
         thead th.prColTh.off { color: rgba(255,255,255,.45) !important; }
         thead th .noteColHead { color: inherit; }
+        /* Submittal board (her rule 21.12.2026): the whole table on the screen,
+           no sideways scroll. Headings and text wrap instead of pushing the
+           table wider; dates and status pills (sbNarrow) stay on one line. */
+        .sbFrames .sbBoardTable th { white-space: normal; padding-inline: 5px; line-height: 1.25; }
+        .sbFrames .sbBoardTable td { overflow-wrap: anywhere; padding-inline: 5px; }
+        .sbFrames .sbBoardTable td.sbDescCell { min-width: 140px; }
+        .sbFrames .sbBoardTable td.sbItemCell { min-width: 56px; }
+        .sbFrames .sbBoardTable .sbThumbCell { width: 96px; }
+        .sbFrames .sbBoardTable .sbThumb { max-width: 90px; max-height: 64px; }
+        .sbFrames .sbBoardTable .sbTradeCell { min-width: 90px; }
+        .sbFrames .sbBoardTable .sbFloorCell { width: 60px; min-width: 60px; }
         /* Buttons: radius 8, hover in the theme colour at 12%. */
         .accessBtn, .iconBtn, .loginSubmitBtn, .mkFootBtn, .primaryBtn, .sbCreateBtn, .sbExpBtn, .sbFormBtn, .sbToolBtn, .trkIconBtn, .rfiAddBtn, .trkAddBtn, .uploadProjectFilesBtn, .pdfBookBtn, .dlFootBtn, .dlProdsBtn, .sbAiBtn, .functionEditBtn { border-radius: 8px; }
         .ghostBtn:hover { background: var(--bina-hover); border-color: var(--bina-primary); }
@@ -9539,7 +9550,7 @@ function CardView({
   const hasEditModal = canEdit && !showRooms && !isPhotos && !isContacts && !isSubmittal && !isLli && !isSd && !isRfi && !isCi && !isMarcella && !isSubs && !isRejects && !isTasks && !isControl;
   return /* @__PURE__ */ React14.createElement("div", { className: `functionPage ${isSchedule || isLook || isPhotos || isContacts || isSubmittal || isLli || isSd || isRfi || isCi || isMarcella || isSubs || isRejects || isTasks || isControl || showRooms ? "wide" : ""}` }, isControl && appRole === "admin" && React14.createElement(React14.Suspense, { fallback: "\u2026" }, React14.createElement(ControlLazy, {
     projectId: project.id, projectName: project.name, currentEmail, isRTL,
-    boqData, lliRows, sdRows, submittals, submittalApprovals })), isTasks && appRole === "admin" && React14.createElement(React14.Suspense, { fallback: "\u2026" }, React14.createElement(TasksLazy, {
+    boqData, lliRows, sdRows, sdApprovals, submittals, submittalApprovals })), isTasks && appRole === "admin" && React14.createElement(React14.Suspense, { fallback: "\u2026" }, React14.createElement(TasksLazy, {
     projectId: project.id, projectName: project.name, currentEmail, contacts,
     catalog: contactsCatalog, onCatalogChange: onChangeTaskCats, onCreateRfi,
     // 06.11.26 — PDF and Excel in the boards' own design.
