@@ -41,6 +41,16 @@ body.navyBar .bar{background:rgba(74,106,132,.12);color:var(--navy);
 body.navyBar .bar .logo{height:34px}
 body.navyBar .bar .outBtn{color:var(--navy)}
 
+/* 21.12.2026 — BiNA design, stage 2: the same header as the dashboard. A white
+   bar, the BiNA mark on the left, "A.Weiss" bold in the middle, log out on the
+   right. The client and supervision views get the same bar. */
+.bar,body.navyBar .bar{background:var(--surface);color:var(--ink);border-bottom:1px solid var(--line);
+  backdrop-filter:none;-webkit-backdrop-filter:none;height:calc(56px + env(safe-area-inset-top))}
+.bar .logo,body.navyBar .bar .logo{height:26px}
+.bar .org{position:absolute;left:50%;bottom:0;height:56px;display:flex;align-items:center;transform:translateX(-50%);
+  font-family:'DM Sans','Rubik',sans-serif;font-size:16px;font-weight:700;color:var(--ink);pointer-events:none}
+.bar .outBtn,body.navyBar .bar .outBtn{color:var(--steel)}
+
 .wrap{padding:12px 12px 4px;max-width:560px;margin:0 auto;position:relative}
 .card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:16px}
 label{display:block;font-size:12px;font-weight:800;margin-bottom:5px}
