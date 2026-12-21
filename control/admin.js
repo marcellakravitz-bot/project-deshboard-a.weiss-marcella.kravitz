@@ -121,6 +121,8 @@ const L = {
   starNote: ["הערה שנכתבה בהפקת ה-Submittal", "Note written when the submittal was made"], noNote: ["לא נכתבה הערה.", "No note was written."],
   fullDesc: ["לחיצה מציגה את הסעיף המלא מכתב הכמויות", "Click to see the full BOQ line"],
   fullTitle: ["הסעיף המלא מכתב הכמויות", "The full BOQ line"],
+  cancel: ["סימון כסעיף שבוטל", "Mark the line as cancelled"], uncancel: ["ביטול הסימון: הסעיף פעיל", "Unmark: the line is active"],
+  cancelled: ["סעיף בוטל", "Cancelled line"],
   marks: ["אפיונים", "types"], splitSum: ["סכום האפיונים", "Sum of the types"], splitQty: ["כמות לאפיון", "Quantity of this type"],
   linkedSub: ["Submittals בסעיף", "Submittals on this line"], linkedSd: ["SD בסעיף", "SD on this line"],
   linkAdd: ["שיוך Submittal נוסף…", "Link another submittal…"], linkAddSd: ["שיוך SD נוסף…", "Link another SD…"],
@@ -371,6 +373,10 @@ const css = `
 .ctlT tr.spl td.d{padding-inline-start:28px}
 .ctlT tr.spl td .code{display:block;max-width:80px;margin:auto;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ctlSum{margin-top:2px}.ctlSum.ok{color:#3F805D}.ctlSum.bad{color:#B94A48;font-weight:600}
+.ctlT tr.cx td{background:#fbeaea !important;color:#b98a89}
+.ctlT tr.cx td > *{opacity:.55}
+.ctlT tr.cx td.d > *{opacity:.75}
+.ctlCx{display:inline-block;background:#B94A48;color:#fff;border-radius:999px;font-size:10.5px;padding:0 7px;margin-inline-end:6px;line-height:1.6}
 .ctlPills{display:inline-flex;flex-direction:column;gap:3px;align-items:center}
 .ctlLink{display:flex;align-items:center;gap:8px;justify-content:space-between;padding:4px 0;border-bottom:1px solid #eee}
 .ctlLink>span:first-child{flex:1;text-align:start}
@@ -801,7 +807,7 @@ export function ControlTable({ projectId, projectName, currentEmail, isRTL = tru
     return {
       code: html`<span className="code">${it.code}</span>`,
       mark: splitKeys(it.code).length > 1 ? html`<span className="sm">${splitKeys(it.code).length} ${t("marks")}</span>` : markOf(it.code),
-      desc: shortDesc(it),
+      desc: r.cancelled ? html`<span><span className="ctlCx">${t("cancelled")}</span>${shortDesc(it)}</span>` : shortDesc(it),
       img: imgOf(it.code),
       unit: it.unit || "",
       supplier: supplierIn(it.code, parents),
@@ -881,7 +887,7 @@ export function ControlTable({ projectId, projectName, currentEmail, isRTL = tru
     ${cols.map((c) => {
       const col = tabColor(c);
       const isId = !col && c !== "notes";
-      const st = col && cls !== "vo" && cls !== "voHead" ? { background: tint(col, cls === "ch" ? 0.07 : cls === "sb" ? 0.045 : 0.022) } : {};
+      const st = col && cls !== "vo" && cls !== "voHead" && cls.indexOf("cx") < 0 ? { background: tint(col, cls === "ch" ? 0.07 : cls === "sb" ? 0.045 : 0.022) } : {};
       return html`<td key=${c} className=${(c === "desc" ? "d " : "") + (isId ? "id " : "") + fzCls(c)}
         style=${{ ...st, ...fzStyle(c) }}
         onClick=${c === "desc" && onHead ? onHead : undefined}>${cells[c] ?? ""}</td>`;
@@ -918,7 +924,7 @@ export function ControlTable({ projectId, projectName, currentEmail, isRTL = tru
           const spk = "split:" + it.code;
           if (sk.length > 1) cells.cmd = html`<button type="button" className="ctlIco" title=${t("marks")} onClick=${() => toggle(spk)}><${isOpen(spk) ? ChevronDown : (he ? ChevronLeft : ChevronRight)} size=${16} /></button>`;
           if (picks("orders")) cells.cmd = html`<button type="button" className="ctlIco" title=${t("addOrder")} onClick=${() => addOrder(it.code)}><${Plus} size=${16} /></button>`;
-          rows.push(tr_("i" + it.code, "it", cells));
+          rows.push(tr_("i" + it.code, rowOf(it.code).cancelled ? "it cx" : "it", cells));
           if (sk.length > 1 && isOpen(spk)) {
             const by = latestSubs();
             sk.forEach((k) => {
@@ -965,6 +971,7 @@ export function ControlTable({ projectId, projectName, currentEmail, isRTL = tru
     if (DATE_FIELDS.has(f)) return fmtDate(v);
     if (f === "progress") return v + "%";
     if (MONEY_FIELDS.has(f)) return fmtMoney(v);
+    if (f === "cancelled") return v ? t("cancelled") : (he ? "פעיל" : "Active");
     if (f === "status") { const s = VO_STATUS.find((x) => x.key === v); return s ? (he ? s.he : s.en) : v; }
     if (HO_FIELDS.includes(f)) { const s = HO_STATUS.find((x) => x.key === v); return s ? (he ? s.he : s.en) : v; }
     if (f === "removed") return v ? "✓" : "—";
@@ -1030,6 +1037,8 @@ export function ControlTable({ projectId, projectName, currentEmail, isRTL = tru
           <input className="ctlIn" dir="auto" style=${{ textAlign: "start" }} value=${rowOf(descFor.code).short || ""} placeholder=${shortOf(descFor).src === "own" ? "" : shortOf(descFor).text}
             onChange=${(e) => setField(descFor.code, "short", e.target.value)} />
           <div className="sm" style=${{ marginTop: 4, color: "#9a9da5", fontSize: 12 }}>${t("shortHint")}</div>
+          <button type="button" className="ctlBtn" style=${{ marginTop: 10, color: rowOf(descFor.code).cancelled ? undefined : "#B94A48" }}
+            onClick=${() => setField(descFor.code, "cancelled", rowOf(descFor.code).cancelled ? "" : true)}>${t(rowOf(descFor.code).cancelled ? "uncancel" : "cancel")}</button>
           ${(() => {
             const code = descFor.code;
             const by = latestSubs();
