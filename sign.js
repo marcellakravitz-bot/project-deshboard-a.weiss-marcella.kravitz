@@ -433,10 +433,6 @@ var SB_L = {
   formTitle: { en: "EQUIPMENT / MATERIAL SUBMITTAL", he: "הגשת ציוד / חומרים לאישור" },
   submittalNo: { en: "SUBMITTAL NO.", he: "מס' סבמיטל" },
   // 21.12.26 — BiNA form (Submittal spec V2.0, section 7).
-  quantity: { en: "Quantity", he: "כמות" },
-  supplier: { en: "Supplier", he: "ספק" },
-  qtyInclude: { en: "Include in the submittal", he: "להכליל בהגשה" },
-  qtyFromBoq: { en: "From the BOQ, not printed", he: "מכתב הכמויות, לא מודפס" },
   producedBy: { en: "Produced by BiNA", he: "הופק ע״י BiNA" },
   revision: { en: "Revision", he: "מהדורה / רוויזיה" },
   projectInfo: { en: "PROJECT INFORMATION", he: "פרטי הפרויקט" },
@@ -866,12 +862,10 @@ ${infoRow(L("subCategory"), sbEsc(sbSubcatLabel(rec.subCategory || rec.scope, re
 
 <div class="secBar">${L("equipment")}</div>
 <table class="eq">
-<tr><th>${L("typeId")}</th><td class="v">${val(rec.typeId)}</td><td class="pic" rowspan="${rec.qtyOn && String(rec.qty || "").trim() ? 6 : 5}">${img}</td></tr>
+<tr><th>${L("typeId")}</th><td class="v">${val(rec.typeId)}</td><td class="pic" rowspan="4">${img}</td></tr>
 <tr><th>${L("itemDescription")}</th><td class="v">${val(rec.itemDescription)}</td></tr>
 <tr><th>${L("modelCode")}</th><td class="v">${val(rec.modelCode)}</td></tr>
 <tr><th>${L("manufacturer")}</th><td class="v">${val(rec.manufacturer)}</td></tr>
-<tr><th>${L("supplier")}</th><td class="v">${val(rec.supplier)}</td></tr>
-${rec.qtyOn && String(rec.qty || "").trim() ? `<tr><th>${L("quantity")}</th><td class="v" dir="auto">${val(rec.qty)}</td></tr>` : ""}
 </table>
 
 <div class="secBar">${L("documents")}</div>
