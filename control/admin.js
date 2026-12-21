@@ -507,7 +507,16 @@ export function ControlTable({ projectId, projectName, currentEmail, isRTL = tru
   };
   const setField = (code, f, raw) => setRec("rows", code, f, raw);
   const addOrder = (code) => { const id = uid(); setRec("orders", id, "no", "", { id, code, no: null }); setRec("orders", id, "date", today()); };
-  const addVo = (ch) => { const id = uid(); setRec("vos", id, "no", "", { id, ch, no: null }); setRec("vos", id, "status", "submitted"); };
+  // Her rule (21.12.2026): a change order is numbered by its chapter and a
+  // running number of three digits, VO-08.001, VO-08.002 ... per chapter. Set
+  // once when the row is opened and never reused, removed rows included.
+  const voSeq = (v) => { const m = /\.(\d+)$/.exec(String(v.no || "")); return v.seq || (m ? +m[1] : 0); };
+  const addVo = (ch) => {
+    const id = uid();
+    const seq = 1 + Object.values(doc.vos || {}).filter((v) => v.ch === ch).reduce((m, v) => Math.max(m, voSeq(v)), 0);
+    setRec("vos", id, "no", "VO-" + ch + "." + String(seq).padStart(3, "0"), { id, ch, no: null, seq });
+    setRec("vos", id, "status", "submitted");
+  };
   const removeRec = (part, id) => { if (typeof window !== "undefined" && !window.confirm(t("removeAsk"))) return; setRec(part, id, "removed", true); };
   const addNote = (code, text) => {
     const tx = String(text || "").trim();
@@ -539,7 +548,7 @@ export function ControlTable({ projectId, projectName, currentEmail, isRTL = tru
   const { cols, bands, groupOf } = layoutFor(shown);
   const rowOf = (code) => (doc.rows || {})[code] || {};
   const ordersOf = (code) => Object.values(doc.orders || {}).filter((o) => o.code === code && !o.removed).sort((a, b) => String(a.date || "").localeCompare(String(b.date || "")) || String(a.id).localeCompare(String(b.id)));
-  const vosOf = (ch) => Object.values(doc.vos || {}).filter((v) => v.ch === ch && !v.removed).sort((a, b) => String(a.reqDate || a.id).localeCompare(String(b.reqDate || b.id)));
+  const vosOf = (ch) => Object.values(doc.vos || {}).filter((v) => v.ch === ch && !v.removed).sort((a, b) => voSeq(a) - voSeq(b) || String(a.reqDate || a.id).localeCompare(String(b.reqDate || b.id)));
   const name = (n) => (he ? n.he || n.en : n.en || n.he);
   const dash = html`<span className="ctlDash">—</span>`;
   const pill = (s) => (s ? html`<span className="ctlPill" style=${{ background: s.color }}>${he ? s.he : s.en}</span>` : dash);
@@ -689,7 +698,7 @@ export function ControlTable({ projectId, projectName, currentEmail, isRTL = tru
     cmd: html`<button type="button" className="ctlIco" title=${t("remove")} onClick=${() => removeRec("vos", v.id)}><${Trash2} size=${14} /></button>`,
     code: html`<span className="code">VO</span>`,
     desc: textIn("vos", v.id, "desc"),
-    vNo: textIn("vos", v.id, "no"),
+    vNo: v.no ? html`<span className="code">${v.no}</span>` : dash,
     vReq: dateIn("vos", v.id, "reqDate"), vSub: dateIn("vos", v.id, "subDate"),
     vReqAmt: numIn("vos", v.id, "reqAmt"), vApprAmt: numIn("vos", v.id, "apprAmt"),
     vStatus: selectIn("vos", v.id, "status", VO_STATUS), vApprDate: dateIn("vos", v.id, "apprDate"),
