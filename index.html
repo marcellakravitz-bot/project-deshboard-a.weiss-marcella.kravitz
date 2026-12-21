@@ -4871,7 +4871,8 @@ var binaStage3 = `
           .ciPriceTable > thead th,
           .llicTable > thead th {
           background: var(--bina-primary); color: #fff;
-          border: 1px solid var(--bina-primary); border-bottom-color: var(--bina-primary);
+          border: 1px solid rgba(255,255,255,.14); border-bottom-color: var(--bina-primary);
+          font-weight: 500; letter-spacing: .1px;
         }
         .lliTable > tbody > tr > td,
           .sbTable > tbody > tr > td,
@@ -4886,11 +4887,13 @@ var binaStage3 = `
           .ciTable > tbody > tr > td,
           .ciPriceTable > tbody > tr > td,
           .llicTable > tbody > tr > td {
-          border: 1px solid #e3e3e3;
+          border: 1px solid #ececee;
         }
+        /* 21.12.2026 her ask: a gentler look for every table (same as the
+           control table): lighter grid and header, softer group rows. */
         .sbBoardTable tbody tr.sbBandRow td,
         .sbBoardTable tbody tr.sbBandRow:hover td {
-          background: #e3ecef; color: var(--bina-primary);
+          background: #eef3f5; color: var(--bina-primary); font-weight: 600;
         }
         /* Things that sit inside a header cell and were coloured for the old
            light header: on the dark header they turn light. */
