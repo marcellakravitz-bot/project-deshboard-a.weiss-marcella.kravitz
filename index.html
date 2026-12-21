@@ -788,6 +788,11 @@ var landing = `
         }
         .landingMarkImg { max-height: 82px; max-width: 220px; width: auto; height: auto; object-fit: contain; }
         .landingMarkImg.binaLanding { height: 64px; max-width: 260px; }
+        /* Her call (21.12.2026): the login is centred. The BiNA mark sits on the
+           axis (the old nudge was for the A. Weiss artwork), and the whole block
+           sits in the middle of the window, top to bottom. */
+        .landingMark:has(.binaLanding) { transform: none; }
+        .landingScreen:has(.binaLanding) { min-height: calc(100vh - 120px); box-sizing: border-box; }
         /* Her call (21.12.2026): on the login the language switch stays where it
            always was, top right, just without the bar around it. */
         .langToggle.loginLang { position: fixed; top: 12px; right: 28px; z-index: 40; background: var(--surface); }
