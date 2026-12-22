@@ -802,6 +802,13 @@ var landing = `
            sits in the middle of the window, top to bottom. */
         .landingMark:has(.binaLanding) { transform: none; }
         .landingScreen:has(.binaLanding) { min-height: calc(100vh - 120px); box-sizing: border-box; }
+        /* Her call (22.12.2026): the block sits a little higher, and the login
+           page does not scroll. Only where the window is tall enough for the
+           whole card, so a short phone screen can still reach the button. */
+        @media (min-height: 560px) {
+          html:has(.binaLanding), body:has(.binaLanding) { overflow: hidden; }
+          .landingScreen:has(.binaLanding) { min-height: 0; height: calc(100dvh - 44px); padding: 0 24px 10vh; overflow: hidden; }
+        }
         /* Her call (21.12.2026): on the login the language switch stays where it
            always was, top right, just without the bar around it. */
         .langToggle.loginLang { position: fixed; top: 12px; right: 28px; z-index: 40; background: var(--surface); }
