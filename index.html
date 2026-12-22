@@ -584,7 +584,7 @@ var CLIENT_CARDS = ["schedule", "rooms", "sd", "submittal", "lli"];
 // which they read and never edit (build 57). LEED is the administrator's.
 // (7.9.26)
 var CONTRACTOR_CARDS = CLIENT_CARDS.concat(["contacts", "rfi", "changeInstructions"]);
-var APP_BUILD = "22.12.2026 · build 368";
+var APP_BUILD = "22.12.2026 · build 369";
 // 28.8.26 — the frame does not move. Switching the language used to mirror the
 // whole site: the logo crossed to the other side, the menu button jumped, the
 // nine cards re-ordered themselves. Nothing about that is information — it is
@@ -932,6 +932,11 @@ var projectMeta = `
           letter-spacing: -0.005em;
         }
         .metaFloors { font-size: 12px; font-weight: 700; color: var(--ink); }
+        .topbarProject { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); display: flex; flex-direction: column; align-items: center; gap: 2px; max-width: 46vw; text-align: center; line-height: 1.15; }
+        .topbarProject.isLink { cursor: pointer; }
+        .topbarProjectName { font-size: 16px; font-weight: 700; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+        .topbarProjectSub { font-size: 11.5px; font-weight: 500; color: var(--steel, #6b7280); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+        .topbarProjectSub i { font-style: normal; opacity: .6; }
         .metaDates { font-size: 11.5px; font-weight: 500; color: var(--steel); }
 `;
 
@@ -3060,6 +3065,14 @@ var pdfViewer = `
         /* The page scrolls the window; overflow-x: clip keeps the bar's
            sticky position working (hidden would make the root a scroller). */
         .sbFixSpace { height: 0; }
+        .sbPopScrim { position: fixed; inset: 0; z-index: 120; background: rgba(43,52,61,.42); display: flex; justify-content: center; align-items: flex-start; overflow-y: auto; padding: 28px 12px 40px; }
+        .sbPopPaper { position: relative; width: min(980px, 100%); background: #fff; border-radius: 4px; box-shadow: 0 24px 60px rgba(0,0,0,.28); padding: 26px 30px 30px; font-family: 'DM Sans', 'Rubik', sans-serif; color: var(--ink); }
+        .sbPopPaper .submittalCard, .sbPopPaper > div { max-width: 100%; }
+        .sbPopHead { display: flex; justify-content: space-between; align-items: center; padding: 0 0 10px; margin: 0 34px 14px; border-bottom: 1px solid #dadada; }
+        .sbPopLogo { max-height: 42px; max-width: 180px; object-fit: contain; }
+        .sbPopClose { position: absolute; top: 8px; inset-inline-end: 10px; width: 32px; height: 32px; border: 0; background: none; border-radius: 8px; font-size: 22px; line-height: 1; color: #6b7280; cursor: pointer; z-index: 2; }
+        .sbPopClose:hover { background: rgba(53,77,97,.12); }
+        body:has(.sbPopScrim) { overflow: hidden; }
         .metaTitle:has(~ * .sbFixSpace), .appRoot:has(.sbFixSpace) .metaTitle { margin-top: 44px; }
         .sbFixBar { position: fixed; left: 0; right: 0; z-index: 35; display: flex; align-items: center; justify-content: center; gap: 4px; height: 40px; margin: 0; padding: 0 10px; font-family: 'DM Sans', 'Rubik', sans-serif; background: rgba(255,255,255,.96); border-top: 1px solid #dadada; border-bottom: 1px solid #dadada; backdrop-filter: blur(4px); }
         .sbFixBtn { display: inline-flex; align-items: center; gap: 6px; border: 0; background: none; border-radius: 8px; padding: 5px 12px; font: inherit; font-size: 14px; color: var(--ink); cursor: pointer; transition: background .18s, transform .18s; }
@@ -25867,7 +25880,9 @@ function SubmittalCard({
   }
   // While a submittal is open, the whole card is the form — the tiles would
   // only be noise on a page this dense.
-  if (openId && draft) {
+  // 22.12.26 — her call: the submittal opens in a window over the board, on a
+  // page laid out like the printed one, with all its options.
+  const sbFormEl = !(openId && draft) ? null : (() => {
     if (canEdit && signAsClient) {
       return sbH(SubmittalReview, {
         rec: draft,
@@ -25932,7 +25947,18 @@ function SubmittalCard({
         setOpenId(null);
       }
     });
-  }
+  })();
+  const sbFormPop = sbFormEl ? createPortal(
+    sbH("div", { className: "sbPopScrim" },
+      sbH("div", { className: "sbPopPaper", dir: isRTL ? "rtl" : "ltr" },
+        sbH("button", { type: "button", className: "sbPopClose", title: lang === "he" ? "\u05e1\u05d2\u05d9\u05e8\u05d4" : "Close", onClick: () => { setSignAsClient(false); setDraft(null); setOpenId(null); } }, "\u00d7"),
+        // As on the printed page: A. Weiss's logo, and the client's when the
+        // project has one. The logos live on the documents, not the screens.
+        sbH("div", { className: "sbPopHead" },
+          sbH("img", { src: (printBrand && printBrand.logoUrl) || DEFAULT_BRAND_LOGO_URL, alt: "", className: "sbPopLogo" }),
+          printBrand && printBrand.clientLogoUrl ? sbH("img", { src: printBrand.clientLogoUrl, alt: "", className: "sbPopLogo" }) : sbH("span", null)),
+        sbFormEl)),
+    document.body) : null;
 
   const sbModals = [
     learnPop
@@ -26255,7 +26281,8 @@ function SubmittalCard({
           saveMsg ? sbH("span", { className: `sbSaveMsg ${saveMsg.err ? "err" : ""}`.trim() }, saveMsg.text) : null
         )
       : null,
-    ...sbModals
+    ...sbModals,
+    sbFormPop
   );
 }
 // src/App.jsx
@@ -30271,7 +30298,24 @@ function ProjectDashboardApp() {
     // in every view, the login included, and "A.Weiss" bold in the middle.
     // A. Weiss's own artwork stays on the login card and in the screens.
     /* @__PURE__ */ React15.createElement("img", { src: BINA_LOGO_URL, alt: "BiNA", className: "binaLogo" })
-  ), /* @__PURE__ */ React15.createElement("div", { className: "topbarActions" }, /* @__PURE__ */ React15.createElement("div", { className: "langToggle" }, /* @__PURE__ */ React15.createElement("button", { className: lang === "en" ? "active" : "", onClick: () => setLang("en") }, "EN"), /* @__PURE__ */ React15.createElement("button", { className: lang === "he" ? "active" : "", onClick: () => setLang("he") }, "HE")), /* @__PURE__ */ React15.createElement("button", { className: "iconBtn", "aria-label": t.menu, onClick: () => setMenuOpen(true) }, /* @__PURE__ */ React15.createElement(Menu, { size: 19, strokeWidth: 1.8 })), isAuthenticated && /* @__PURE__ */ React15.createElement("button", { type: "button", className: "iconBtn logoutBtn", "aria-label": t.systemAdmin.logout, title: t.systemAdmin.logout, onClick: handleLogout }, /* @__PURE__ */ React15.createElement(LogOut, { size: 18, strokeWidth: 1.75 })))), /* @__PURE__ */ React15.createElement(ScaleToFit, null, /* @__PURE__ */ React15.createElement("div", { className: "appRoot", dir: APP_FRAME_DIR, lang }, /* @__PURE__ */ React15.createElement("style", null, styles), appRole === "admin" && !teamMode && React15.createElement(AppPreviewDock, { appConfig }), view === "dashboard" && /* @__PURE__ */ React15.createElement("div", { className: "metaStrip" }, /* @__PURE__ */ React15.createElement("h1", { className: "metaTitle" }, dataSourcesOpen ? "Data Sources" : openCardKey ? t.cards.find((c) => c.key === openCardKey)?.title || "Project Dashboard" : "Project Dashboard"), /* @__PURE__ */ React15.createElement("div", { className: "metaStack" }, clientLogoUrl && /* @__PURE__ */ React15.createElement("img", {
+  ),
+  // 22.12.26 — her call: once a project is picked, its name sits in the middle
+  // of the top bar, with the floors and the start and end dates under it. The
+  // client's and the project's logos are no longer on the screen; they go on
+  // the documents. A click goes back to the project's dashboard.
+  view === "dashboard" && React15.createElement(
+    "div",
+    {
+      className: `topbarProject ${openCardKey || dataSourcesOpen ? "isLink" : ""}`.trim(),
+      title: openCardKey || dataSourcesOpen ? (isRTL ? "\u05d7\u05d6\u05e8\u05d4 \u05dc\u05d3\u05e9\u05d1\u05d5\u05e8\u05d3 \u05d4\u05e4\u05e8\u05d5\u05d9\u05e7\u05d8" : "Back to the project dashboard") : void 0,
+      onClick: () => { if (openCardKey || dataSourcesOpen) { setOpenCardKey(null); setDataSourcesOpen(false); window.scrollTo(0, 0); } }
+    },
+    React15.createElement("span", { className: "topbarProjectName", dir: "auto" }, displayProjectName),
+    React15.createElement("span", { className: "topbarProjectSub numerals", dir: "ltr" },
+      "Floors ", Array.isArray(viewData.floors) && viewData.floors.length ? floorsLabel(viewData.floors) : `${displayFloorsFrom}-${displayFloorsTo}`,
+      React15.createElement("i", null, " \u00b7 "), displayStartDate, " - ", displayEndDate)
+  ),
+  /* @__PURE__ */ React15.createElement("div", { className: "topbarActions" }, /* @__PURE__ */ React15.createElement("div", { className: "langToggle" }, /* @__PURE__ */ React15.createElement("button", { className: lang === "en" ? "active" : "", onClick: () => setLang("en") }, "EN"), /* @__PURE__ */ React15.createElement("button", { className: lang === "he" ? "active" : "", onClick: () => setLang("he") }, "HE")), /* @__PURE__ */ React15.createElement("button", { className: "iconBtn", "aria-label": t.menu, onClick: () => setMenuOpen(true) }, /* @__PURE__ */ React15.createElement(Menu, { size: 19, strokeWidth: 1.8 })), isAuthenticated && /* @__PURE__ */ React15.createElement("button", { type: "button", className: "iconBtn logoutBtn", "aria-label": t.systemAdmin.logout, title: t.systemAdmin.logout, onClick: handleLogout }, /* @__PURE__ */ React15.createElement(LogOut, { size: 18, strokeWidth: 1.75 })))), /* @__PURE__ */ React15.createElement(ScaleToFit, null, /* @__PURE__ */ React15.createElement("div", { className: "appRoot", dir: APP_FRAME_DIR, lang }, /* @__PURE__ */ React15.createElement("style", null, styles), appRole === "admin" && !teamMode && React15.createElement(AppPreviewDock, { appConfig }), view === "dashboard" && /* @__PURE__ */ React15.createElement("div", { className: "metaStrip" }, /* @__PURE__ */ React15.createElement("h1", { className: "metaTitle" }, dataSourcesOpen ? "Data Sources" : openCardKey ? t.cards.find((c) => c.key === openCardKey)?.title || "Project Dashboard" : "Project Dashboard"), false && /* @__PURE__ */ React15.createElement("div", { className: "metaStack" }, clientLogoUrl && /* @__PURE__ */ React15.createElement("img", {
       src: clientLogoUrl, alt: "",
       // 06.11.26 — inside a screen, the project's logo is the way back to this
       // project's dashboard (the A. Weiss logo still goes to all projects).

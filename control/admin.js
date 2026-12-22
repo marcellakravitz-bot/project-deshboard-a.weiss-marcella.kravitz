@@ -409,6 +409,9 @@ function mergeDocs(base, mine, touched) {
 
 // ---------------------------------------------------------------- styles
 const css = `
+.ctlGauge { display: flex; flex-direction: column; align-items: center; margin: 4px auto 14px; position: relative; }
+.ctlGaugeVal { margin-top: -38px; font-size: 26px; font-weight: 700; color: #354d61; line-height: 1; }
+.ctlGaugeLbl { margin-top: 8px; font-size: 12px; color: #7a8590; }
 .ctl{font-family:'DM Sans','Rubik',sans-serif;color:var(--ink,#333);font-size:14px;width:100%;box-sizing:border-box}
 .ctl *{box-sizing:border-box}
 .ctlTop{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:0 0 10px}
@@ -1139,6 +1142,7 @@ export function ControlTable({ projectId, projectName, currentEmail, isRTL = tru
   const histTitle = (k) => (String(k).indexOf("order:") === 0 ? t("orderOf") : String(k).indexOf("vo:") === 0 ? "VO" : k);
 
   return html`<div className="ctl" dir=${he ? "rtl" : "ltr"}><style>${css}</style>
+    <${CtlGauge} he=${he} />
     <div className="ctlTop">
       <div className="ctlSearch"><${Search} size=${16} strokeWidth=${1.75} /><input value=${q} placeholder=${t("search")} onChange=${(e) => setQ(e.target.value)} /></div>
       <div className="ctlTabs">
@@ -1396,4 +1400,23 @@ export function CiSheet({ he, no, chName, rec, projectName, markup, logo, email,
         <button type="button" className="ctlBtn" onClick=${close}>סגירה</button>
       </div>
     </div></div>`;
+}
+
+// 22.12.2026 — her call: the control table shows a gauge too. What fills it
+// is not decided yet, so it is drawn empty and says so; nothing is computed.
+const GAUGE_R = 62, GAUGE_W = 13;
+export function CtlGauge({ he, value = null, label }) {
+  const L = Math.PI * GAUGE_R;
+  const has = typeof value === "number" && isFinite(value);
+  const pct = has ? Math.max(0, Math.min(100, value)) : 0;
+  const arc = `M ${GAUGE_W / 2} ${GAUGE_R + GAUGE_W / 2} A ${GAUGE_R} ${GAUGE_R} 0 0 1 ${2 * GAUGE_R + GAUGE_W / 2} ${GAUGE_R + GAUGE_W / 2}`;
+  const w = 2 * GAUGE_R + GAUGE_W, h = GAUGE_R + GAUGE_W;
+  return html`<div className="ctlGauge">
+    <svg width=${w} height=${h} viewBox=${`0 0 ${w} ${h}`} aria-hidden="true">
+      <path d=${arc} fill="none" stroke="#dde5e8" strokeWidth=${GAUGE_W} strokeLinecap="round" />
+      ${has ? html`<path d=${arc} fill="none" stroke="#354d61" strokeWidth=${GAUGE_W} strokeLinecap="round" strokeDasharray=${`${(L * pct) / 100} ${L}`} />` : null}
+    </svg>
+    <div className="ctlGaugeVal">${has ? Math.round(pct) + "%" : "\u2013"}</div>
+    <div className="ctlGaugeLbl">${label || (he ? "\u05de\u05d7\u05d5\u05d2 \u05d8\u05d1\u05dc\u05ea \u05e9\u05dc\u05d9\u05d8\u05d4: \u05d4\u05de\u05e7\u05d5\u05e8 \u05d9\u05d9\u05e7\u05d1\u05e2 \u05d1\u05d4\u05de\u05e9\u05da" : "Control table gauge: source to be decided")}</div>
+  </div>`;
 }
