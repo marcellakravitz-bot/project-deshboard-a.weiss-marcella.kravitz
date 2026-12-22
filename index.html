@@ -584,7 +584,7 @@ var CLIENT_CARDS = ["schedule", "rooms", "sd", "submittal", "lli"];
 // which they read and never edit (build 57). LEED is the administrator's.
 // (7.9.26)
 var CONTRACTOR_CARDS = CLIENT_CARDS.concat(["contacts", "rfi", "changeInstructions"]);
-var APP_BUILD = "22.12.2026 · build 367";
+var APP_BUILD = "22.12.2026 · build 368";
 // 28.8.26 — the frame does not move. Switching the language used to mirror the
 // whole site: the logo crossed to the other side, the menu button jumped, the
 // nine cards re-ordered themselves. Nothing about that is information — it is
@@ -614,6 +614,7 @@ var MAX_UPSCALE = 1.35;
 
 // src/config/dataSources.js
 import { Building2, DoorOpen as DoorOpen2, ClipboardList as ClipboardList2, Palette as Palette2, FileCheck2 as FileCheck22 } from "lucide-react";
+import { ListFilter as ListFilterIcon } from "lucide-react";
 var DATA_SOURCE_PRESETS = [
   { label: "Plans", kind: "document", icon: Building2, linkedCard: null },
   { label: "Room Finish Schedule", kind: "table", icon: DoorOpen2, linkedCard: "rooms" },
@@ -3043,7 +3044,40 @@ var pdfViewer = `
         .sbMtLine b { font-weight: 600; color: #4b5563; }
         .sbMtLine:hover { background: #f4f8fa; }
         .sbMtLine.on { background: #e6eef2; box-shadow: inset 0 0 0 1px var(--accent); }
-        .sbGauge { display: flex; align-items: center; justify-content: center; gap: 28px; margin: 14px auto 6px; flex-wrap: wrap; }
+        /* 22.12.26 — her call: the apps are paused. The app columns of the
+           ordering board (APP) and the drawings board (floor, app view) are
+           hidden, and so is the floors picker on the SUB lines. The data
+           stays; removing these rules brings them back. */
+        .lliTable:not(.sdTable) .cApp { display: none; }
+        .lliTable tr.lliSubVals > td.cMark > * { display: none; }
+        .sdTable .cFloor, .sdTable th.cQty, .sdTable td.cQty { display: none; }
+        .sbGauge { display: flex; flex-direction: column; align-items: center; gap: 10px; margin: 14px auto 8px; }
+        .sbGaugeBoxes { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+        .sbGaugeBox { display: inline-flex; align-items: center; gap: 7px; border: 1px solid #dadada; border-radius: 8px; padding: 5px 12px; font-size: 12.5px; color: var(--ink); background: #fff; }
+        .sbGaugeBox i { width: 11px; height: 11px; border-radius: 3px; display: block; }
+        .sbGaugeBox b { font-weight: 700; font-variant-numeric: tabular-nums; }
+        .sbGaugeBox.total { border-color: #354d61; }
+        /* The page scrolls the window; overflow-x: clip keeps the bar's
+           sticky position working (hidden would make the root a scroller). */
+        .sbFixSpace { height: 0; }
+        .metaTitle:has(~ * .sbFixSpace), .appRoot:has(.sbFixSpace) .metaTitle { margin-top: 44px; }
+        .sbFixBar { position: fixed; left: 0; right: 0; z-index: 35; display: flex; align-items: center; justify-content: center; gap: 4px; height: 40px; margin: 0; padding: 0 10px; font-family: 'DM Sans', 'Rubik', sans-serif; background: rgba(255,255,255,.96); border-top: 1px solid #dadada; border-bottom: 1px solid #dadada; backdrop-filter: blur(4px); }
+        .sbFixBtn { display: inline-flex; align-items: center; gap: 6px; border: 0; background: none; border-radius: 8px; padding: 5px 12px; font: inherit; font-size: 14px; color: var(--ink); cursor: pointer; transition: background .18s, transform .18s; }
+        .sbFixBtn:hover { background: rgba(53,77,97,.12); transform: scale(1.04); }
+        .sbFixBtn.main { font-weight: 600; color: #354d61; }
+        .sbFltBtn { border: 0; background: transparent; color: rgba(255,255,255,.65); cursor: pointer; padding: 1px 2px; margin-inline-start: 4px; vertical-align: middle; border-radius: 4px; display: inline-flex; }
+        .sbFltBtn:hover { color: #fff; background: rgba(255,255,255,.14); }
+        .sbFltBtn.on { color: #fff; background: rgba(158,189,197,.45); }
+        .sbFltScrim { position: fixed; inset: 0; z-index: 130; }
+        .sbFltPop { position: fixed; width: 250px; background: #fff; border-radius: 12px; box-shadow: 0 10px 30px rgba(0,0,0,.18); padding: 10px; display: grid; gap: 8px; }
+        .sbFltSearch { border: 0; background: #f1f3f5; border-radius: 8px; padding: 7px 9px; font: inherit; font-size: 13px; }
+        .sbFltList { max-height: 260px; overflow: auto; display: grid; gap: 2px; }
+        .sbFltRow { display: flex; align-items: center; gap: 8px; padding: 4px 6px; border-radius: 6px; font-size: 13px; cursor: pointer; color: var(--ink); }
+        .sbFltRow:hover { background: #f4f8fa; }
+        .sbFltFoot { display: flex; justify-content: space-between; }
+        .sbFixSep { width: 1px; height: 20px; background: #dadada; margin: 0 6px; }
+        .sbExportQuiet:empty { display: none; }
+        .sbExportQuiet { margin: 0; min-height: 0; }
         .sbGaugeSvg { width: 190px; height: auto; display: block; }
         .sbGaugePct { font-size: 22px; font-weight: 700; fill: var(--ink); }
         .sbGaugeSub { font-size: 8.5px; fill: #6b7280; }
@@ -9597,7 +9631,12 @@ function CardView({
   const hasEditModal = canEdit && !showRooms && !isPhotos && !isContacts && !isSubmittal && !isLli && !isSd && !isRfi && !isCi && !isMarcella && !isSubs && !isRejects && !isTasks && !isControl;
   return /* @__PURE__ */ React14.createElement("div", { className: `functionPage ${isSchedule || isLook || isPhotos || isContacts || isSubmittal || isLli || isSd || isRfi || isCi || isMarcella || isSubs || isRejects || isTasks || isControl || showRooms ? "wide" : ""}` }, isControl && appRole === "admin" && React14.createElement(React14.Suspense, { fallback: "\u2026" }, React14.createElement(ControlLazy, {
     projectId: project.id, projectName: project.name, currentEmail, isRTL,
-    boqData, lliRows, sdRows, sdApprovals, submittals, submittalApprovals })), isTasks && appRole === "admin" && React14.createElement(React14.Suspense, { fallback: "\u2026" }, React14.createElement(TasksLazy, {
+    boqData, lliRows, sdRows, sdApprovals, submittals, submittalApprovals,
+    // 22.12.26 — the change-instruction form is filled from the control table.
+    projectMarkup, printLogo: (printBrand && printBrand.logoUrl) || DEFAULT_BRAND_LOGO_URL,
+    // 22.12.26 — her call: the control table is the centre; a submittal for a
+    // line is opened from the line itself.
+    onCreateSubmittal: (p) => { window.__awSubPreset = p; window.dispatchEvent(new CustomEvent("aw:open-card", { detail: { key: "submittal" } })); } })), isTasks && appRole === "admin" && React14.createElement(React14.Suspense, { fallback: "\u2026" }, React14.createElement(TasksLazy, {
     projectId: project.id, projectName: project.name, currentEmail, contacts,
     catalog: contactsCatalog, onCatalogChange: onChangeTaskCats, onCreateRfi,
     // 06.11.26 — PDF and Excel in the boards' own design.
@@ -24115,7 +24154,27 @@ function sbBoardSummary(rows, lang) {
 // 22.12.26 — her call: on the board the summary is one gauge, the BiNA half
 // circle, split by status, with a small legend of the colours and counts.
 // The workbook and the PDF keep the boxes of text.
-var SB_GAUGE_INK = { approved: "#3f805d", waiting: "#d4a72c", returned: "#b94a48", draft: "#8a93a1", missing: "#d9d4cc" };
+// 22.12.26 — her call: another range of tones, the Slate & Dusty Blue theme.
+var SB_GAUGE_INK = { approved: "#354d61", waiting: "#6f96a6", returned: "#b98a89", draft: "#a9bfc7", missing: "#dde5e8" };
+// 22.12.26 — the thin fixed bar under the header (BiNA's fixed band). It is
+// drawn on the page itself, outside the scaled app, right below the header,
+// so it stays put while the board scrolls; a spacer keeps its place.
+function SbFixBar({ children, dir }) {
+  const [top, setTop] = useState6(64);
+  useEffect5(() => {
+    const at = () => {
+      const h = document.querySelector(".topbar");
+      const b = h ? Math.round(h.getBoundingClientRect().bottom) : 64;
+      setTop((t) => (t === Math.max(0, b) ? t : Math.max(0, b)));
+    };
+    at();
+    window.addEventListener("resize", at);
+    window.addEventListener("scroll", at, { passive: true });
+    return () => { window.removeEventListener("resize", at); window.removeEventListener("scroll", at); };
+  }, []);
+  return sbH("div", { className: "sbFixSpace" },
+    createPortal(sbH("div", { className: "sbFixBar", dir: dir || "rtl", style: { top } }, children), document.body));
+}
 function SbGauge({ sum, lang }) {
   const parts = (sum || []).filter((x) => x.key !== "total");
   const totalRow = (sum || []).find((x) => x.key === "total") || { n: 0, label: "" };
@@ -24154,17 +24213,19 @@ function SbGauge({ sum, lang }) {
       sbH("text", { x: cx, y: cy - 10, textAnchor: "middle", className: "sbGaugePct" }, `${pct}%`),
       sbH("text", { x: cx, y: cy + 7, textAnchor: "middle", className: "sbGaugeSub" }, he ? `${ok} מתוך ${total} מאושרים` : `${ok} of ${total} approved`)
     ),
+    // Under the gauge, as before: a thin box for each status, its colour,
+    // its name and its count.
     sbH(
       "div",
-      { className: "sbGaugeLegend" },
+      { className: "sbGaugeBoxes" },
       parts.map((x) => sbH(
         "div",
-        { key: x.key, className: "sbGaugeRow" },
+        { key: x.key, className: "sbGaugeBox" },
         sbH("i", { style: { background: SB_GAUGE_INK[x.key] } }),
         sbH("span", null, x.label),
         sbH("b", null, x.n)
       )),
-      sbH("div", { className: "sbGaugeRow total" }, sbH("i", null), sbH("span", null, totalRow.label), sbH("b", null, total))
+      sbH("div", { className: "sbGaugeBox total" }, sbH("span", null, totalRow.label), sbH("b", null, total))
     )
   );
 }
@@ -24516,8 +24577,53 @@ function SubmittalFolder({
   // was filed here. A client sees only what was actually filed.
   // 06.11.26 — a row she took off the client's view is not on it.
   const cOff = clientOff || {};
-  const rowsAll = sbBoardRows({ list, boqData, boqFlags, chkOff, lliRows, categories: scope, lang, rowMeta })
+  const rowsBase = sbBoardRows({ list, boqData, boqFlags, chkOff, lliRows, categories: scope, lang, rowMeta })
     .filter((r) => canEdit || (r.lead && !cOff[r.key]));
+  // 22.12.26 — her call: filters in the column titles, as in Excel, instead
+  // of the category buttons. Ticked values show; nothing ticked: all show.
+  const SB_FILTER_COLS = { submittalNo: 1, chkItem: 1, catCol: 1, typeCol: 1, modelCol: 1, status: 1 };
+  const colVal = (r, key) => {
+    if (key === "submittalNo") return r.lead ? sbNumber(r.lead.category, r.lead.seq) : "";
+    if (key === "chkItem") return r.boq || "";
+    if (key === "catCol") return boardCatLabel(r.catKey, "", lang) || sbText(r.cat, lang) || "";
+    if (key === "typeCol") return r.mark || "";
+    if (key === "modelCol") return r.model || "";
+    if (key === "status") return r.lead ? sbStatusLabel(r.status, lang) : (he ? "\u05d8\u05e8\u05dd \u05d4\u05d5\u05d2\u05e9" : "Not submitted");
+    return "";
+  };
+  const [colF, setColF] = useState6({});
+  const [fPop, setFPop] = useState6(null);
+  const [fQ, setFQ] = useState6("");
+  const rowsAll = rowsBase.filter((r) => Object.keys(colF).every((k) => !colF[k] || !colF[k].length || colF[k].indexOf(colVal(r, k)) >= 0));
+  const filterPop = () => {
+    if (!fPop) return null;
+    const key = fPop.key;
+    const vals = Array.from(new Set(rowsBase.map((r) => colVal(r, key)))).sort((a, b) => String(a).localeCompare(String(b), "he", { numeric: true }));
+    const on = colF[key] || [];
+    const ql = fQ.trim().toLowerCase();
+    const shown = vals.filter((v) => !ql || String(v).toLowerCase().indexOf(ql) >= 0);
+    const toggle = (v) => setColF({ ...colF, [key]: on.indexOf(v) >= 0 ? on.filter((x) => x !== v) : on.concat([v]) });
+    return createPortal(sbH(
+      "div",
+      { className: "sbFltScrim", onClick: () => { setFPop(null); setFQ(""); } },
+      sbH(
+        "div",
+        { className: "sbFltPop", dir: he ? "rtl" : "ltr", style: { top: fPop.y, left: Math.max(8, Math.min(fPop.x - 120, window.innerWidth - 260)) }, onClick: (e) => e.stopPropagation() },
+        sbH("input", { type: "search", className: "sbFltSearch", value: fQ, autoFocus: true, placeholder: he ? "\u05d7\u05d9\u05e4\u05d5\u05e9" : "Search", onChange: (e) => setFQ(e.target.value) }),
+        sbH("div", { className: "sbFltList" },
+          shown.map((v) => sbH("label", { key: v || "\u00a0", className: "sbFltRow" },
+            sbH("input", { type: "checkbox", checked: on.indexOf(v) >= 0, onChange: () => toggle(v) }),
+            sbH("span", { dir: "auto" }, v || (he ? "(\u05e8\u05d9\u05e7)" : "(blank)"))))),
+        sbH("div", { className: "sbFltFoot" },
+          sbH("button", { type: "button", className: "sbFixBtn", onClick: () => setColF({ ...colF, [key]: [] }) }, he ? "\u05e0\u05d9\u05e7\u05d5\u05d9" : "Clear"),
+          sbH("button", { type: "button", className: "sbFixBtn main", onClick: () => { setFPop(null); setFQ(""); } }, he ? "\u05e1\u05d2\u05d9\u05e8\u05d4" : "Close"))
+      )
+    ), document.body);
+  };
+  const fltBtn = (key) => SB_FILTER_COLS[key] ? sbH("button", {
+    type: "button", className: `sbFltBtn ${(colF[key] || []).length ? "on" : ""}`.trim(), title: he ? "\u05e1\u05d9\u05e0\u05d5\u05df" : "Filter",
+    onClick: (e) => { e.stopPropagation(); const b = e.currentTarget.getBoundingClientRect(); setFQ(""); setFPop({ key, x: b.left, y: b.bottom + 4 }); }
+  }, sbH(ListFilterIcon, { size: 13, strokeWidth: 2 })) : null;
   // Grouped by discipline, the groups in the order they first appear — the
   // same order the workbook and the PDF use.
   const order = [];
@@ -24898,7 +25004,8 @@ function SubmittalFolder({
                       onClick: () => onToggleCol && onToggleCol(c.key)
                     }
                   : { key: c.key, className: `sbColTh ${SB_NARROW_COLS[c.key] ? "sbNarrow" : ""}`.trim() },
-                c.label(lang)
+                c.label(lang),
+                fltBtn(c.key)
               )),
               sbH("th", { className: "cAct" }, "")
             ));
@@ -24925,6 +25032,7 @@ function SubmittalFolder({
     return () => { body.removeEventListener("scroll", sync); if (ro) ro.disconnect(); };
   });
   return sbH(React15.Fragment, null,
+    filterPop(),
     // 06.11.26 — what was removed, and the way back: on the grey page under
     // the Excel / PDF buttons, not inside the table's frame.
     canEdit && offCount
@@ -25225,6 +25333,19 @@ function SubmittalCard({
   // open: she picks the folder (it sets the number), and may write her own
   // discipline and sub-category straight away.
   const [newAsk, setNewAsk] = useState6(null);
+  // 22.12.26 — opened from a control-table line: start the submittal with that
+  // line. Its folder comes from the chapter; if none fits, she picks one.
+  useEffect5(() => {
+    const p = window.__awSubPreset;
+    if (!p || !canEdit) return;
+    window.__awSubPreset = null;
+    const m = String(p.code || "").split(".");
+    const catKey = boqCategoryOf({ c: Number(m[0]), s: Number(m[1]) });
+    const fold = FOLDERS.find((c) => c.key === catKey) || null;
+    const preset = { code: p.code, text: p.text, subCategory: "", disciplineText: "" };
+    if (fold) startCreate(preset, fold);
+    else setNewAsk({ cat: "", disc: "", preset });
+  }, []);
   // The records, with each one's filed decision merged over it.
   // 02.11.26 — a draft that has no picture yet takes the one on its LLI row, so
   // the form, its PDF and the board all show it. A sent submittal is never changed.
@@ -25871,22 +25992,17 @@ function SubmittalCard({
     langSwitch,
     // 21.10.26 — one button, in the middle. The folder and the discipline are
     // chosen inside it.
+    // 22.12.26 — her call: a thin fixed bar at the top, as in BiNA: create a
+    // submittal, and the PDF / Excel exports.
     canEdit
-      ? sbH(
-          "div",
-          { className: "sbTopCreate" },
-          sbH(
-            "button",
-            {
-              type: "button",
-              className: "functionEditBtn",
-              style: { minWidth: 240, justifyContent: "center", gap: 8 },
-              onClick: () => setNewAsk({ cat: chosen ? chosen.key : "", disc: "" })
-            },
-            sbH("span", { style: { display: "inline-flex", alignItems: "center", gap: 10 } },
-              sbH(Plus2, { size: 15, strokeWidth: 2.4 }),
-              sbH("span", null, L("create")))
-          )
+      ? sbH(SbFixBar, { dir: isRTL ? "rtl" : "ltr" },
+          sbH("button", { type: "button", className: "sbFixBtn main", onClick: () => setNewAsk({ cat: chosen ? chosen.key : "", disc: "" }) },
+            sbH(Plus2, { size: 15, strokeWidth: 2.2 }), sbH("span", null, L("create"))),
+          sbH("span", { className: "sbFixSep" }),
+          sbH("button", { type: "button", className: "sbFixBtn", onClick: () => setAllAsk(() => runPdf), title: "PDF" },
+            sbH(Download2, { size: 15, strokeWidth: 2 }), sbH("span", null, "PDF")),
+          sbH("button", { type: "button", className: "sbFixBtn", onClick: () => setXlsAskSb(true), title: "Excel" },
+            sbH(Download2, { size: 15, strokeWidth: 2 }), sbH("span", null, "Excel"))
         )
       : null,
 
@@ -25899,7 +26015,7 @@ function SubmittalCard({
         const disc = newAsk.disc.trim();
         setNewAsk(null);
         startCreate({
-          code: "", text: "",
+          code: (newAsk.preset && newAsk.preset.code) || "", text: (newAsk.preset && newAsk.preset.text) || "",
           subCategory: "",
           disciplineText: disc && disc !== folderName ? disc : ""
         }, fold);
@@ -25934,7 +26050,9 @@ function SubmittalCard({
     })() : null,
     // The disciplines as a toolbar: names only, "all" first (21.10.26).
     // 05.11.26 — only the disciplines that have rows on the board right now.
-    sbH(
+    // 22.12.26 — her call: no category buttons; the table filters by its
+    // columns, as in Excel.
+    false && sbH(
       "div",
       { className: "sbCatBar", role: "tablist" },
       [{ key: "all", he: "כל הקטגוריות", en: "All categories" }].concat(FOLDERS.filter((c) => c.key === selected || sbBoardRows({
@@ -25959,11 +26077,7 @@ function SubmittalCard({
     canEdit
       ? sbH(
           "div",
-          { className: "sbExportBar sbExportTwo" },
-          sbH("button", { type: "button", className: "sbExpBtn", onClick: () => setXlsAskSb(true), title: "Excel" },
-            sbH(Download2, { size: 15, strokeWidth: 2 }), " Excel"),
-          sbH("button", { type: "button", className: "sbExpBtn", onClick: () => setAllAsk(() => runPdf), title: "PDF" },
-            sbH(Download2, { size: 15, strokeWidth: 2 }), " PDF"),
+          { className: "sbExportBar sbExportTwo sbExportQuiet" },
           allNote ? sbH("span", { className: "lliPoNote" }, allNote) : null,
           allAsk
             ? sbH(PrintLangAsk, {
@@ -28475,6 +28589,13 @@ function ProjectDashboardApp() {
   // Set when a sign-in found no project list yet, cleared the moment one arrives.
   const wantAutoProject = useRef5(false);
   const [openCardKey, setOpenCardKey] = useState6(null);
+  // 22.12.26 — another cube asks to open one (the control table opening a new
+  // submittal for a line).
+  useEffect5(() => {
+    const h = (e) => { if (e && e.detail && e.detail.key) { setOpenCardKey(e.detail.key); window.scrollTo(0, 0); } };
+    window.addEventListener("aw:open-card", h);
+    return () => window.removeEventListener("aw:open-card", h);
+  }, []);
   const [pdfPage, setPdfPage] = useState6(1);
   const [functionEditOpen, setFunctionEditOpen] = useState6(false);
   const [xmlHelpOpen, setXmlHelpOpen] = useState6(false);
@@ -29124,6 +29245,9 @@ function ProjectDashboardApp() {
     if (key === "rejects" && appRole !== "admin") return false;
     if (key === "tasks" && appRole !== "admin") return false;
     if (key === "control" && appRole !== "admin") return false;
+    // 22.12.26 — her call: change instructions are run from the control
+    // table, so their cube is off the board (the records are kept).
+    if (key === "changeInstructions" && appRole === "admin") return false;
     if (isClientHere && CLIENT_CARDS.indexOf(key) < 0) return false;
     if (isContractorHere && CONTRACTOR_CARDS.indexOf(key) < 0) return false;
     return !visibleCardKeys || visibleCardKeys.includes(key);
@@ -30685,7 +30809,7 @@ function ProjectDashboardApp() {
           setPendingDisclaimer(false);
         }
       }
-    }), showDisclaimer && /* @__PURE__ */ createPortal(React15.createElement("div", { className: "scrim open", style: { display: "flex", alignItems: "center", justifyContent: "center", zIndex: 650, padding: 20 } }, /* @__PURE__ */ React15.createElement("div", { dir: discDir, style: { background: "#fff", borderRadius: 14, padding: "22px 26px", maxWidth: 600, width: "94%", maxHeight: "86vh", overflowY: "auto", textAlign: discAlign, color: "#354d61", lineHeight: 1.7, boxShadow: "0 20px 60px " }, onClick: (e) => e.stopPropagation() }, /* @__PURE__ */ React15.createElement("div", { style: { display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8, gap: 12 } }, /* @__PURE__ */ React15.createElement("h2", { style: { margin: 0, fontSize: 20 } }, disc.title), /* @__PURE__ */ React15.createElement("div", { className: "langToggle" }, /* @__PURE__ */ React15.createElement("button", { className: lang === "en" ? "active" : "", onClick: () => setLang("en") }, "EN"), /* @__PURE__ */ React15.createElement("button", { className: lang === "he" ? "active" : "", onClick: () => setLang("he") }, "HE"))), /* @__PURE__ */ React15.createElement("p", { style: { marginTop: 6 } }, disc.greeting), disc.paras.map((tx, i) => /* @__PURE__ */ React15.createElement("p", { key: i, style: { margin: "10px 0" } }, tx)), /* @__PURE__ */ React15.createElement("label", { style: { display: "flex", alignItems: "flex-start", gap: 10, margin: "18px 0", cursor: "pointer", fontWeight: 700 } }, /* @__PURE__ */ React15.createElement("input", { type: "checkbox", checked: disclaimerChecked, onChange: (e) => setDisclaimerChecked(e.target.checked), style: { marginTop: 4 } }), /* @__PURE__ */ React15.createElement("span", null, disc.check)), /* @__PURE__ */ React15.createElement("button", { type: "button", className: "functionEditBtn", disabled: !disclaimerChecked, onClick: acceptDisclaimer, style: { opacity: disclaimerChecked ? 1 : 0.5, width: "100%" } }, disc.btn))), document.body), saveError && /* @__PURE__ */ React15.createElement("div", { className: "saveErrorBar", dir: APP_FRAME_DIR, role: "alert" }, /* @__PURE__ */ React15.createElement(AlertTriangle2, { size: 17, strokeWidth: 2.2 }), /* @__PURE__ */ React15.createElement("span", null, saveError), /* @__PURE__ */ React15.createElement("button", { type: "button", onClick: () => setSaveError(null), "aria-label": t.close }, "\u2715")), authNotice && /* @__PURE__ */ React15.createElement("div", { className: "authToast", dir: "ltr", role: "status" }, /* @__PURE__ */ React15.createElement(AlertTriangle2, { size: 17, strokeWidth: 2.2 }), /* @__PURE__ */ React15.createElement("span", null, "Sign in required \u2014 use the menu button to log in as Main Contractor or Client.")), createPortal(/* @__PURE__ */ React15.createElement(React15.Fragment, null, /* @__PURE__ */ React15.createElement("div", { className: `scrim ${menuOpen ? "open" : ""}`, dir: APP_FRAME_DIR, onClick: closeMenu }), /* @__PURE__ */ React15.createElement("aside", { className: `drawer ${menuOpen ? "open" : ""}`, dir: APP_FRAME_DIR, lang }, /* @__PURE__ */ React15.createElement("div", { className: "drawerHead" }, /* @__PURE__ */ React15.createElement("h3", null, menuView === "options" ? t.menu : menuView === "systemAdminMenu" ? t.systemAdmin.title : t.login.title), /* @__PURE__ */ React15.createElement("button", { className: "drawerClose", onClick: closeMenu, "aria-label": t.close }, /* @__PURE__ */ React15.createElement(X4, { size: 16, strokeWidth: 2 }))), menuView === "options" && /* @__PURE__ */ React15.createElement("div", { className: "drawerBody" }, isAuthenticated ? /* @__PURE__ */ React15.createElement(React15.Fragment, null, /* @__PURE__ */ React15.createElement("div", { className: "drawerSupport", style: { borderTop: "none", paddingTop: 0, marginTop: 0 } }, /* @__PURE__ */ React15.createElement(ShieldCheck, { size: 15, strokeWidth: 2 }), t.menuOptions[authRole === "contractor" ? "mainContractor" : authRole === "subcontractor" ? "subcontractor" : "client"]), /* @__PURE__ */ React15.createElement("div", { className: "drawerOption", onClick: goHome }, /* @__PURE__ */ React15.createElement(DashIcon, { size: 16, strokeWidth: 1.9 }), /* @__PURE__ */ React15.createElement("span", { style: { flex: 1, marginInline: 8 } }, isRTL ? "לוח הפרויקטים" : "Project board"), /* @__PURE__ */ React15.createElement(ChevronLeftRight, { isRTL })), appRole === "admin" && !teamMode && /* @__PURE__ */ React15.createElement("div", { className: "drawerSep" }), appRole === "admin" && !teamMode && /* @__PURE__ */ React15.createElement("div", { className: "drawerOption", onClick: () => openSystemAdminSection("projects") }, /* @__PURE__ */ React15.createElement(SettingsIcon, { size: 16, strokeWidth: 1.9 }), /* @__PURE__ */ React15.createElement("span", { style: { flex: 1, marginInline: 8 } }, isRTL ? "הגדרות פרויקט" : "Project settings"), /* @__PURE__ */ React15.createElement(ChevronLeftRight, { isRTL })), appRole === "admin" && !teamMode && /* @__PURE__ */ React15.createElement("div", { className: "drawerOption", onClick: () => openSystemAdminSection("users") }, /* @__PURE__ */ React15.createElement(Users2, { size: 16, strokeWidth: 1.9 }), /* @__PURE__ */ React15.createElement("span", { style: { flex: 1, marginInline: 8 } }, isRTL ? "הגדרת משתמשים" : "User settings"), /* @__PURE__ */ React15.createElement(ChevronLeftRight, { isRTL })), appRole === "admin" && !teamMode && /* @__PURE__ */ React15.createElement("div", { className: "drawerOption", onClick: () => openSystemAdminSection("libraries") }, /* @__PURE__ */ React15.createElement(DatabaseIcon, { size: 16, strokeWidth: 1.9 }), /* @__PURE__ */ React15.createElement("span", { style: { flex: 1, marginInline: 8 } }, isRTL ? "מאגרי מידע" : "Data libraries"), /* @__PURE__ */ React15.createElement(ChevronLeftRight, { isRTL })), appRole === "admin" && !teamMode && React15.createElement("div", { className: "drawerOption", onClick: () => openSystemAdminSection("printSettings") }, React15.createElement(Printer, { size: 16, strokeWidth: 1.9 }), React15.createElement("span", { style: { flex: 1, marginInline: 8 } }, isRTL ? "הגדרות הדפסת מסמכים" : "Document print settings"), React15.createElement(ChevronLeftRight, { isRTL })), appRole === "admin" && !teamMode && React15.createElement("div", { className: "drawerOption", onClick: () => openSystemAdminSection("apps") }, React15.createElement(SmartphoneIcon, { size: 16, strokeWidth: 1.9 }), React15.createElement("span", { style: { flex: 1, marginInline: 8 } }, isRTL ? "אפליקציות" : "Apps"), React15.createElement(ChevronLeftRight, { isRTL })), false && /* @__PURE__ */ React15.createElement("div", { className: "drawerOption", onClick: () => openSystemAdminSection("audit") }, /* @__PURE__ */ React15.createElement(FileCheck23, { size: 16, strokeWidth: 1.9 }), /* @__PURE__ */ React15.createElement("span", { style: { flex: 1, marginInline: 8 } }, isRTL ? "יומן אישורים" : "Acceptance log"), /* @__PURE__ */ React15.createElement(ChevronLeftRight, { isRTL })), false && /* @__PURE__ */ React15.createElement("div", { className: "drawerOption", onClick: () => openSystemAdminSection("branding") }, /* @__PURE__ */ React15.createElement(Palette, { size: 16, strokeWidth: 1.9 }), /* @__PURE__ */ React15.createElement("span", { style: { flex: 1, marginInline: 8 } }, isRTL ? "מיתוג וגוונים" : "Branding"), /* @__PURE__ */ React15.createElement(ChevronLeftRight, { isRTL })), /* @__PURE__ */ React15.createElement("div", { className: "drawerBottom" }, /* @__PURE__ */ React15.createElement("div", { className: "drawerOption", onClick: handleLogout }, /* @__PURE__ */ React15.createElement(LogOut, { size: 16, strokeWidth: 1.9 }), /* @__PURE__ */ React15.createElement("span", { style: { flex: 1, marginInline: 8 } }, t.admin.logout), /* @__PURE__ */ React15.createElement(ChevronLeftRight, { isRTL })))) : /* @__PURE__ */ React15.createElement("div", { className: "drawerOption", onClick: () => setMenuView("login-unified") }, t.login.title, /* @__PURE__ */ React15.createElement(ChevronLeftRight, { isRTL }))), menuView === "systemAdminMenu" && /* @__PURE__ */ React15.createElement("div", { className: "drawerBody" }, /* @__PURE__ */ React15.createElement(
+    }), showDisclaimer && /* @__PURE__ */ createPortal(React15.createElement("div", { className: "scrim open", style: { display: "flex", alignItems: "center", justifyContent: "center", zIndex: 650, padding: 20 } }, /* @__PURE__ */ React15.createElement("div", { dir: discDir, style: { background: "#fff", borderRadius: 14, padding: "22px 26px", maxWidth: 600, width: "94%", maxHeight: "86vh", overflowY: "auto", textAlign: discAlign, color: "#354d61", lineHeight: 1.7, boxShadow: "0 20px 60px " }, onClick: (e) => e.stopPropagation() }, /* @__PURE__ */ React15.createElement("div", { style: { display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8, gap: 12 } }, /* @__PURE__ */ React15.createElement("h2", { style: { margin: 0, fontSize: 20 } }, disc.title), /* @__PURE__ */ React15.createElement("div", { className: "langToggle" }, /* @__PURE__ */ React15.createElement("button", { className: lang === "en" ? "active" : "", onClick: () => setLang("en") }, "EN"), /* @__PURE__ */ React15.createElement("button", { className: lang === "he" ? "active" : "", onClick: () => setLang("he") }, "HE"))), /* @__PURE__ */ React15.createElement("p", { style: { marginTop: 6 } }, disc.greeting), disc.paras.map((tx, i) => /* @__PURE__ */ React15.createElement("p", { key: i, style: { margin: "10px 0" } }, tx)), /* @__PURE__ */ React15.createElement("label", { style: { display: "flex", alignItems: "flex-start", gap: 10, margin: "18px 0", cursor: "pointer", fontWeight: 700 } }, /* @__PURE__ */ React15.createElement("input", { type: "checkbox", checked: disclaimerChecked, onChange: (e) => setDisclaimerChecked(e.target.checked), style: { marginTop: 4 } }), /* @__PURE__ */ React15.createElement("span", null, disc.check)), /* @__PURE__ */ React15.createElement("button", { type: "button", className: "functionEditBtn", disabled: !disclaimerChecked, onClick: acceptDisclaimer, style: { opacity: disclaimerChecked ? 1 : 0.5, width: "100%" } }, disc.btn))), document.body), saveError && /* @__PURE__ */ React15.createElement("div", { className: "saveErrorBar", dir: APP_FRAME_DIR, role: "alert" }, /* @__PURE__ */ React15.createElement(AlertTriangle2, { size: 17, strokeWidth: 2.2 }), /* @__PURE__ */ React15.createElement("span", null, saveError), /* @__PURE__ */ React15.createElement("button", { type: "button", onClick: () => setSaveError(null), "aria-label": t.close }, "\u2715")), authNotice && /* @__PURE__ */ React15.createElement("div", { className: "authToast", dir: "ltr", role: "status" }, /* @__PURE__ */ React15.createElement(AlertTriangle2, { size: 17, strokeWidth: 2.2 }), /* @__PURE__ */ React15.createElement("span", null, "Sign in required \u2014 use the menu button to log in as Main Contractor or Client.")), createPortal(/* @__PURE__ */ React15.createElement(React15.Fragment, null, /* @__PURE__ */ React15.createElement("div", { className: `scrim ${menuOpen ? "open" : ""}`, dir: APP_FRAME_DIR, onClick: closeMenu }), /* @__PURE__ */ React15.createElement("aside", { className: `drawer ${menuOpen ? "open" : ""}`, dir: APP_FRAME_DIR, lang }, /* @__PURE__ */ React15.createElement("div", { className: "drawerHead" }, /* @__PURE__ */ React15.createElement("h3", null, menuView === "options" ? t.menu : menuView === "systemAdminMenu" ? t.systemAdmin.title : t.login.title), /* @__PURE__ */ React15.createElement("button", { className: "drawerClose", onClick: closeMenu, "aria-label": t.close }, /* @__PURE__ */ React15.createElement(X4, { size: 16, strokeWidth: 2 }))), menuView === "options" && /* @__PURE__ */ React15.createElement("div", { className: "drawerBody" }, isAuthenticated ? /* @__PURE__ */ React15.createElement(React15.Fragment, null, /* @__PURE__ */ React15.createElement("div", { className: "drawerSupport", style: { borderTop: "none", paddingTop: 0, marginTop: 0 } }, /* @__PURE__ */ React15.createElement(ShieldCheck, { size: 15, strokeWidth: 2 }), t.menuOptions[authRole === "contractor" ? "mainContractor" : authRole === "subcontractor" ? "subcontractor" : "client"]), /* @__PURE__ */ React15.createElement("div", { className: "drawerOption", onClick: goHome }, /* @__PURE__ */ React15.createElement(DashIcon, { size: 16, strokeWidth: 1.9 }), /* @__PURE__ */ React15.createElement("span", { style: { flex: 1, marginInline: 8 } }, isRTL ? "לוח הפרויקטים" : "Project board"), /* @__PURE__ */ React15.createElement(ChevronLeftRight, { isRTL })), appRole === "admin" && !teamMode && /* @__PURE__ */ React15.createElement("div", { className: "drawerSep" }), appRole === "admin" && !teamMode && /* @__PURE__ */ React15.createElement("div", { className: "drawerOption", onClick: () => openSystemAdminSection("projects") }, /* @__PURE__ */ React15.createElement(SettingsIcon, { size: 16, strokeWidth: 1.9 }), /* @__PURE__ */ React15.createElement("span", { style: { flex: 1, marginInline: 8 } }, isRTL ? "הגדרות פרויקט" : "Project settings"), /* @__PURE__ */ React15.createElement(ChevronLeftRight, { isRTL })), appRole === "admin" && !teamMode && /* @__PURE__ */ React15.createElement("div", { className: "drawerOption", onClick: () => openSystemAdminSection("users") }, /* @__PURE__ */ React15.createElement(Users2, { size: 16, strokeWidth: 1.9 }), /* @__PURE__ */ React15.createElement("span", { style: { flex: 1, marginInline: 8 } }, isRTL ? "הגדרת משתמשים" : "User settings"), /* @__PURE__ */ React15.createElement(ChevronLeftRight, { isRTL })), appRole === "admin" && !teamMode && /* @__PURE__ */ React15.createElement("div", { className: "drawerOption", onClick: () => openSystemAdminSection("libraries") }, /* @__PURE__ */ React15.createElement(DatabaseIcon, { size: 16, strokeWidth: 1.9 }), /* @__PURE__ */ React15.createElement("span", { style: { flex: 1, marginInline: 8 } }, isRTL ? "מאגרי מידע" : "Data libraries"), /* @__PURE__ */ React15.createElement(ChevronLeftRight, { isRTL })), appRole === "admin" && !teamMode && React15.createElement("div", { className: "drawerOption", onClick: () => openSystemAdminSection("printSettings") }, React15.createElement(Printer, { size: 16, strokeWidth: 1.9 }), React15.createElement("span", { style: { flex: 1, marginInline: 8 } }, isRTL ? "הגדרות הדפסת מסמכים" : "Document print settings"), React15.createElement(ChevronLeftRight, { isRTL })), /* 22.12.26 — her call: the apps are paused; the "Apps" screen is off the menu (code and settings kept). */ false && appRole === "admin" && !teamMode && React15.createElement("div", { className: "drawerOption", onClick: () => openSystemAdminSection("apps") }, React15.createElement(SmartphoneIcon, { size: 16, strokeWidth: 1.9 }), React15.createElement("span", { style: { flex: 1, marginInline: 8 } }, isRTL ? "אפליקציות" : "Apps"), React15.createElement(ChevronLeftRight, { isRTL })), false && /* @__PURE__ */ React15.createElement("div", { className: "drawerOption", onClick: () => openSystemAdminSection("audit") }, /* @__PURE__ */ React15.createElement(FileCheck23, { size: 16, strokeWidth: 1.9 }), /* @__PURE__ */ React15.createElement("span", { style: { flex: 1, marginInline: 8 } }, isRTL ? "יומן אישורים" : "Acceptance log"), /* @__PURE__ */ React15.createElement(ChevronLeftRight, { isRTL })), false && /* @__PURE__ */ React15.createElement("div", { className: "drawerOption", onClick: () => openSystemAdminSection("branding") }, /* @__PURE__ */ React15.createElement(Palette, { size: 16, strokeWidth: 1.9 }), /* @__PURE__ */ React15.createElement("span", { style: { flex: 1, marginInline: 8 } }, isRTL ? "מיתוג וגוונים" : "Branding"), /* @__PURE__ */ React15.createElement(ChevronLeftRight, { isRTL })), /* @__PURE__ */ React15.createElement("div", { className: "drawerBottom" }, /* @__PURE__ */ React15.createElement("div", { className: "drawerOption", onClick: handleLogout }, /* @__PURE__ */ React15.createElement(LogOut, { size: 16, strokeWidth: 1.9 }), /* @__PURE__ */ React15.createElement("span", { style: { flex: 1, marginInline: 8 } }, t.admin.logout), /* @__PURE__ */ React15.createElement(ChevronLeftRight, { isRTL })))) : /* @__PURE__ */ React15.createElement("div", { className: "drawerOption", onClick: () => setMenuView("login-unified") }, t.login.title, /* @__PURE__ */ React15.createElement(ChevronLeftRight, { isRTL }))), menuView === "systemAdminMenu" && /* @__PURE__ */ React15.createElement("div", { className: "drawerBody" }, /* @__PURE__ */ React15.createElement(
     "button",
     {
       className: "drawerAdminOption",

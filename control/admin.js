@@ -121,6 +121,7 @@ const L = {
   starNote: ["הערה שנכתבה בהפקת ה-Submittal", "Note written when the submittal was made"], noNote: ["לא נכתבה הערה.", "No note was written."],
   fullDesc: ["לחיצה מציגה את הסעיף המלא מכתב הכמויות", "Click to see the full BOQ line"],
   fullTitle: ["הסעיף המלא מכתב הכמויות", "The full BOQ line"],
+  newSub: ["יצירת Submittal לסעיף", "Create a submittal for this line"],
   cancel: ["סימון כסעיף שבוטל", "Mark the line as cancelled"], uncancel: ["ביטול הסימון: הסעיף פעיל", "Unmark: the line is active"],
   cancelled: ["סעיף בוטל", "Cancelled line"],
   marks: ["אפיונים", "types"], lines: ["סעיפים", "lines"], splitSum: ["סכום האפיונים", "Sum of the types"], splitQty: ["כמות לאפיון", "Quantity of this type"],
@@ -487,6 +488,33 @@ select.ctlIn{appearance:auto;padding:3px 2px;font-weight:500}
 .ctlGap.pos{color:#3f805d;font-weight:700}.ctlGap.neg{color:#b94a48;font-weight:700}.ctlGap.zero{color:#919191;font-weight:700}
 .ctlIco{border:none;background:transparent;cursor:pointer;color:var(--steel,#5b5e66);padding:2px;display:inline-flex;align-items:center;gap:2px;font:inherit;font-size:11.5px;transition:transform .18s}
 .ctlIco:hover{color:var(--bina-primary,#354d61);transform:scale(1.04)}
+.ctlRo{display:inline-block;padding:2px 4px;color:#5b5e66}
+.ctlVoNo{border:0;background:none;padding:0;cursor:pointer;color:var(--bina-primary,#354d61);text-decoration:underline dotted;text-underline-offset:3px;font:inherit}
+.ctlCmd{display:inline-flex;gap:2px}
+.ciSheet{background:#eef1f3;border-radius:14px;width:min(900px,96vw);max-height:94vh;display:flex;flex-direction:column;box-shadow:0 12px 40px rgba(0,0,0,.2)}
+.ciPage{background:#fff;margin:16px 16px 0;border:1.2px solid #354d61;border-radius:12px;padding:18px 20px;overflow-y:auto;font-size:13px;color:#2c3a46}
+.ciHdr{display:grid;grid-template-columns:1fr 1fr 1fr;align-items:center;border-bottom:2px solid #354d61;padding-bottom:10px;margin-bottom:6px}
+.ciNo{justify-self:start;border:1.2px solid #354d61;border-radius:8px;padding:6px 18px;text-align:center;line-height:1.35}
+.ciNo b{display:block;font-size:11.5px;color:#354d61}.ciNo span{display:block;font-size:16px;font-weight:700}.ciNo small{display:block;font-size:11px;color:#8a93a1}
+.ciTtl{text-align:center;font-size:22px;font-weight:700;color:#354d61}.ciTtl small{display:block;font-size:12px;font-weight:400;color:#6b7280}
+.ciLogo{justify-self:end;max-height:54px;max-width:180px}
+.ciBar{background:#354d61;color:#fff;text-align:center;font-weight:600;font-size:12.5px;padding:5px;margin-top:12px}
+.ciInfo,.ciPrice{width:100%;border-collapse:collapse}.ciInfo th,.ciInfo td,.ciPrice th,.ciPrice td{border:1px solid #d5dbe2;padding:5px 7px;vertical-align:middle}
+.ciInfo th{background:#e8ecef;width:16%;text-align:right;font-weight:600}.ciInfo td{text-align:center}
+.ciPrice th{background:#e8ecef;font-weight:600;font-size:12px}.ciPrice td{text-align:center}.ciPrice th.x,.ciPrice td.x{width:28px;border:0;background:#fff}
+.ciIn{width:100%;border:0;background:#f1f3f5;border-radius:6px;padding:6px 8px;font:inherit;color:#2c3a46;box-sizing:border-box}
+.ciIn.c{text-align:center}.ciIn:disabled{background:transparent;color:#2c3a46}
+.ciUp b{display:block;font-weight:600}.ciBase{display:flex;align-items:center;gap:4px;margin-top:3px;font-size:10.5px;color:#8a93a1}.ciBase .ciIn{padding:3px 5px;font-size:11.5px;width:70px}
+.ciBase label{display:inline-flex;align-items:center;gap:2px;white-space:nowrap}
+.ciSum{font-weight:600}.ciTot td{background:#eef1f3;font-weight:700;text-align:right}.ciTot td[dir=ltr]{text-align:center}
+.ciNotes{border:1px solid #d5dbe2;border-top:0;padding:8px 10px;display:grid;gap:6px}
+.ciNote{display:grid;grid-template-columns:22px 1fr 26px;align-items:center;gap:6px}.ciNote.doc{grid-template-columns:1fr 40% 26px}
+.ciAdd{justify-self:center;display:inline-flex;align-items:center;gap:4px;border:1px solid #dadada;background:#fff;border-radius:8px;padding:4px 14px;font:inherit;font-size:12px;cursor:pointer;margin:6px auto 0}
+.ciPrice + .ciAdd{display:flex}
+.ciHint{font-size:11px;color:#8a93a1;text-align:center;margin:6px 0 0}
+.ciBy{text-align:center;color:#6b7280;font-size:12px;margin-top:12px}
+.ciFoot{display:flex;justify-content:center;gap:8px;padding:12px 16px 14px;flex-wrap:wrap}
+.ciDel{color:#b94a48}
 .ctlScrim{position:fixed;inset:0;background:rgba(0,0,0,.35);display:flex;align-items:center;justify-content:center;z-index:200}
 .ctlModal{background:#fff;border-radius:16px;width:min(560px,94vw);max-height:80vh;display:flex;flex-direction:column;box-shadow:0 12px 40px rgba(0,0,0,.18)}
 .ctlModal h3{margin:0;padding:16px 18px 10px;font-size:18px;font-weight:600;text-align:center}
@@ -558,7 +586,7 @@ const WIDTH = {
 const soft = (hex, a) => { const n = parseInt(hex.slice(1), 16); const m = (v) => Math.round(255 - (255 - v) * a); return `rgb(${m((n >> 16) & 255)},${m((n >> 8) & 255)},${m(n & 255)})`; };
 const tint = (hex, a) => { const n = parseInt(hex.slice(1), 16); return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${a})`; };
 
-export function ControlTable({ projectId, projectName, currentEmail, isRTL = true, boqData, lliRows, sdRows, sdApprovals, submittals, submittalApprovals }) {
+export function ControlTable({ projectId, projectName, currentEmail, isRTL = true, boqData, lliRows, sdRows, sdApprovals, submittals, submittalApprovals, projectMarkup, printLogo, onCreateSubmittal }) {
   const he = isRTL !== false;
   const t = (k) => tr(L[k], he);
   const [doc, setDoc] = useState(null);
@@ -698,12 +726,37 @@ export function ControlTable({ projectId, projectName, currentEmail, isRTL = tru
   // running number of three digits, VO-08.001, VO-08.002 ... per chapter. Set
   // once when the row is opened and never reused, removed rows included.
   const voSeq = (v) => { const m = /\.(\d+)$/.exec(String(v.no || "")); return v.seq || (m ? +m[1] : 0); };
-  const addVo = (ch) => {
-    const id = uid();
+  // 22.12.26 — her final format: VO-99.<chapter>.<3 digits>. Older rows
+  // keep the number they were given (VO-08.001) and show as VO-99.08.001.
+  const nextVoNo = (ch) => {
     const seq = 1 + Object.values(doc.vos || {}).filter((v) => v.ch === ch).reduce((m, v) => Math.max(m, voSeq(v)), 0);
-    setRec("vos", id, "no", "VO-" + ch + "." + String(seq).padStart(3, "0"), { id, ch, no: null, seq });
-    setRec("vos", id, "status", "submitted");
+    return { seq, no: "VO-99." + ch + "." + String(seq).padStart(3, "0") };
   };
+  // 22.12.26 — "+" opens the change-instruction form; its values enter the
+  // table on the first save and are locked once the form is approved.
+  const [ciFor, setCiFor] = useState(null);
+  const saveCi = (form, total) => {
+    let id = ciFor.id;
+    if (!id) {
+      id = uid();
+      const { seq, no } = nextVoNo(ciFor.ch);
+      setRec("vos", id, "no", no, { id, ch: ciFor.ch, no: null, seq });
+      setRec("vos", id, "status", "submitted");
+      setCiFor({ ...ciFor, id });
+    }
+    setRec("vos", id, "form", form);
+    setRec("vos", id, "desc", String(form.subject || "").trim());
+    setRec("vos", id, "subDate", form.date || null);
+    setRec("vos", id, "reqAmt", total);
+  };
+  const approveCi = (on) => {
+    const v = (doc.vos || {})[ciFor.id];
+    if (!v || !v.form) return;
+    setRec("vos", v.id, "form", on
+      ? { ...v.form, approved: true, approvedAt: new Date().toISOString(), approvedBy: currentEmail || "" }
+      : { ...v.form, approved: false, approvedAt: null, approvedBy: null });
+  };
+  const addVo = (ch) => setCiFor({ id: null, ch });
   const removeRec = (part, id) => { if (typeof window !== "undefined" && !window.confirm(t("removeAsk"))) return; setRec(part, id, "removed", true); };
   const addNote = (code, text) => {
     const tx = String(text || "").trim();
@@ -953,17 +1006,21 @@ export function ControlTable({ projectId, projectName, currentEmail, isRTL = tru
     oQty: numIn("orders", o.id, "qty"),
     notes: noteBtns(null, "order:" + o.id),
   });
-  const voCells = (v) => ({
-    cmd: html`<button type="button" className="ctlIco" title=${t("remove")} onClick=${() => removeRec("vos", v.id)}><${Trash2} size=${14} /></button>`,
-    code: html`<span className="code">VO</span>`,
-    desc: textIn("vos", v.id, "desc"),
-    vNo: v.no ? html`<span className="code">${v.no}</span>` : dash,
+  const voCells = (v) => {
+    const lk = !!(v.form && v.form.approved);
+    const ro = (val) => (val == null || val === "" ? dash : html`<span className="ctlRo">${val}</span>`);
+    return {
+    cmd: html`<span className="ctlCmd"><button type="button" className="ctlIco" title="טופס הוראת השינוי" onClick=${() => setCiFor({ id: v.id, ch: v.ch })}><${FilePen} size=${14} /></button><button type="button" className="ctlIco" title=${t("remove")} onClick=${() => removeRec("vos", v.id)}><${Trash2} size=${14} /></button></span>`,
+    code: html`<span className="code">VO</span>${lk ? html` <${Lock} size=${11} />` : null}`,
+    desc: lk ? ro(v.desc) : textIn("vos", v.id, "desc"),
+    vNo: v.no ? html`<button type="button" className="ctlVoNo code" title="טופס הוראת השינוי" onClick=${() => setCiFor({ id: v.id, ch: v.ch })}>${voLabel(v.no)}</button>` : dash,
     sub: v.no ? pill(subMap["vo:" + v.no]) : dash,
-    vReq: dateIn("vos", v.id, "reqDate"), vSub: dateIn("vos", v.id, "subDate"),
-    vReqAmt: numIn("vos", v.id, "reqAmt"), vApprAmt: numIn("vos", v.id, "apprAmt"),
+    vReq: dateIn("vos", v.id, "reqDate"), vSub: lk ? ro(v.subDate) : dateIn("vos", v.id, "subDate"),
+    vReqAmt: lk ? ro(fmtNum(v.reqAmt)) : numIn("vos", v.id, "reqAmt"), vApprAmt: numIn("vos", v.id, "apprAmt"),
     vStatus: selectIn("vos", v.id, "status", VO_STATUS), vApprDate: dateIn("vos", v.id, "apprDate"),
     notes: noteBtns(null, "vo:" + v.id),
-  });
+    };
+  };
 
   const fzCls = (c) => (c in fz ? "fz" + (c === "img" ? " edge" : "") : "");
   const fzStyle = (c) => (c in fz ? { [he ? "right" : "left"]: fz[c] } : {});
@@ -1073,6 +1130,7 @@ export function ControlTable({ projectId, projectName, currentEmail, isRTL = tru
     if (f === "progress") return v + "%";
     if (MONEY_FIELDS.has(f)) return fmtMoney(v);
     if (f === "cancelled") return v ? t("cancelled") : (he ? "פעיל" : "Active");
+    if (f === "form") return v && typeof v === "object" ? (v.approved ? "טופס מאושר" : "טופס נשמר") + (v.subject ? ": " + v.subject : "") : String(v);
     if (f === "status") { const s = VO_STATUS.find((x) => x.key === v); return s ? (he ? s.he : s.en) : v; }
     if (HO_FIELDS.includes(f)) { const s = HO_STATUS.find((x) => x.key === v); return s ? (he ? s.he : s.en) : v; }
     if (f === "removed") return v ? "✓" : "—";
@@ -1128,6 +1186,13 @@ export function ControlTable({ projectId, projectName, currentEmail, isRTL = tru
           <button type="button" className="ctlBtn" onClick=${() => setNoteFor(null)}>${t("close")}</button>
         </div>
       </div></div>` : null}
+    ${ciFor ? html`<${CiSheet} key=${ciFor.id || "new"} he=${he} rec=${ciFor.id ? (doc.vos || {})[ciFor.id] : null}
+        no=${ciFor.id ? ((doc.vos || {})[ciFor.id] || {}).no : nextVoNo(ciFor.ch).no}
+        chName=${(() => { const c = (boqData && boqData.chapters || []).find((x) => String(x.code) === String(ciFor.ch)); return c ? c.code + " · " + (c.he || c.en || "") : ""; })()}
+        projectName=${projectName} markup=${projectMarkup} logo=${printLogo} email=${currentEmail}
+        onSave=${saveCi} onApprove=${() => approveCi(true)} onUnapprove=${() => approveCi(false)}
+        onDelete=${() => { setRec("vos", ciFor.id, "removed", true); setCiFor(null); }}
+        onClose=${() => setCiFor(null)} />` : null}
     ${descFor ? html`<div className="ctlScrim" onClick=${() => setDescFor(null)}>
       <div className="ctlModal" onClick=${(e) => e.stopPropagation()}>
         <h3>${t("fullTitle")}</h3><div className="sub code">${descFor.code}${descFor.unit ? " · " + descFor.unit : ""}${descFor.qty != null ? " · " + fmtNum(descFor.qty) : ""}</div>
@@ -1138,6 +1203,8 @@ export function ControlTable({ projectId, projectName, currentEmail, isRTL = tru
           <input className="ctlIn" dir="auto" style=${{ textAlign: "start" }} value=${rowOf(descFor.code).short || ""} placeholder=${shortOf(descFor).src === "own" ? "" : shortOf(descFor).text}
             onChange=${(e) => setField(descFor.code, "short", e.target.value)} />
           <div className="sm" style=${{ marginTop: 4, color: "#9a9da5", fontSize: 12 }}>${t("shortHint")}</div>
+          ${onCreateSubmittal ? html`<button type="button" className="ctlBtn" style=${{ marginTop: 10, marginInlineEnd: 8, fontWeight: 600, color: "#354D61" }}
+            onClick=${() => { const d = descFor; setDescFor(null); onCreateSubmittal({ code: d.code, text: (rowOf(d.code).short || shortOf(d).text || d.he || d.en || "") }); }}>+ ${t("newSub")}</button>` : null}
           <button type="button" className="ctlBtn" style=${{ marginTop: 10, color: rowOf(descFor.code).cancelled ? undefined : "#B94A48" }}
             onClick=${() => setField(descFor.code, "cancelled", rowOf(descFor.code).cancelled ? "" : true)}>${t(rowOf(descFor.code).cancelled ? "uncancel" : "cancel")}</button>
           ${(() => {
@@ -1193,4 +1260,140 @@ export function ControlTable({ projectId, projectName, currentEmail, isRTL = tru
         <div className="foot"><button type="button" className="ctlBtn" onClick=${() => setHistFor(null)}>${t("close")}</button></div>
       </div></div>` : null}
   </div>`;
+}
+
+// =============================================================================
+//  Change instruction form (22.12.2026, her calls):
+//    • filled in a popup laid out like the printed page, opened with the "+"
+//      on a chapter's change-order row in the changes tab;
+//    • its values go into the control table from the first save (number,
+//      subject, date, requested amount) and stay editable until the form is
+//      approved; approval locks them. Deleting is always possible;
+//    • numbered VO-99.<chapter>.<3 digits>, per chapter, never reused;
+//    • base price and the contractor's markup are typed here but are never
+//      printed: the page shows the unit price with the markup in it.
+// =============================================================================
+export const voLabel = (no) => {
+  const s = String(no || "");
+  const m = /^VO-(\d+)\.(\d+)$/.exec(s);
+  return m ? `VO-99.${m[1]}.${m[2]}` : s;
+};
+const CI_UNITS = ["יח'", "מ\"א", "מ\"ר", "מ\"ק", "קומפ'", "ק\"ג", "טון", "שעה"];
+const ciR = (n) => Math.round((Number(n) || 0) * 100) / 100;
+const ciUnitPrice = (l, markup) => ciR((Number(l.base) || 0) * (1 + (l.noMarkup ? 0 : (Number(markup) || 0)) / 100));
+const ciLineSum = (l, markup) => ciR((Number(l.qty) || 0) * ciUnitPrice(l, markup));
+export const ciTotal = (f, markup) => ciR(((f && f.lines) || []).reduce((s, l) => s + ciLineSum(l, markup), 0));
+const ciMoney = (n) => "₪" + Math.round(Number(n) || 0).toLocaleString("en-US");
+const ciDate = (d) => { const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(d || "")); return m ? `${m[3]}/${m[2]}/${m[1].slice(2)}` : ""; };
+const ciEsc = (s) => String(s == null ? "" : s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const ciNew = () => ({ id: uid() });
+
+export function ciPrintHtml({ no, form, projectName, markup, logo, by }) {
+  const f = form || {};
+  const lines = (f.lines || []).filter((l) => String(l.desc || "").trim() || Number(l.qty));
+  const notes = (f.notes || []).filter((n) => String(n.text || "").trim());
+  const docs = (f.docs || []).filter((d) => String(d.title || d.name || "").trim());
+  const now = new Date();
+  const stamp = `${String(now.getDate()).padStart(2, "0")}/${String(now.getMonth() + 1).padStart(2, "0")}/${now.getFullYear()}`;
+  const css = `@page{size:A4;margin:12mm}*{box-sizing:border-box}body{font-family:Rubik,"DM Sans",Arial,sans-serif;color:#2c3a46;margin:0;direction:rtl}
+.page{border:1.2px solid #354d61;border-radius:10px;padding:18px 20px;min-height:250mm}
+.hdr{display:grid;grid-template-columns:1fr 1fr 1fr;align-items:center;border-bottom:2px solid #354d61;padding-bottom:10px;margin-bottom:12px}
+.no{border:1.2px solid #354d61;border-radius:8px;text-align:center;padding:6px 10px;line-height:1.35;justify-self:start}.no b{display:block;font-size:11px}.no span{font-size:15px;font-weight:700}
+.ttl{text-align:center;font-size:20px;font-weight:700}.logo{justify-self:end;max-height:52px;max-width:170px}
+.bar{background:#354d61;color:#fff;text-align:center;font-weight:600;font-size:11.5px;padding:4px;margin-top:10px}
+table{width:100%;border-collapse:collapse;font-size:11px}td,th{border:1px solid #cfd6e0;padding:5px 8px}th{background:#e8ecef;font-weight:700}
+.info th{width:16%;text-align:right}.info td{text-align:center}.price th{text-align:center}.price td{text-align:center}.price td.d{text-align:right}
+.price tr.tot td{font-weight:700;background:#eef1f3}.notes{border:1px solid #cfd6e0;padding:8px 12px;font-size:11px;line-height:1.7}
+.by{text-align:center;color:#6b7280;font-size:10.5px;margin-top:10px}.foot{display:flex;justify-content:space-between;color:#9aa3ad;font-size:9px;margin-top:6px}`;
+  const rows = lines.map((l) => `<tr><td class="d">${ciEsc(l.desc)}</td><td>${ciEsc(l.unit)}</td><td>${ciEsc(l.qty)}</td><td><bdi dir="ltr">${ciMoney(ciUnitPrice(l, markup))}</bdi></td><td><bdi dir="ltr">${ciMoney(ciLineSum(l, markup))}</bdi></td><td>${ciEsc(l.remark)}</td></tr>`).join("");
+  return `<!doctype html><html lang="he" dir="rtl"><head><meta charset="utf-8"><title>${ciEsc(voLabel(no))}</title><style>${css}</style></head><body><div class="page">
+<div class="hdr"><div class="no"><b>מס' סעיף</b><span dir="ltr">${ciEsc(voLabel(no))}</span></div><div class="ttl">הוראת שינוי</div>${logo ? `<img class="logo" src="${ciEsc(logo)}">` : "<div></div>"}</div>
+<div class="bar">פרטי הפרויקט</div><table class="info"><tr><th>שם הפרויקט</th><td>${ciEsc(projectName)}</td><th>תאריך</th><td>${ciEsc(ciDate(f.date))}</td></tr><tr><th>נושא</th><td colspan="3">${ciEsc(f.subject)}</td></tr></table>
+${notes.length ? `<div class="bar">הערות</div><div class="notes">${notes.map((n, i) => `<div>${i + 1}. ${ciEsc(n.text)}</div>`).join("")}</div>` : ""}
+<div class="bar">טבלת תמחור</div><table class="price"><tr><th style="width:34%">תיאור</th><th>יחידת מידה</th><th>כמות</th><th>מחיר יחידה</th><th>סה"כ</th><th style="width:18%">הערות</th></tr>${rows}
+<tr class="tot"><td class="d" colspan="4">סה"כ מחיר לא כולל מע"מ</td><td><bdi dir="ltr">${ciMoney(ciTotal(f, markup))}</bdi></td><td></td></tr></table>
+${docs.length ? `<div class="bar">מסמכים מצורפים</div><table>${docs.map((d) => `<tr><td>${ciEsc(d.title)}</td><td style="width:40%;text-align:center">${ciEsc(d.name)}</td></tr>`).join("")}</table>` : ""}
+<div class="by">הופק ע"י: ${ciEsc(by || "")} · ${ciEsc(ciDate(f.date))}</div></div>
+<div class="foot"><span dir="ltr">${stamp}</span><span>הופק ע"י BiNA</span><span></span></div></body></html>`;
+}
+function ciPrint(o) {
+  const ifr = document.createElement("iframe");
+  ifr.style.cssText = "position:fixed;width:0;height:0;border:0;left:-9999px";
+  document.body.appendChild(ifr);
+  const d = ifr.contentDocument;
+  d.open(); d.write(ciPrintHtml(o)); d.close();
+  setTimeout(() => { try { ifr.contentWindow.focus(); ifr.contentWindow.print(); } catch (e) {} setTimeout(() => ifr.remove(), 4000); }, 500);
+}
+
+export function CiSheet({ he, no, chName, rec, projectName, markup, logo, email, onSave, onApprove, onUnapprove, onDelete, onClose }) {
+  const start = (rec && rec.form) || {
+    subject: (rec && rec.desc) || "", date: (rec && rec.subDate) || today(), requestedBy: "",
+    notes: [ciNew()], lines: [{ ...ciNew(), unit: CI_UNITS[0] }], docs: [],
+  };
+  const [f, setF] = useState(() => JSON.parse(JSON.stringify(start)));
+  const [dirty, setDirty] = useState(!rec);
+  const locked = !!(rec && rec.form && rec.form.approved);
+  const set = (k, v) => { setF({ ...f, [k]: v }); setDirty(true); };
+  const setIn = (k, i, field, v) => set(k, f[k].map((x, j) => (j === i ? { ...x, [field]: v } : x)));
+  const add = (k, seed) => set(k, (f[k] || []).concat([{ ...ciNew(), ...(seed || {}) }]));
+  const del = (k, i) => set(k, f[k].filter((_, j) => j !== i));
+  const total = ciTotal(f, markup);
+  const inp = (v, on, o = {}) => html`<input className=${"ciIn " + (o.cls || "")} dir=${o.dir || "auto"} value=${v ?? ""} disabled=${locked} placeholder=${o.ph || ""}
+      inputMode=${o.num ? "decimal" : undefined} onChange=${(e) => on(o.num ? e.target.value.replace(/[^\d.]/g, "") : e.target.value)} />`;
+  const ask = (msg) => typeof window === "undefined" || window.confirm(msg);
+  const close = () => { if (dirty && !locked && !ask("לסגור בלי לשמור?")) return; onClose(); };
+  return html`<div className="ctlScrim" onClick=${close}>
+    <div className="ciSheet" dir="rtl" onClick=${(e) => e.stopPropagation()}>
+      <div className="ciPage">
+        <div className="ciHdr">
+          <div className="ciNo"><b>מס' סעיף</b><span dir="ltr">${voLabel(no)}</span><small>${locked ? "מאושר" : rec ? "טיוטה" : "חדש"}</small></div>
+          <div className="ciTtl">הוראת שינוי<small>${chName || ""}</small></div>
+          ${logo ? html`<img className="ciLogo" src=${logo} alt="" />` : html`<div></div>`}
+        </div>
+        <div className="ciBar">פרטי הפרויקט</div>
+        <table className="ciInfo"><tbody>
+          <tr><th>שם הפרויקט</th><td>${projectName || ""}</td><th>תאריך</th><td>${locked ? ciDate(f.date) : html`<input className="ciIn" type="date" value=${f.date || ""} onChange=${(e) => set("date", e.target.value)} />`}</td></tr>
+          <tr><th>נושא</th><td colSpan="3">${inp(f.subject, (v) => set("subject", v), { ph: "נושא הוראת השינוי" })}</td></tr>
+        </tbody></table>
+        <div className="ciBar">הערות</div>
+        <div className="ciNotes">
+          ${(f.notes || []).map((n, i) => html`<div className="ciNote" key=${n.id}><span>${i + 1}.</span>${inp(n.text, (v) => setIn("notes", i, "text", v), { ph: "הערה" })}
+            ${locked ? null : html`<button type="button" className="ctlIco" title="מחיקת שורה" onClick=${() => del("notes", i)}><${Trash2} size=${13} /></button>`}</div>`)}
+          ${locked ? null : html`<button type="button" className="ciAdd" onClick=${() => add("notes")}><${Plus} size=${13} /> הערה</button>`}
+        </div>
+        <div className="ciBar">טבלת תמחור</div>
+        <table className="ciPrice"><thead><tr><th style=${{ width: "30%" }}>תיאור</th><th>יחידת מידה</th><th>כמות</th><th>מחיר יחידה</th><th>סה"כ</th><th style=${{ width: "17%" }}>הערות</th>${locked ? null : html`<th className="x"></th>`}</tr></thead>
+          <tbody>
+            ${(f.lines || []).map((l, i) => html`<tr key=${l.id}>
+              <td>${inp(l.desc, (v) => setIn("lines", i, "desc", v), { ph: "תיאור העבודה" })}</td>
+              <td><select className="ciIn" value=${l.unit || CI_UNITS[0]} disabled=${locked} onChange=${(e) => setIn("lines", i, "unit", e.target.value)}>${CI_UNITS.map((u) => html`<option key=${u} value=${u}>${u}</option>`)}</select></td>
+              <td>${inp(l.qty, (v) => setIn("lines", i, "qty", v), { num: true, dir: "ltr", cls: "c" })}</td>
+              <td className="ciUp"><b dir="ltr">${ciMoney(ciUnitPrice(l, markup))}</b>
+                <div className="ciBase" title="לא מודפס"><span>בסיס</span>${inp(l.base, (v) => setIn("lines", i, "base", v), { num: true, dir: "ltr", cls: "c" })}
+                  <label><input type="checkbox" checked=${!l.noMarkup} disabled=${locked} onChange=${(e) => setIn("lines", i, "noMarkup", !e.target.checked)} /> ${Number(markup) || 0}%</label></div></td>
+              <td dir="ltr" className="ciSum">${ciMoney(ciLineSum(l, markup))}</td>
+              <td>${inp(l.remark, (v) => setIn("lines", i, "remark", v))}</td>
+              ${locked ? null : html`<td className="x"><button type="button" className="ctlIco" title="מחיקת שורה" onClick=${() => del("lines", i)}><${Trash2} size=${13} /></button></td>`}
+            </tr>`)}
+            <tr className="ciTot"><td colSpan="4">סה"כ מחיר לא כולל מע"מ</td><td dir="ltr">${ciMoney(total)}</td><td colSpan=${locked ? 1 : 2}></td></tr>
+          </tbody></table>
+        ${locked ? null : html`<button type="button" className="ciAdd" onClick=${() => add("lines", { unit: CI_UNITS[0] })}><${Plus} size=${13} /> שורה</button>`}
+        <p className="ciHint">מחיר הבסיס ורווח הקבלן לא מודפסים. בדף המודפס מופיע מחיר היחידה בלבד.</p>
+        <div className="ciBar">מסמכים מצורפים</div>
+        <div className="ciNotes">
+          ${(f.docs || []).map((d, i) => html`<div className="ciNote doc" key=${d.id}>${inp(d.title, (v) => setIn("docs", i, "title", v), { ph: "שם המסמך" })}${inp(d.name, (v) => setIn("docs", i, "name", v), { ph: "שם הקובץ", dir: "ltr" })}
+            ${locked ? null : html`<button type="button" className="ctlIco" title="מחיקת שורה" onClick=${() => del("docs", i)}><${Trash2} size=${13} /></button>`}</div>`)}
+          ${locked ? null : html`<button type="button" className="ciAdd" onClick=${() => add("docs")}><${Plus} size=${13} /> מסמך</button>`}
+        </div>
+        <div className="ciBy">הופק ע"י: ${(rec && rec.form && rec.form.by) || email || ""}${locked && rec.form.approvedAt ? html` · אושר ${ciDate(rec.form.approvedAt)}${rec.form.approvedBy ? " ע\"י " + rec.form.approvedBy : ""}` : null}</div>
+      </div>
+      <div className="ciFoot">
+        ${locked ? null : html`<button type="button" className="ctlBtn ctlPrimary" disabled=${!String(f.subject || "").trim()} onClick=${() => { onSave({ ...f, by: (rec && rec.form && rec.form.by) || email || "" }, total); setDirty(false); }}>${rec ? "שמירה" : "שמירה והכנסה לטבלה"}</button>`}
+        ${rec && !locked ? html`<button type="button" className="ctlBtn" disabled=${dirty} title=${dirty ? "קודם שומרים" : ""} onClick=${() => { if (ask("לאשר את הטופס? הערכים בטבלת השליטה יינעלו.")) onApprove(); }}>אישור הטופס</button>` : null}
+        ${locked ? html`<button type="button" className="ctlBtn" onClick=${() => { if (ask("לבטל את האישור ולפתוח את הטופס לעריכה?")) onUnapprove(); }}>ביטול אישור</button>` : null}
+        <button type="button" className="ctlBtn" disabled=${!rec || dirty} onClick=${() => ciPrint({ no, form: f, projectName, markup, logo, by: (rec && rec.form && rec.form.by) || email })}>הדפסה</button>
+        ${rec ? html`<button type="button" className="ctlBtn ciDel" onClick=${() => { if (ask("למחוק את הוראת השינוי?")) onDelete(); }}>מחיקה</button>` : null}
+        <button type="button" className="ctlBtn" onClick=${close}>סגירה</button>
+      </div>
+    </div></div>`;
 }
