@@ -584,7 +584,7 @@ var CLIENT_CARDS = ["schedule", "rooms", "sd", "submittal", "lli"];
 // which they read and never edit (build 57). LEED is the administrator's.
 // (7.9.26)
 var CONTRACTOR_CARDS = CLIENT_CARDS.concat(["contacts", "rfi", "changeInstructions"]);
-var APP_BUILD = "21.12.2026 · build 366";
+var APP_BUILD = "22.12.2026 · build 367";
 // 28.8.26 — the frame does not move. Switching the language used to mirror the
 // whole site: the logo crossed to the other side, the menu button jumped, the
 // nine cards re-ordered themselves. Nothing about that is information — it is
@@ -2028,10 +2028,10 @@ var pdfViewer = `
            green, not yellow. Same weight as .sbRowNew and written after it, so
            it wins (7.9.26). */
         .sbTable tbody tr.sbLate td { background: #fae4e4; }
-        .sbTable tbody tr.sbWait td { background: #fdeed8; }
+        .sbTable tbody tr.sbWait td { background: #fdf6d3; }
         .sbTable tbody tr.sbOk td { background: #e3f3ea; }
         .sbTable tbody tr.sbLate:hover td { background: #f8d6d5; }
-        .sbTable tbody tr.sbWait:hover td { background: #fbe5c4; }
+        .sbTable tbody tr.sbWait:hover td { background: #fbefb8; }
         .sbTable tbody tr.sbOk:hover td { background: #d3ebde; }
         .lliTable .cRoom { width: 74px; text-align: center; }
         /* The grip's own column, at the outer edge of the table. */
@@ -3015,6 +3015,43 @@ var pdfViewer = `
         /* 06.11.26 — the row of tools (statuses, add row, Excel, PDF) keeps a
            clear space under the summary squares. */
         .sbSumBar ~ .lliBar { margin-top: 18px; }
+        .sbBoqPick { border: 0; background: none; padding: 2px 4px; border-radius: 6px; cursor: pointer; font: inherit; color: var(--ink); text-decoration: underline dotted #9aa5b1; text-underline-offset: 3px; }
+        .sbBoqPick:hover { background: #eef3f5; }
+        .sbBoqPick.none { color: #8a93a1; font-size: 12px; }
+        .sbMatchScrim { position: fixed; inset: 0; background: rgba(20,24,31,.35); z-index: 120; display: flex; align-items: center; justify-content: center; }
+        .sbMatch { background: #fff; border-radius: 12px; padding: 18px 20px; width: min(560px, 94vw); box-shadow: 0 10px 40px rgba(0,0,0,.18); display: grid; gap: 10px; }
+        .sbMatch h3 { margin: 0; font-size: 16px; }
+        .sbMatch label { display: grid; gap: 4px; font-size: 12.5px; font-weight: 600; color: #4b5563; }
+        .sbMatch select { padding: 8px 10px; border-radius: 8px; border: 0; background: #f1f3f5; font: inherit; font-weight: 400; color: var(--ink); }
+        .sbMatchWho { margin: 0; font-size: 12.5px; color: #6b7280; }
+        .sbMatchQ { margin: 4px 0 0; font-weight: 700; font-size: 13px; }
+        .sbMatchOpts { display: grid; gap: 6px; }
+        .sbMatchBtn { display: grid; gap: 2px; text-align: start; padding: 9px 12px; border-radius: 8px; border: 1px solid #dfe3e8; background: #fff; cursor: pointer; font: inherit; }
+        .sbMatchBtn:hover:not(:disabled) { border-color: var(--accent); background: #f4f8fa; }
+        .sbMatchBtn:disabled { opacity: .45; cursor: default; }
+        .sbMatchBtn span { font-size: 12px; color: #6b7280; }
+        .sbMatchFoot { display: flex; justify-content: flex-end; }
+        .sbMatch { width: min(720px, 96vw); max-height: 92vh; }
+        .sbMtSearch { padding: 8px 10px; border-radius: 8px; border: 0; background: #f1f3f5; font: inherit; }
+        .sbMtList { max-height: 46vh; overflow: auto; border: 1px solid #e5e7eb; border-radius: 8px; padding: 4px; display: grid; align-content: start; }
+        .sbMtCh { display: flex; gap: 6px; align-items: center; text-align: start; border: 0; background: #f4f6f8; padding: 7px 8px; border-radius: 6px; margin-top: 3px; cursor: pointer; font: inherit; font-size: 13px; color: var(--ink); }
+        .sbMtChev { display: inline-block; transition: transform .15s; color: #6b7280; }
+        [dir="rtl"] .sbMtChev { transform: scaleX(-1); }
+        .sbMtChev.on, [dir="rtl"] .sbMtChev.on { transform: rotate(90deg); }
+        .sbMtSub { padding: 6px 22px 2px; font-size: 12px; color: #4b5563; font-weight: 600; }
+        .sbMtLine { display: grid; grid-template-columns: 92px 1fr; gap: 8px; text-align: start; border: 0; background: none; padding: 5px 8px 5px 8px; padding-inline-start: 30px; border-radius: 6px; cursor: pointer; font: inherit; font-size: 12.5px; color: var(--ink); }
+        .sbMtLine b { font-weight: 600; color: #4b5563; }
+        .sbMtLine:hover { background: #f4f8fa; }
+        .sbMtLine.on { background: #e6eef2; box-shadow: inset 0 0 0 1px var(--accent); }
+        .sbGauge { display: flex; align-items: center; justify-content: center; gap: 28px; margin: 14px auto 6px; flex-wrap: wrap; }
+        .sbGaugeSvg { width: 190px; height: auto; display: block; }
+        .sbGaugePct { font-size: 22px; font-weight: 700; fill: var(--ink); }
+        .sbGaugeSub { font-size: 8.5px; fill: #6b7280; }
+        .sbGaugeLegend { display: grid; grid-template-columns: auto; gap: 4px; font-size: 12.5px; color: var(--ink); }
+        .sbGaugeRow { display: grid; grid-template-columns: 10px auto 34px; align-items: center; gap: 8px; }
+        .sbGaugeRow i { width: 10px; height: 10px; border-radius: 3px; display: block; }
+        .sbGaugeRow b { font-weight: 700; text-align: end; font-variant-numeric: tabular-nums; }
+        .sbGaugeRow.total { border-top: 1px solid #e5e7eb; padding-top: 4px; margin-top: 2px; }
         .dlFind { display: flex; justify-content: center; margin: 4px 0 12px; }
         .dlCatSecBody { padding: 4px 6px 12px; }
         .appsScreen { max-width: 640px; margin-inline: auto; }
@@ -23921,6 +23958,11 @@ function sbBoardRows(opts) {
     const attached = (code, node) => {
       const names = node ? [norm(boqText(node, "en")), norm(boqText(node, "he"))].filter(Boolean) : [];
       return mine.filter((s) => {
+        // 22.12.26 — matched to a line from the BOQ cell: inside the line's
+        // row, or a row of its own under the line, or in the line's
+        // sub-category (a row of its own, by number).
+        if (s.boqPlace === "in") return s.boqCode === code;
+        if (s.boqPlace === "under" || s.boqPlace === "sub") return false;
         // A submittal that was put on LLI from this board answers that LLI row (02.11.26).
         if (s.lliKey) return s.lliKey === code;
         if (s.boqCode) return s.boqCode === code;
@@ -23959,6 +24001,15 @@ function sbBoardRows(opts) {
           lines: perLine.length > 1 ? perLine : [],
           hits: uniq(attached(p.code, node).concat(perLine.flatMap((l) => l.hits))),
           ownMark: String(own.typeMark || "").trim(), ownDesc: String(own.desc || "").trim()
+        });
+        // 22.12.26 — the submittals matched "under the line": a row each, by
+        // number, right after the line.
+        const codes = [p.code].concat((p.items || []).map((it) => it.code));
+        const under = {};
+        mine.filter((x) => x.boqPlace === "under" && codes.indexOf(x.boqCode) >= 0 && !used[x.id])
+          .forEach((x) => { (under[String(x.seq)] = under[String(x.seq)] || []).push(x); });
+        Object.keys(under).sort((a, b) => (Number(a) || 0) - (Number(b) || 0)).forEach((k) => {
+          finish({ key: `${cat.key}:u:${p.code}:${k}`, cat, kind: "free", under: true, code: null, node: null, lines: [], hits: under[k], ownMark: "", ownDesc: "" });
         });
       });
     // The rows she added by hand on the ordering board and ticked SUB.
@@ -24040,7 +24091,7 @@ var SB_SUM_L = {
   missing: { en: "Not submitted", he: "\u05d8\u05e8\u05dd \u05d4\u05d5\u05d2\u05e9\u05d5" },
   total: { en: "Total", he: "\u05e1\u05d4\u05f4\u05db" }
 };
-var SB_SUM_BG = { approved: "#e3f3ea", waiting: "#fdeed8", returned: "#fae4e4", draft: "#eef0f3", missing: "#f3efea", total: "#e8f0f7" };
+var SB_SUM_BG = { approved: "#e3f3ea", waiting: "#fdf6d3", returned: "#fae4e4", draft: "#eef0f3", missing: "#f3efea", total: "#e8f0f7" };
 var SB_SUM_INK = { approved: "#3f805d", waiting: "#835d23", returned: "#b94a48", draft: "#5b6472", missing: "#6f6a61", total: "#4A6A84" };
 // Approved and awaiting are always shown, so the reader learns where to look;
 // the other three only when there is something in them.
@@ -24054,10 +24105,68 @@ function sbBoardSummary(rows, lang) {
     else if (r.status === "revise" || r.status === "rejected") c.returned++;
     else c.waiting++;
   });
-  const keys = ["approved", "waiting"].concat(["returned", "draft", "missing"].filter((k) => c[k] > 0));
+  // 22.12.26 — approved, awaiting, in preparation and not submitted always
+  // show (her list); returned only when there is one.
+  const keys = ["approved", "waiting"].concat(c.returned > 0 ? ["returned"] : []).concat(["draft", "missing"]);
   return keys
     .map((k) => ({ key: k, n: c[k], label: sbText(SB_SUM_L[k], lang), bg: SB_SUM_BG[k], ink: SB_SUM_INK[k] }))
     .concat([{ key: "total", n: (rows || []).length, label: sbText(SB_SUM_L.total, lang), bg: SB_SUM_BG.total, ink: SB_SUM_INK.total }]);
+}
+// 22.12.26 — her call: on the board the summary is one gauge, the BiNA half
+// circle, split by status, with a small legend of the colours and counts.
+// The workbook and the PDF keep the boxes of text.
+var SB_GAUGE_INK = { approved: "#3f805d", waiting: "#d4a72c", returned: "#b94a48", draft: "#8a93a1", missing: "#d9d4cc" };
+function SbGauge({ sum, lang }) {
+  const parts = (sum || []).filter((x) => x.key !== "total");
+  const totalRow = (sum || []).find((x) => x.key === "total") || { n: 0, label: "" };
+  const total = totalRow.n || 0;
+  const ok = (parts.find((x) => x.key === "approved") || { n: 0 }).n;
+  const R = 62, W = 13, cx = 80, cy = 74;
+  const pt = (f) => {
+    const a = Math.PI * (1 - f);
+    return [cx + R * Math.cos(a), cy - R * Math.sin(a)];
+  };
+  const arc = (f0, f1) => {
+    const [x0, y0] = pt(f0), [x1, y1] = pt(f1);
+    return `M ${x0.toFixed(2)} ${y0.toFixed(2)} A ${R} ${R} 0 0 1 ${x1.toFixed(2)} ${y1.toFixed(2)}`;
+  };
+  // The approved part starts on the right, where a Hebrew reader starts.
+  const segs = [];
+  let at = 0;
+  const shown = parts.filter((x) => x.n > 0);
+  const gap = shown.length > 1 ? 0.012 : 0;
+  shown.forEach((x) => {
+    const f = total ? x.n / total : 0;
+    const a0 = 1 - at - f + gap / 2, a1 = 1 - at - gap / 2;
+    if (a1 > a0) segs.push(sbH("path", { key: x.key, d: arc(a0, a1), stroke: SB_GAUGE_INK[x.key], strokeWidth: W, fill: "none", strokeLinecap: "butt" }));
+    at += f;
+  });
+  const pct = total ? Math.round((ok / total) * 100) : 0;
+  const he = lang === "he";
+  return sbH(
+    "div",
+    { className: "sbGauge", role: "status" },
+    sbH(
+      "svg",
+      { className: "sbGaugeSvg", viewBox: "0 0 160 86", "aria-hidden": true },
+      sbH("path", { d: arc(0, 1), stroke: "#eceef1", strokeWidth: W, fill: "none" }),
+      segs,
+      sbH("text", { x: cx, y: cy - 10, textAnchor: "middle", className: "sbGaugePct" }, `${pct}%`),
+      sbH("text", { x: cx, y: cy + 7, textAnchor: "middle", className: "sbGaugeSub" }, he ? `${ok} מתוך ${total} מאושרים` : `${ok} of ${total} approved`)
+    ),
+    sbH(
+      "div",
+      { className: "sbGaugeLegend" },
+      parts.map((x) => sbH(
+        "div",
+        { key: x.key, className: "sbGaugeRow" },
+        sbH("i", { style: { background: SB_GAUGE_INK[x.key] } }),
+        sbH("span", null, x.label),
+        sbH("b", null, x.n)
+      )),
+      sbH("div", { className: "sbGaugeRow total" }, sbH("i", null), sbH("span", null, totalRow.label), sbH("b", null, total))
+    )
+  );
 }
 function sbSummaryText(sum) {
   return (sum || []).map((x) => `${x.label}: ${x.n}`).join("   \u00b7   ");
@@ -24078,10 +24187,10 @@ var SB_BOARD_COLS = [
   // 07.11.26 — the category, beside the type mark: the one set on LLI.
   { key: "catCol", label: (lg) => sbText({ en: "Category", he: "\u05e7\u05d8\u05d2\u05d5\u05e8\u05d9\u05d4" }, lg), width: 12, kind: "text" },
   { key: "typeCol", label: (lg) => sbText(SB_L.typeCol, lg), width: 12, kind: "text" },
-  { key: "chkDesc", label: (lg) => sbText(SB_L.chkDesc, lg), width: 34, kind: "text" },
+  { key: "chkDesc", label: (lg) => sbText(SB_L.chkDesc, lg), width: 44, kind: "text" },
   // 22.10.26 — the model, right after the description.
   { key: "modelCol", label: (lg) => sbText({ en: "Model", he: "\u05d3\u05d2\u05dd" }, lg), width: 16, kind: "text" },
-  { key: "supplierCol", label: (lg) => sbText(SB_CONTRACTOR_L, lg), width: 18, kind: "text" },
+  // 22.12.26 — her call: the app-view column is off (the apps are paused).
   { key: "imgCol", label: (lg) => sbText(SB_PHOTO_L, lg), width: 20, kind: "text" },
   // Short titles, so the four narrow columns take as little room as they
   // can and the photo gets it (21.10.26).
@@ -24269,6 +24378,76 @@ function PickPasswordModal({ isRTL, email, onDone }) {
 // to land in the same place on a phone, on her screen and on the printed
 // sheet, and those are three different sizes. (7.9.26)
 // -----------------------------------------------------------------------------
+// 22.12.26 — her call: a click on the BOQ cell of a submittal matches it to a
+// line of the bill of quantities, and asks where it goes: inside the line's
+// row, a row of its own under the line, or in the line's sub-category.
+function SbBoqMatch({ boqData, lliRows, rec, lang, onPick, onClose }) {
+  const he = lang === "he";
+  // 22.12.26 — her call: the list opens like the control table (chapter,
+  // sub-chapter, lines), she picks the line, then where it goes.
+  const chapters = ((boqData || {}).chapters || []).filter((ch) => (ch.subs || []).some((sb) => (sb.items || []).length));
+  const start = String((rec && rec.boqCode) || "");
+  const [q, setQ] = useState6("");
+  const [code, setCode] = useState6(start);
+  const [open, setOpen] = useState6(() => {
+    const o = {};
+    chapters.forEach((c) => { if (start && start.indexOf(String(c.code) + ".") === 0) o[c.code] = true; });
+    return o;
+  });
+  const isNote = (it) => /^\u05d4\u05e2\u05e8/.test(String(it.unit || ""));
+  const norm = (t) => String(t || "").replace(/\s+/g, " ").trim();
+  const short = (t) => { const v = norm(t); return v.length > 90 ? v.slice(0, 90) + "\u2026" : v; };
+  const ql = norm(q).toLowerCase();
+  const hit = (it) => !ql || String(it.code).toLowerCase().indexOf(ql) >= 0 || norm(it.he || it.en).toLowerCase().indexOf(ql) >= 0;
+  let pick = null;
+  chapters.forEach((c) => (c.subs || []).forEach((sb) => (sb.items || []).forEach((it) => { if (it.code === code) pick = { it, sb, ch: c }; })));
+  const subCat = pick ? String(((lliRows || {})[pick.it.code] || {}).subCategory || "").trim() : "";
+  const subName = pick ? norm(pick.sb.he || pick.sb.en) : "";
+  const btn = (place, label, hint, disabled) => sbH("button", {
+    type: "button", className: "sbMatchBtn", disabled: !pick || disabled,
+    onClick: () => onPick(pick.it, place, place === "sub" ? (subCat || subName) : "")
+  }, sbH("b", null, label), sbH("span", null, hint));
+  const rows = [];
+  chapters.forEach((c) => {
+    const subs = (c.subs || []).map((sb) => ({ sb, items: (sb.items || []).filter((it) => !isNote(it) && hit(it)) })).filter((x) => x.items.length);
+    if (!subs.length) return;
+    const on = !!ql || !!open[c.code];
+    rows.push(sbH("button", { key: "c" + c.code, type: "button", className: "sbMtCh", onClick: () => setOpen({ ...open, [c.code]: !open[c.code] }) },
+      sbH("span", { className: `sbMtChev ${on ? "on" : ""}` }, "\u25b8"), sbH("b", { dir: "ltr" }, c.code), " ", short(c.he || c.en)));
+    if (!on) return;
+    subs.forEach(({ sb, items }) => {
+      rows.push(sbH("div", { key: "s" + c.code + sb.code, className: "sbMtSub" }, sbH("b", { dir: "ltr" }, sb.code), " ", short(sb.he || sb.en)));
+      items.forEach((it) => rows.push(sbH("button", {
+        key: "i" + it.code, type: "button", className: `sbMtLine ${code === it.code ? "on" : ""}`.trim(), title: norm(it.he || it.en),
+        onClick: () => setCode(it.code)
+      }, sbH("b", { dir: "ltr" }, it.code), sbH("span", null, short(it.he || it.en)))));
+    });
+  });
+  return createPortal(sbH(
+    "div",
+    { className: "sbMatchScrim", dir: he ? "rtl" : "ltr", onClick: (e) => { if (e.target === e.currentTarget) onClose(); } },
+    sbH(
+      "div",
+      { className: "sbMatch" },
+      sbH("h3", null, he ? "\u05e9\u05d9\u05d1\u05d5\u05e5 \u05dc\u05e1\u05e2\u05d9\u05e3 \u05d1\u05d8\u05d1\u05dc\u05ea \u05d4\u05e9\u05dc\u05d9\u05d8\u05d4" : "Place on a control table line"),
+      rec ? sbH("p", { className: "sbMatchWho" }, `${sbNumber(rec.category, rec.seq)} \u00b7 ${norm(rec.typeId || rec.itemDescription)}`) : null,
+      chapters.length
+        ? sbH(React15.Fragment, null,
+            sbH("input", { type: "search", className: "sbMtSearch", value: q, placeholder: he ? "\u05d7\u05d9\u05e4\u05d5\u05e9 \u05dc\u05e4\u05d9 \u05de\u05e1\u05e4\u05e8 \u05e1\u05e2\u05d9\u05e3 \u05d0\u05d5 \u05ea\u05d9\u05d0\u05d5\u05e8" : "Search by line number or text", onChange: (e) => setQ(e.target.value) }),
+            sbH("div", { className: "sbMtList" }, rows.length ? rows : sbH("p", { className: "sbMatchWho" }, he ? "\u05dc\u05d0 \u05e0\u05de\u05e6\u05d0 \u05e1\u05e2\u05d9\u05e3." : "No line found.")),
+            sbH("p", { className: "sbMatchQ" }, pick ? `${he ? "\u05dc\u05d0\u05df \u05dc\u05d4\u05db\u05e0\u05d9\u05e1 \u05d0\u05ea" : "Where does it go:"} ${pick.it.code}?` : (he ? "\u05d1\u05d7\u05e8\u05d9 \u05e1\u05e2\u05d9\u05e3 \u05d1\u05e8\u05e9\u05d9\u05de\u05d4" : "Pick a line in the list")),
+            sbH("div", { className: "sbMatchOpts" },
+              btn("in", he ? "\u05d1\u05ea\u05d5\u05da \u05e9\u05d5\u05e8\u05ea \u05d4\u05e1\u05e2\u05d9\u05e3" : "Inside the line's row", he ? "\u05d4\u05d4\u05d2\u05e9\u05d4 \u05e2\u05d5\u05e0\u05d4 \u05e2\u05dc \u05d4\u05e1\u05e2\u05d9\u05e3 \u05e2\u05e6\u05de\u05d5" : "The submittal answers the line itself"),
+              btn("under", he ? "\u05de\u05ea\u05d7\u05ea \u05dc\u05e1\u05e2\u05d9\u05e3" : "Under the line", he ? "\u05e9\u05d5\u05e8\u05d4 \u05de\u05e9\u05dc\u05d4 \u05de\u05ea\u05d7\u05ea \u05dc\u05e9\u05d5\u05e8\u05ea \u05d4\u05e1\u05e2\u05d9\u05e3" : "A row of its own under the line"),
+              btn("sub", he ? "\u05d1\u05ea\u05ea-\u05d4\u05e7\u05d8\u05d2\u05d5\u05e8\u05d9\u05d4 \u05e9\u05dc \u05d4\u05e1\u05e2\u05d9\u05e3" : "In the line's sub-category",
+                pick ? (subCat || subName || "\u2014") : (he ? "\u05ea\u05ea-\u05d4\u05e7\u05d8\u05d2\u05d5\u05e8\u05d9\u05d4 \u05e9\u05dc \u05d4\u05e1\u05e2\u05d9\u05e3" : "The line's sub-category"),
+                !(subCat || subName))))
+        : sbH("p", null, he ? "\u05d0\u05d9\u05df \u05db\u05ea\u05d1 \u05db\u05de\u05d5\u05d9\u05d5\u05ea \u05d1\u05e4\u05e8\u05d5\u05d9\u05e7\u05d8." : "The project has no BOQ."),
+      sbH("div", { className: "sbMatchFoot" },
+        sbH("button", { type: "button", className: "ghostBtn small", onClick: onClose }, he ? "\u05d1\u05d9\u05d8\u05d5\u05dc" : "Cancel"))
+    )
+  ), document.body);
+}
 function SubmittalFolder({
   category,
   categories,
@@ -24348,7 +24527,10 @@ function SubmittalFolder({
     bySec[r.disc].push(r);
   });
   const showBands = allMode || order.length > 1;
-  const ncols = SB_BOARD_COLS.length + 3 + (canEdit ? 1 : 0) + (canEdit && onChangeClientOff ? 1 : 0);
+  // 22.12.26 — her call: no AI and no floor column, and the "client /
+  // supervision" column that feeds the apps is off while the apps are paused.
+  onChangeClientOff = null;
+  const ncols = SB_BOARD_COLS.length + 1 + (canEdit ? 1 : 0);
   // 05.11.26 — the print V on every row, the rightmost column. Kept in a
   // module map as well, because the exports build their own rows.
   const [printOff, setPrintOffState] = useState6(() => ({ ...sbPrintOffMap }));
@@ -24451,6 +24633,8 @@ function SubmittalFolder({
   const tradeOf = (r) => (tradeFor ? tradeFor(r.cat.key) : "") || "";
   // The BOQ check of the row's submittal, opened from its icon (22.10.26).
   const [bqShow, setBqShow] = useState6(null);
+  const [boqPick, setBoqPick] = useState6(null);
+  const famIds = (rec) => (list || []).filter((x) => x.category === rec.category && String(x.seq) === String(rec.seq)).map((x) => x.id);
   const fmtSent = (s) => sbFmtDate((s.sent ? (s.sentAt || "").slice(0, 10) : "") || s.date);
   const chip = (st, rec) => sbH("span", { className: "sbStatus", style: { background: sbStatusColor(st) } }, sbStatusLabel(st, lang));
   // The buttons of a row, as a block of equal squares (21.10.26): the version
@@ -24494,7 +24678,7 @@ function SubmittalFolder({
             sbH(Plus2, { size: 13, strokeWidth: 2.4 }), " ", L("chkAdd")),
       sq("", he ? "פתיחה ועריכה" : "Open and edit", Pencil, () => rec && onOpen(rec), !rec),
       sq("", he ? "הדפסת הטופס" : "Print the form", Printer, () => rec && onPrint(rec), !rec),
-      sq("send", he ? "שליחה במייל לפיקוח" : "E-mail to the supervision", SendIcon2, () => rec && onSend(rec), !rec),
+      sq("send", he ? "סימון: נשלח לפיקוח" : "Mark as sent to the supervision", SendIcon2, () => rec && onSend(rec), !rec || rec.sent),
       rec
         ? sq("del", L("remove"), Trash2, () => onDelete(rec))
         : sq("del", L("removeRow"), Trash2, () => onRemoveChk && onRemoveChk(r.cat.key, r.code)),
@@ -24560,22 +24744,6 @@ function SubmittalFolder({
       "tr",
       { key: r.key, className: `${isNew ? "sbRowNew" : ""} ${tone} ${printOff[r.key] ? "prOff" : ""}`.trim() },
       prTd(r.key),
-      // AI: the check against the BOQ line, as an icon (22.10.26).
-      sbH(
-        "td",
-        { className: "sbAiCell" },
-        rec && rec.boqCheck
-          ? sbH("button", {
-              type: "button",
-              className: `sbAiMark ${rec.boqCheck.issues ? "warn" : "ok"}`,
-              title: rec.boqCheck.issues ? `${rec.boqCheck.issues} \u05e0\u05e7\u05d5\u05d3\u05d5\u05ea \u05dc\u05d1\u05d3\u05d9\u05e7\u05d4 \u05de\u05d5\u05dc \u05db\u05ea\u05d1 \u05d4\u05db\u05de\u05d5\u05d9\u05d5\u05ea` : "\u05ea\u05d5\u05d0\u05dd \u05dc\u05db\u05ea\u05d1 \u05d4\u05db\u05de\u05d5\u05d9\u05d5\u05ea",
-              onClick: () => setBqShow(rec.boqCheck)
-            }, rec.boqCheck.issues ? "\u26a0" : "\u2713")
-          : null
-      ),
-      // 07.11.26 — the floors this row is for (nothing picked: all floors).
-      sbH("td", { className: "sbFloorCell prKeep" },
-        sbH(FloorsPicker, { value: floorsOfRow(r), disabled: !canEdit, compact: true, onChange: (floors) => setRowMeta(r, { floors }) })),
       // The submittal's number and version; the arrow opens the others filed
       // on the same row.
       sbH(
@@ -24608,7 +24776,13 @@ function SubmittalFolder({
                 ...lli, [r.code]: { ...(lli[r.code] || {}), boqRef: boqRefStored(e.target.value) }
               })
             })
-          : sbH("span", { dir: "ltr" }, r.boq || "—"),
+          : canEdit && rec && onPatchMany
+            ? sbH("button", {
+                type: "button", dir: "ltr", className: `sbBoqPick ${r.boq ? "" : "none"}`.trim(),
+                title: he ? "\u05d4\u05ea\u05d0\u05de\u05d4 \u05dc\u05e1\u05e2\u05d9\u05e3 \u05d1\u05db\u05ea\u05d1 \u05d4\u05db\u05de\u05d5\u05d9\u05d5\u05ea" : "Match to a BOQ line",
+                onClick: () => setBoqPick(rec)
+              }, r.boq || (he ? "\u05dc\u05dc\u05d0 BOQ" : "No BOQ"))
+            : sbH("span", { dir: "ltr" }, r.boq || "—"),
         r.lines.length
           ? sbH("button", {
               type: "button", className: `sbRevToggle ${chkOpen ? "open" : ""}`, title: L("chkLines"),
@@ -24629,17 +24803,6 @@ function SubmittalFolder({
         warn ? sbH("span", { className: "sbChkWarn", title: warn }, "!") : null
       ),
       sbH("td", { className: "sbItemCell", dir: "ltr" }, r.model || "\u2014"),
-      // Which trades see this submittal in their app — the same list SD has
-      // (21.10.26).
-      sbH(
-        "td",
-        { className: "sbTradeCell" },
-        sbH(SubsTradePicker, {
-          value: subsOfRow(r),
-          disabled: !canEdit,
-          onChange: (next) => setRowMeta(r, { subs: next })
-        })
-      ),
       sbH("td", { className: "sbThumbCell" }, r.img ? sbH("img", { className: "sbThumb", src: r.img, alt: "" }) : sbH("span", { className: "sbChkDash" }, "—")),
       sbH("td", { dir: "ltr", className: "sbNarrow" }, rec ? fmtSent(rec) : "—"),
       sbH("td", { dir: "ltr", className: "sbNarrow" }, r.due ? sbFmtDate(r.due) : "—"),
@@ -24664,14 +24827,12 @@ function SubmittalFolder({
           "tr",
           { key: `${r.key}:l:${l.item.code}`, className: "sbChkLine" },
           prTd(null),
-          sbH("td", { className: "sbAiCell" }),
-          sbH("td", { className: "sbFloorCell" }),
           sbH("td", { className: "sbChkLineTag" }, li === 0 ? L("belongTo") : ""),
           sbH("td", { dir: "ltr", className: "sbChkCode" }, l.label),
           sbH("td", { className: "sbChkDesc", colSpan: 3, title: boqText(l.node, lang) },
             sbH("span", { className: "sbChkDescText" }, boqText(l.node, lang)),
             sbH("span", { className: `sbChkSpec ${eq ? "eq" : ""}` }, eq ? L("chkEquiv") : L("chkSpecific"))),
-          sbH("td", { colSpan: ncols - 7 })
+          sbH("td", { colSpan: ncols - 5 - (canEdit ? 1 : 0) })
         ));
       });
     }
@@ -24683,8 +24844,6 @@ function SubmittalFolder({
           "tr",
           { key: `${r.key}:v:${s.id}`, className: "sbRowOlder" },
           prTd(null),
-          sbH("td", { className: "sbAiCell" }),
-          sbH("td", { className: "sbFloorCell" }),
           sbH("td", { className: "sbNoCell" },
             sbH("span", { className: "sbNoMain" }, sbNumber(s.category, s.seq)),
             sbH("span", { className: "sbNoRev" }, `Rev.${(Number(s.rev) || 0) + 1}`)),
@@ -24693,7 +24852,6 @@ function SubmittalFolder({
           sbH("td", { className: "sbItemCell", dir: "auto" }, s.typeId || "—"),
           sbH("td", { className: "sbItemCell", dir: "auto" }, s.itemDescription || "—"),
           sbH("td", { className: "sbItemCell", dir: "ltr" }, s.modelCode || "\u2014"),
-          sbH("td", null, sbTradesLabel(s) || "—"),
           sbH("td", { className: "sbThumbCell" }, s.image && s.image.thumb ? sbH("img", { className: "sbThumb", src: s.image.thumb, alt: "" }) : sbH("span", { className: "sbChkDash" }, "—")),
           sbH("td", { dir: "ltr", className: "sbNarrow" }, fmtSent(s)),
           sbH("td", { dir: "ltr", className: "sbNarrow" }, s.requiredApprovalDate ? sbFmtDate(String(s.requiredApprovalDate).slice(0, 10)) : "—"),
@@ -24729,8 +24887,6 @@ function SubmittalFolder({
                   }
                 }, he ? "לקוח / פיקוח" : "Client / supervision");
               })() : null,
-              sbH("th", { className: "sbAiCell", title: "\u05d1\u05d3\u05d9\u05e7\u05ea AI \u05de\u05d5\u05dc \u05db\u05ea\u05d1 \u05d4\u05db\u05de\u05d5\u05d9\u05d5\u05ea" }, "AI"),
-              sbH("th", { className: "sbFloorCell" }, he ? "\u05e7\u05d5\u05de\u05d4" : "Floor"),
               // 05.11.26 — the column title is the switch: dark prints, faded
               // and struck through is left out. No tick beside it.
               SB_BOARD_COLS.map((c) => sbH(
@@ -24784,6 +24940,18 @@ function SubmittalFolder({
             he ? "החזרת סעיפים" : "Restore lines"
           )
         )
+      : null,
+    boqPick
+      ? sbH(SbBoqMatch, {
+          boqData, lliRows, rec: boqPick, lang,
+          onClose: () => setBoqPick(null),
+          onPick: (it, place, subCat) => {
+            const next = { boqCode: it.code, boqText: String(it.he || it.en || ""), boqPlace: place };
+            if (place === "sub") next.subCategory = subCat;
+            onPatchMany(famIds(boqPick), next);
+            setBoqPick(null);
+          }
+        })
       : null,
     restoreAsk && canEdit
       ? sbH(RestoreRowsAsk, {
@@ -25134,11 +25302,10 @@ function SubmittalCard({
     commit((list || []).map((x) => (x.id === s.id
       ? { ...x, sent: true, sentAt: now, date: now.slice(0, 10), aiLearnedAt: x.aiOriginal && !x.aiLearnedAt ? now : x.aiLearnedAt }
       : x)));
-    // A new tab, so the board stays where it is. ("noopener" would make
-    // window.open return nothing and hide whether the tab opened.)
-    const w = window.open(href, "_blank");
-    if (w) { try { w.opener = null; } catch (e) {} }
-    else { try { window.location.href = href; } catch (e) {} }
+    // 22.12.26 — her call: sending only marks the submittal as sent to the
+    // supervision (the row turns yellow). No mail and no WhatsApp opens. The
+    // compose link above is kept for the day she wants it back.
+    void href;
   };
   // Back to a draft: sent by mistake, or not sent after all (21.10.26).
   const unsend = (s) => {
@@ -25787,16 +25954,7 @@ function SubmittalCard({
     ),
     // 25.10.26 — the summary, between the disciplines and the table: the same
     // numbers the workbook and the PDF print under their title.
-    sbH(
-      "div",
-      { className: "sbSumBar", role: "status" },
-      summaryOf(lang).map((x) => sbH(
-        "div",
-        { key: x.key, className: `sbSumBox ${x.key}`, style: { background: x.bg, color: x.ink } },
-        sbH("b", null, x.n),
-        sbH("span", null, x.label)
-      ))
-    ),
+    sbH(SbGauge, { sum: summaryOf(lang), lang }),
     // What the toolbar has open is what is exported.
     canEdit
       ? sbH(
