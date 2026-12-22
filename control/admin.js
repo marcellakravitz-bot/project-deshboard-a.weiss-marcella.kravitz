@@ -497,10 +497,10 @@ select.ctlIn{appearance:auto;padding:3px 2px;font-weight:500}
 .ciSheet{background:#eef1f3;border-radius:14px;width:min(900px,96vw);max-height:94vh;display:flex;flex-direction:column;box-shadow:0 12px 40px rgba(0,0,0,.2)}
 .ciPage{background:#fff;margin:16px 16px 0;border:1.2px solid #354d61;border-radius:12px;padding:18px 20px;overflow-y:auto;font-size:13px;color:#2c3a46}
 .ciHdr{display:grid;grid-template-columns:1fr 1fr 1fr;align-items:center;border-bottom:2px solid #354d61;padding-bottom:10px;margin-bottom:6px}
-.ciNo{justify-self:start;border:1.2px solid #354d61;border-radius:8px;padding:6px 18px;text-align:center;line-height:1.35}
+.ciNo{justify-self:end;border:1.2px solid #354d61;border-radius:8px;padding:6px 18px;text-align:center;line-height:1.35}
 .ciNo b{display:block;font-size:11.5px;color:#354d61}.ciNo span{display:block;font-size:16px;font-weight:700}.ciNo small{display:block;font-size:11px;color:#8a93a1}
 .ciTtl{text-align:center;font-size:22px;font-weight:700;color:#354d61}.ciTtl small{display:block;font-size:12px;font-weight:400;color:#6b7280}
-.ciLogo{justify-self:end;max-height:54px;max-width:180px}
+.ciLogo{justify-self:start;max-height:54px;max-width:180px}
 .ciBar{background:#354d61;color:#fff;text-align:center;font-weight:600;font-size:12.5px;padding:5px;margin-top:12px}
 .ciInfo,.ciPrice{width:100%;border-collapse:collapse}.ciInfo th,.ciInfo td,.ciPrice th,.ciPrice td{border:1px solid #d5dbe2;padding:5px 7px;vertical-align:middle}
 .ciInfo th{background:#e8ecef;width:16%;text-align:right;font-weight:600}.ciInfo td{text-align:center}
@@ -589,7 +589,7 @@ const WIDTH = {
 const soft = (hex, a) => { const n = parseInt(hex.slice(1), 16); const m = (v) => Math.round(255 - (255 - v) * a); return `rgb(${m((n >> 16) & 255)},${m((n >> 8) & 255)},${m(n & 255)})`; };
 const tint = (hex, a) => { const n = parseInt(hex.slice(1), 16); return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${a})`; };
 
-export function ControlTable({ projectId, projectName, currentEmail, isRTL = true, boqData, lliRows, sdRows, sdApprovals, submittals, submittalApprovals, projectMarkup, printLogo, onCreateSubmittal }) {
+export function ControlTable({ projectId, projectName, currentEmail, isRTL = true, boqData, lliRows, sdRows, sdApprovals, submittals, submittalApprovals, projectMarkup, printLogo, printShell, onCreateSubmittal }) {
   const he = isRTL !== false;
   const t = (k) => tr(L[k], he);
   const [doc, setDoc] = useState(null);
@@ -1190,7 +1190,7 @@ export function ControlTable({ projectId, projectName, currentEmail, isRTL = tru
           <button type="button" className="ctlBtn" onClick=${() => setNoteFor(null)}>${t("close")}</button>
         </div>
       </div></div>` : null}
-    ${ciFor ? html`<${CiSheet} key=${ciFor.id || "new"} he=${he} rec=${ciFor.id ? (doc.vos || {})[ciFor.id] : null}
+    ${ciFor ? html`<${CiSheet} key=${ciFor.id || "new"} he=${he} shell=${printShell} rec=${ciFor.id ? (doc.vos || {})[ciFor.id] : null}
         no=${ciFor.id ? ((doc.vos || {})[ciFor.id] || {}).no : nextVoNo(ciFor.ch).no}
         chName=${(() => { const c = (boqData && boqData.chapters || []).find((x) => String(x.code) === String(ciFor.ch)); return c ? c.code + " · " + (c.he || c.en || "") : ""; })()}
         projectName=${projectName} markup=${projectMarkup} logo=${printLogo} email=${currentEmail}
@@ -1292,33 +1292,53 @@ const ciDate = (d) => { const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(d || ""
 const ciEsc = (s) => String(s == null ? "" : s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const ciNew = () => ({ id: uid() });
 
-export function ciPrintHtml({ no, form, projectName, markup, logo, by }) {
+// 22.12.26 — one format: the change instruction prints on the same house
+// paper as the submittal (frame, colour, footer, three-part stamp, from
+// "הגדרות הדפסת מסמכים"), with the same header: logo on the start side, title
+// in the middle, number box on the end side. `shell` comes from the dashboard;
+// without it (tests) the sheet is drawn with the plain defaults.
+export function ciPrintHtml({ no, form, projectName, markup, logo, by, shell }) {
   const f = form || {};
   const lines = (f.lines || []).filter((l) => String(l.desc || "").trim() || Number(l.qty));
   const notes = (f.notes || []).filter((n) => String(n.text || "").trim());
   const docs = (f.docs || []).filter((d) => String(d.title || d.name || "").trim());
   const now = new Date();
   const stamp = `${String(now.getDate()).padStart(2, "0")}/${String(now.getMonth() + 1).padStart(2, "0")}/${now.getFullYear()}`;
-  const css = `@page{size:A4;margin:12mm}*{box-sizing:border-box}body{font-family:Rubik,"DM Sans",Arial,sans-serif;color:#2c3a46;margin:0;direction:rtl}
-.page{border:1.2px solid #354d61;border-radius:10px;padding:18px 20px;min-height:250mm}
-.hdr{display:grid;grid-template-columns:1fr 1fr 1fr;align-items:center;border-bottom:2px solid #354d61;padding-bottom:10px;margin-bottom:12px}
-.no{border:1.2px solid #354d61;border-radius:8px;text-align:center;padding:6px 10px;line-height:1.35;justify-self:start}.no b{display:block;font-size:11px}.no span{font-size:15px;font-weight:700}
-.ttl{text-align:center;font-size:20px;font-weight:700}.logo{justify-self:end;max-height:52px;max-width:170px}
-.bar{background:#354d61;color:#fff;text-align:center;font-weight:600;font-size:11.5px;padding:4px;margin-top:10px}
-table{width:100%;border-collapse:collapse;font-size:11px}td,th{border:1px solid #cfd6e0;padding:5px 8px}th{background:#e8ecef;font-weight:700}
-.info th{width:16%;text-align:right}.info td{text-align:center}.price th{text-align:center}.price td{text-align:center}.price td.d{text-align:right}
-.price tr.tot td{font-weight:700;background:#eef1f3}.notes{border:1px solid #cfd6e0;padding:8px 12px;font-size:11px;line-height:1.7}
-.by{text-align:center;color:#6b7280;font-size:10.5px;margin-top:10px}.foot{display:flex;justify-content:space-between;color:#9aa3ad;font-size:9px;margin-top:6px}`;
+  const sh = shell || {};
+  const accent = (sh.brand && sh.brand.accent) || "#354d61";
+  const lblBg = /^#[0-9a-f]{6}$/i.test(accent) ? `${accent}1f` : "#e8ecef";
+  const logoSrc = logo || (sh.brand && sh.brand.logoUrl) || "";
+  const css = `${sh.sheetCss ? sh.sheetCss({ landscape: false, accent }) : "@page{size:A4;margin:12mm}*{box-sizing:border-box}.page{border:1.5px solid " + accent + ";border-radius:12px;padding:18px 20px}"}
+body{font-family:'DM Sans',Rubik,Arial,sans-serif;color:#1e2c38;margin:0;direction:rtl;font-size:10px}
+.hdr{display:flex;align-items:center;gap:12px;border-bottom:2px solid ${accent};padding:4px 0 12px;margin-bottom:4px;min-height:76px}
+.hdr .side{width:168px;flex:0 0 168px;display:flex;align-items:center}.hdr .logo{max-height:56px;max-width:168px;object-fit:contain}
+.hdr .mid{flex:1;text-align:center}.hdr .ttl{font-size:18px;font-weight:800;color:${accent};letter-spacing:.6px}
+.hdr .no{width:168px;flex:0 0 168px;border:1px solid ${accent};border-radius:6px;padding:7px 10px;text-align:center}
+.hdr .no b{display:block;font-size:9px;color:${accent};letter-spacing:.4px}.hdr .no span{font-size:12px;font-weight:800}
+.bar{background:${accent};color:#fff;text-align:center;font-weight:700;font-size:9.5px;letter-spacing:.5px;padding:2px 0;margin:7px 0 0}
+table{width:100%;border-collapse:collapse;font-size:11px}td,th{border:1px solid #cfd6e0;padding:3px 7px;height:17px}th{background:${lblBg};font-weight:700}
+.info th{width:17%;text-align:right;white-space:nowrap}.info td{text-align:center}.price th{text-align:center}.price td{text-align:center}.price td.d{text-align:right}
+.price tr.tot td{font-weight:700;background:${lblBg}}.notes{border:1px solid #cfd6e0;padding:6px 10px;font-size:11px;line-height:1.6}
+.by{text-align:center;color:#6b7280;font-size:10px;margin-top:10px}.foot{display:flex;justify-content:space-between;color:#9aa3ad;font-size:9px;margin-top:6px}
+.footTxt{font-size:9px;color:#6b7280;text-align:center;white-space:pre-line;margin-bottom:5px}`;
   const rows = lines.map((l) => `<tr><td class="d">${ciEsc(l.desc)}</td><td>${ciEsc(l.unit)}</td><td>${ciEsc(l.qty)}</td><td><bdi dir="ltr">${ciMoney(ciUnitPrice(l, markup))}</bdi></td><td><bdi dir="ltr">${ciMoney(ciLineSum(l, markup))}</bdi></td><td>${ciEsc(l.remark)}</td></tr>`).join("");
-  return `<!doctype html><html lang="he" dir="rtl"><head><meta charset="utf-8"><title>${ciEsc(voLabel(no))}</title><style>${css}</style></head><body><div class="page">
-<div class="hdr"><div class="no"><b>מס' סעיף</b><span dir="ltr">${ciEsc(voLabel(no))}</span></div><div class="ttl">הוראת שינוי</div>${logo ? `<img class="logo" src="${ciEsc(logo)}">` : "<div></div>"}</div>
+  return `<!doctype html><html lang="he" dir="rtl"><head><meta charset="utf-8"><title>${ciEsc(voLabel(no))}</title><style>${css}</style></head><body>${ciWrap(sh, stamp, `
+<div class="hdr"><div class="side">${logoSrc ? `<img class="logo" src="${ciEsc(logoSrc)}" alt="">` : ""}</div><div class="mid"><div class="ttl">הוראת שינוי</div></div><div class="no"><b>מס' סעיף</b><span dir="ltr">${ciEsc(voLabel(no))}</span></div></div>
 <div class="bar">פרטי הפרויקט</div><table class="info"><tr><th>שם הפרויקט</th><td>${ciEsc(projectName)}</td><th>תאריך</th><td>${ciEsc(ciDate(f.date))}</td></tr><tr><th>נושא</th><td colspan="3">${ciEsc(f.subject)}</td></tr></table>
 ${notes.length ? `<div class="bar">הערות</div><div class="notes">${notes.map((n, i) => `<div>${i + 1}. ${ciEsc(n.text)}</div>`).join("")}</div>` : ""}
 <div class="bar">טבלת תמחור</div><table class="price"><tr><th style="width:34%">תיאור</th><th>יחידת מידה</th><th>כמות</th><th>מחיר יחידה</th><th>סה"כ</th><th style="width:18%">הערות</th></tr>${rows}
 <tr class="tot"><td class="d" colspan="4">סה"כ מחיר לא כולל מע"מ</td><td><bdi dir="ltr">${ciMoney(ciTotal(f, markup))}</bdi></td><td></td></tr></table>
 ${docs.length ? `<div class="bar">מסמכים מצורפים</div><table>${docs.map((d) => `<tr><td>${ciEsc(d.title)}</td><td style="width:40%;text-align:center">${ciEsc(d.name)}</td></tr>`).join("")}</table>` : ""}
-<div class="by">הופק ע"י: ${ciEsc(by || "")} · ${ciEsc(ciDate(f.date))}</div></div>
-<div class="foot"><span dir="ltr">${stamp}</span><span>הופק ע"י BiNA</span><span></span></div></body></html>`;
+<div class="by">הופק ע"י: ${ciEsc(by || "")} · ${ciEsc(ciDate(f.date))}</div>`)}</body></html>`;
+}
+// The sheet around the form: the dashboard's house paper when it is handed in,
+// else a plain frame with the same three-part stamp.
+function ciWrap(sh, stamp, inner) {
+  const stamp3 = `<span><bdi dir="ltr">${stamp}</bdi></span><span>הופק ע"י BiNA</span><span><bdi dir="ltr">1/1</bdi></span>`;
+  const b = sh.brand || {};
+  const foot = `${b.footerText ? `<div class="footTxt">${ciEsc(b.footerText)}</div>` : ""}${b.footerImg ? `<div class="footImg"><img src="${b.footerImg}" alt=""></div>` : ""}`;
+  if (sh.staticPage) return sh.staticPage(inner, { flow: true, stampHtml: stamp3, footHtml: foot });
+  return `<div class="page">${inner}</div><div class="foot">${stamp3}</div>`;
 }
 function ciPrint(o) {
   const ifr = document.createElement("iframe");
@@ -1329,7 +1349,7 @@ function ciPrint(o) {
   setTimeout(() => { try { ifr.contentWindow.focus(); ifr.contentWindow.print(); } catch (e) {} setTimeout(() => ifr.remove(), 4000); }, 500);
 }
 
-export function CiSheet({ he, no, chName, rec, projectName, markup, logo, email, onSave, onApprove, onUnapprove, onDelete, onClose }) {
+export function CiSheet({ he, no, chName, rec, projectName, markup, logo, shell, email, onSave, onApprove, onUnapprove, onDelete, onClose }) {
   const start = (rec && rec.form) || {
     subject: (rec && rec.desc) || "", date: (rec && rec.subDate) || today(), requestedBy: "",
     notes: [ciNew()], lines: [{ ...ciNew(), unit: CI_UNITS[0] }], docs: [],
@@ -1350,9 +1370,9 @@ export function CiSheet({ he, no, chName, rec, projectName, markup, logo, email,
     <div className="ciSheet" dir="rtl" onClick=${(e) => e.stopPropagation()}>
       <div className="ciPage">
         <div className="ciHdr">
-          <div className="ciNo"><b>מס' סעיף</b><span dir="ltr">${voLabel(no)}</span><small>${locked ? "מאושר" : rec ? "טיוטה" : "חדש"}</small></div>
-          <div className="ciTtl">הוראת שינוי<small>${chName || ""}</small></div>
           ${logo ? html`<img className="ciLogo" src=${logo} alt="" />` : html`<div></div>`}
+          <div className="ciTtl">הוראת שינוי<small>${chName || ""}</small></div>
+          <div className="ciNo"><b>מס' סעיף</b><span dir="ltr">${voLabel(no)}</span><small>${locked ? "מאושר" : rec ? "טיוטה" : "חדש"}</small></div>
         </div>
         <div className="ciBar">פרטי הפרויקט</div>
         <table className="ciInfo"><tbody>
@@ -1395,7 +1415,7 @@ export function CiSheet({ he, no, chName, rec, projectName, markup, logo, email,
         ${locked ? null : html`<button type="button" className="ctlBtn ctlPrimary" disabled=${!String(f.subject || "").trim()} onClick=${() => { onSave({ ...f, by: (rec && rec.form && rec.form.by) || email || "" }, total); setDirty(false); }}>${rec ? "שמירה" : "שמירה והכנסה לטבלה"}</button>`}
         ${rec && !locked ? html`<button type="button" className="ctlBtn" disabled=${dirty} title=${dirty ? "קודם שומרים" : ""} onClick=${() => { if (ask("לאשר את הטופס? הערכים בטבלת השליטה יינעלו.")) onApprove(); }}>אישור הטופס</button>` : null}
         ${locked ? html`<button type="button" className="ctlBtn" onClick=${() => { if (ask("לבטל את האישור ולפתוח את הטופס לעריכה?")) onUnapprove(); }}>ביטול אישור</button>` : null}
-        <button type="button" className="ctlBtn" disabled=${!rec || dirty} onClick=${() => ciPrint({ no, form: f, projectName, markup, logo, by: (rec && rec.form && rec.form.by) || email })}>הדפסה</button>
+        <button type="button" className="ctlBtn" disabled=${!rec || dirty} onClick=${() => ciPrint({ no, form: f, projectName, markup, logo, shell, by: (rec && rec.form && rec.form.by) || email })}>הדפסה</button>
         ${rec ? html`<button type="button" className="ctlBtn ciDel" onClick=${() => { if (ask("למחוק את הוראת השינוי?")) onDelete(); }}>מחיקה</button>` : null}
         <button type="button" className="ctlBtn" onClick=${close}>סגירה</button>
       </div>

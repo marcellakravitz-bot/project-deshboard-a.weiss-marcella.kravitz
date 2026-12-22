@@ -584,7 +584,7 @@ var CLIENT_CARDS = ["schedule", "rooms", "sd", "submittal", "lli"];
 // which they read and never edit (build 57). LEED is the administrator's.
 // (7.9.26)
 var CONTRACTOR_CARDS = CLIENT_CARDS.concat(["contacts", "rfi", "changeInstructions"]);
-var APP_BUILD = "22.12.2026 · build 369";
+var APP_BUILD = "22.12.2026 · build 370";
 // 28.8.26 — the frame does not move. Switching the language used to mirror the
 // whole site: the logo crossed to the other side, the menu button jumped, the
 // nine cards re-ordered themselves. Nothing about that is information — it is
@@ -9655,6 +9655,9 @@ function CardView({
     boqData, lliRows, sdRows, sdApprovals, submittals, submittalApprovals,
     // 22.12.26 — the change-instruction form is filled from the control table.
     projectMarkup, printLogo: (printBrand && printBrand.logoUrl) || DEFAULT_BRAND_LOGO_URL,
+    // 22.12.26 — one format: the change instruction prints on the same house
+    // paper as the submittal.
+    printShell: { brand: printBrand, sheetCss: printSheetCss, staticPage: printStaticPage },
     // 22.12.26 — her call: the control table is the centre; a submittal for a
     // line is opened from the line itself.
     onCreateSubmittal: (p) => { window.__awSubPreset = p; window.dispatchEvent(new CustomEvent("aw:open-card", { detail: { key: "submittal" } })); } })), isTasks && appRole === "admin" && React14.createElement(React14.Suspense, { fallback: "\u2026" }, React14.createElement(TasksLazy, {
