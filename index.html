@@ -584,7 +584,7 @@ var CLIENT_CARDS = ["schedule", "rooms", "sd", "submittal", "lli"];
 // which they read and never edit (build 57). LEED is the administrator's.
 // (7.9.26)
 var CONTRACTOR_CARDS = CLIENT_CARDS.concat(["contacts", "rfi", "changeInstructions"]);
-var APP_BUILD = "23.12.2026 · build 371";
+var APP_BUILD = "23.12.2026 · build 372";
 // 28.8.26 — the frame does not move. Switching the language used to mirror the
 // whole site: the logo crossed to the other side, the menu button jumped, the
 // nine cards re-ordered themselves. Nothing about that is information — it is
@@ -2643,8 +2643,10 @@ var pdfViewer = `
         .sdTable .cDate { width: 118px; }
         .sdTable .cFile { width: 104px; }
         .sdTable .cUpd { width: 92px; text-align: center; }
-        .sdTable .cAct { width: 64px; }
-        .sdTable .cMark { width: 80px; }
+        .sdTable .cAct { width: 68px; }
+        .sdTable .cMark { width: 120px; }
+        .sdTable .cImg { width: 104px; text-align: center; }
+        .sdTable .cImg .sbThumb { max-width: 92px; max-height: 72px; }
         .sdTable td > input.lliIn, .sdTable td > select.lliIn, .sdTable .cCat .lliIn { width: 100%; box-sizing: border-box; min-width: 0; }
         /* 06.11.26 — every field on the row is white, the ones kept from LLI
            included; only a row left out of the print is light grey (her rule). */
@@ -9650,6 +9652,13 @@ function CardView({
     });
     if (changed) onChangeSubmittals(next);
   } : null;
+  // 23.12.26 — code of a line -> the picture on its newest submittal that has one.
+  const sbPictures = {};
+  if (isSd) (submittals || []).slice().sort((a, b) => (Number(a && a.rev) || 0) - (Number(b && b.rev) || 0)).forEach((x) => {
+    const t = x && x.image && x.image.thumb;
+    if (!t || x.boqPlace === "under" || x.boqPlace === "sub") return;
+    [x.boqCode, x.lliKey].forEach((c) => { if (c) sbPictures[c] = t; });
+  });
   const isMarcella = cardKey === "marcella";
   const isSubs = cardKey === "subs";
   const isRejects = cardKey === "rejects";
@@ -9736,7 +9745,7 @@ function CardView({
     // draft of the same line too. A submittal already sent keeps its folder:
     // its number was issued in it.
     onCategoryEverywhere: catEverywhere ? (code, category, subCategory) => catEverywhere(code, category, subCategory, "lli") : null,
-    sentCodes: (submittals || []).reduce((m, x) => { if (x && x.sent) { if (x.boqCode) m[x.boqCode] = true; if (x.lliKey) m[x.lliKey] = true; } return m; }, {}) }), isSd && /* @__PURE__ */ React14.createElement(SdCard, { appIsRTL: isRTL, boqData, boqFlags, rows: sdRows, onChangeRows: onChangeSdRows, canEdit, projectId: project.id, projectName: project.name, printBrand, lliRows, contacts, contactsCatalog, viewerRole, approvals: sdApprovals, onChangeApprovals: onChangeSdApprovals, currentEmail, userPerms, onChangeBoardCats, onRestoreEverywhere: appRole === "admin" ? onRestoreEverywhere : null, onCategoryEverywhere: catEverywhere ? (code, category, subCategory) => catEverywhere(code, category, subCategory, "sd") : null }), isRfi && /* @__PURE__ */ React14.createElement(RfiCard, { appIsRTL: isRTL, rows: rfiRows, onChangeRows: onChangeRfiRows, canEdit, projectId: project.id, projectName: project.name, printBrand, boqData, scheduleData, currentEmail, onAddToChangeInstructions }), isMarcella && /* @__PURE__ */ React14.createElement(MarcellaCard, { appIsRTL: isRTL, rows: marcellaRows, onChangeRows: onChangeMarcellaRows, canEdit: marcellaCanEdit, projectId: project.id, projectName: project.name, currentEmail }), isCi && /* @__PURE__ */ React14.createElement(ChangeInstructionsCard, { appIsRTL: isRTL, rows: ciRows, onChangeRows: onChangeCiRows, queue: ciQueue, onChangeQueue: onChangeCiQueue, canEdit: ciCanEdit, projectId: project.id, projectName: project.name, printBrand, boqData, projectMarkup, currentEmail }), isContacts && appRole !== "admin" && /* @__PURE__ */ React14.createElement(ContactsCard, { contacts, catalog: contactsCatalog, viewerRole, projectName: project.name, printBrand, appIsRTL: isRTL, contractorAccent }), isContacts && appRole === "admin" && React14.createElement(React14.Suspense, { fallback: "\u2026" }, React14.createElement(FacilityLazy, {
+    sentCodes: (submittals || []).reduce((m, x) => { if (x && x.sent) { if (x.boqCode) m[x.boqCode] = true; if (x.lliKey) m[x.lliKey] = true; } return m; }, {}) }), isSd && /* @__PURE__ */ React14.createElement(SdCard, { pictures: sbPictures, appIsRTL: isRTL, boqData, boqFlags, rows: sdRows, onChangeRows: onChangeSdRows, canEdit, projectId: project.id, projectName: project.name, printBrand, lliRows, contacts, contactsCatalog, viewerRole, approvals: sdApprovals, onChangeApprovals: onChangeSdApprovals, currentEmail, userPerms, onChangeBoardCats, onRestoreEverywhere: appRole === "admin" ? onRestoreEverywhere : null, onCategoryEverywhere: catEverywhere ? (code, category, subCategory) => catEverywhere(code, category, subCategory, "sd") : null }), isRfi && /* @__PURE__ */ React14.createElement(RfiCard, { appIsRTL: isRTL, rows: rfiRows, onChangeRows: onChangeRfiRows, canEdit, projectId: project.id, projectName: project.name, printBrand, boqData, scheduleData, currentEmail, onAddToChangeInstructions }), isMarcella && /* @__PURE__ */ React14.createElement(MarcellaCard, { appIsRTL: isRTL, rows: marcellaRows, onChangeRows: onChangeMarcellaRows, canEdit: marcellaCanEdit, projectId: project.id, projectName: project.name, currentEmail }), isCi && /* @__PURE__ */ React14.createElement(ChangeInstructionsCard, { appIsRTL: isRTL, rows: ciRows, onChangeRows: onChangeCiRows, queue: ciQueue, onChangeQueue: onChangeCiQueue, canEdit: ciCanEdit, projectId: project.id, projectName: project.name, printBrand, boqData, projectMarkup, currentEmail }), isContacts && appRole !== "admin" && /* @__PURE__ */ React14.createElement(ContactsCard, { contacts, catalog: contactsCatalog, viewerRole, projectName: project.name, printBrand, appIsRTL: isRTL, contractorAccent }), isContacts && appRole === "admin" && React14.createElement(React14.Suspense, { fallback: "\u2026" }, React14.createElement(FacilityLazy, {
     projectId: project.id, project, projectName: project.name, currentEmail,
     contactsNode: contactsEditorNode || React14.createElement(ContactsCard, { contacts, catalog: contactsCatalog, viewerRole, projectName: project.name, printBrand, appIsRTL: isRTL, contractorAccent }),
     contactsExportNode: React14.createElement(ContactsCard, { exportOnly: true, contacts, catalog: contactsCatalog, viewerRole, projectName: project.name, printBrand, appIsRTL: isRTL, contractorAccent }),
@@ -13820,7 +13829,9 @@ function LliCard({ appIsRTL, boqData, boqFlags, onChangeBoqFlags, rows, onChange
       });
     } catch (e) {}
   });
-  const COLS = canEdit ? 12 : 8;
+  // 23.12.26 — 11, not 12: the APP column is hidden (22.12), and a chapter row
+  // that spans a hidden column leaves an empty strip at the end of the table.
+  const COLS = canEdit ? 11 : 8;
   // 30.11.26 — the submittals of every product, read the way the submittal
   // board reads them: its rows by BOQ code, or the records filed on the code.
   const sbOn = !!(canEdit && sbProps);
@@ -16210,7 +16221,7 @@ function SdFileView({ list, saveName, isRTL, onClose, onRemove, keepFirst }) {
       list.length > 1 ? sbH("div", { className: "sdViewTabs" }, list.map((f, k) => sbH("button", { key: k, type: "button", className: `sdViewTab ${k === i ? "on" : ""}`.trim(), title: f.name || "", onClick: () => setAt(k) },
         `${k + 1}. ${f.name || ""}`))) : null)), document.body);
 }
-function SdCard({ appIsRTL, boqData, boqFlags, rows, onChangeRows, canEdit, projectId, projectName, printBrand, lliRows, contacts, contactsCatalog, viewerRole, approvals, onChangeApprovals, currentEmail, userPerms, onChangeBoardCats, onRestoreEverywhere, onCategoryEverywhere, headless, bridge }) {
+function SdCard({ appIsRTL, boqData, boqFlags, rows, onChangeRows, canEdit, projectId, projectName, printBrand, lliRows, contacts, contactsCatalog, viewerRole, approvals, onChangeApprovals, currentEmail, userPerms, onChangeBoardCats, onRestoreEverywhere, onCategoryEverywhere, pictures, headless, bridge }) {
   // 28.8.26 — no local override. The language button in the top bar is the only
   // one, and every screen follows it.
   const lang = appIsRTL ? "he" : "en";
@@ -16253,7 +16264,7 @@ function SdCard({ appIsRTL, boqData, boqFlags, rows, onChangeRows, canEdit, proj
   const [xlsAsk, setXlsAsk] = useState6(false);
   // 05.11.26 — which columns print: the column titles are the switches.
   // Kept in this browser.
-  const SD_COL_KEYS = ["section", "category", "typeMark", "desc", "qty", "dueAt", "toClient", "status"];
+  const SD_COL_KEYS = ["section", "category", "typeMark", "desc", "image", "qty", "dueAt", "toClient", "status"];
   const [sdHide, setSdHide] = useState6(() => {
     try { const v = JSON.parse(window.localStorage.getItem("aw.sdHide") || "[]"); return Array.isArray(v) ? v : []; } catch (e) { return []; }
   });
@@ -16377,6 +16388,14 @@ function SdCard({ appIsRTL, boqData, boqFlags, rows, onChangeRows, canEdit, proj
   // 07.11.26 — LLI's mark and description are the default; once she edits
   // them on SD (markOwn / descOwn), SD keeps its own and LLI is not changed.
   const markOf = (r, v) => (v.markOwn ? String(v.typeMark || "") : (lliMarkOf(r) || String(v.typeMark || "")));
+  // 23.12.26 — the product's picture: the one on LLI, else the one on its submittal.
+  const picOf = (r) => {
+    const own = ((lliRows || {})[r.code] || {}).image;
+    if (own) return own;
+    const m = pictures || {};
+    const codes = [r.code].concat(((r.product || {}).items || []).map((it) => it.code));
+    return codes.map((c) => m[c]).find(Boolean) || null;
+  };
   const descOf = (r, v) => (v.descOwn ? (v.desc || "") : (lliDescOf(r) || v.desc || r.title));
   // 06.11.26 — the client / supervision see an SD row when "צפייה אפליקציה"
   // has them ticked; rows never set keep the old show tick.
@@ -16529,16 +16548,17 @@ function SdCard({ appIsRTL, boqData, boqFlags, rows, onChangeRows, canEdit, proj
   const exportGrid = (audience) => {
     const yn = (v, at) => (v ? `${L("yes")}${at ? ` · ${sbFmtDate(String(at).slice(0, 10))}` : ""}` : L("no"));
     const head = [
-      L("section"), L("category"), L("typeMark"), L("desc"), L("qty"),
+      L("section"), L("category"), L("typeMark"), L("desc"), sbText(SB_PHOTO_L, lang), L("qty"),
       L("dueAt"), L("toClient"), L("status")
     ];
-    const widths = [15, 13, 12, 38, 12, 13, 17, 20];
-    const types = ["text", "text", "text", "text", "number", "date", "text", "text"];
+    const widths = [15, 13, 12, 38, 20, 12, 13, 17, 20];
+    const types = ["text", "text", "text", "text", "text", "number", "date", "text", "text"];
     const cat2 = (k) => {
       const c = boardCategoryOf(k);
       return c ? sbText(c, lang) : "";
     };
     const body = [];
+    const imgs = [];
     // The colour of a row, in the fan we already use: green for approved and
     // approved-as-noted, orange for submitted, red for a drawing whose due date
     // has passed and is still not in. Nothing else is coloured (29.8.26).
@@ -16559,6 +16579,7 @@ function SdCard({ appIsRTL, boqData, boqFlags, rows, onChangeRows, canEdit, proj
         const done = !!ap || SD_DONE.indexOf(v.status) >= 0;
         const approvedOn = (ap && ap.approvedAt) || v.approvedAt || "";
         tone.push(sdDueTone(v, done));
+        imgs.push(picOf(r));
         sumKeys.push(sdSumKey(r));
         // 05.11.26 — what the row is grouped under on paper, both ways.
         catSecs.push(cat2(r.category) || (lang === "he" ? "ללא תחום" : "Other"));
@@ -16571,6 +16592,7 @@ function SdCard({ appIsRTL, boqData, boqFlags, rows, onChangeRows, canEdit, proj
           cat2(r.category),
           markOf(r, v),
           descOf(r, v),
+          "",
           // The number is wrapped in a directional isolate so that in a Hebrew
           // sheet it still comes before its unit and not after it.
           r.qty == null ? "" : `\u2066${r.qty}\u2069${r.unit ? ` ${boqUnit(r.unit, lang)}` : ""}`,
@@ -16581,7 +16603,7 @@ function SdCard({ appIsRTL, boqData, boqFlags, rows, onChangeRows, canEdit, proj
         ]);
       });
     });
-    return { head, body, widths, types, tone, keys: SD_COL_KEYS.slice(), catSecs, catRank, chSecs, chRank, sumKeys };
+    return { head, body, widths, types, tone, keys: SD_COL_KEYS.slice(), imgs, imgCol: SD_COL_KEYS.indexOf("image"), catSecs, catRank, chSecs, chRank, sumKeys };
   };
   const exportTitle = () => `${projectName || ""}`.trim() || L("title");
   const exportSub = () => `${L("title")} · ${sbFmtDate(new Date().toISOString().slice(0, 10))}`;
@@ -16601,11 +16623,12 @@ function SdCard({ appIsRTL, boqData, boqFlags, rows, onChangeRows, canEdit, proj
     if (!g.body.length) { setExportNote(L("nothingToExport")); return; }
     setExportNote(null);
     const byBoq = H.order === "boq";
-    const O = boardOrderBy({ body: g.body, tone: g.tone }, byBoq ? g.chSecs : g.catSecs, byBoq ? g.chRank : g.catRank);
+    const O = boardOrderBy({ body: g.body, imgs: g.imgs, tone: g.tone }, byBoq ? g.chSecs : g.catSecs, byBoq ? g.chRank : g.catRank);
     const res = await boardExportXlsx({
       title: H.title, subtitle: [H.subtitle, H.date].filter((x) => String(x || "").trim()).join(" \u00b7 "), sheetName: "SD",
       fileName: boardFileName(projectName, "SD", "xlsx"),
       head: g.head, body: O.body, sections: O.sections, toneRows: H.tones === false ? null : O.tone, widths: g.widths, colTypes: g.types,
+      imgCol: g.imgCol, imgs: O.imgs,
       summary: sdSummary(g.sumKeys, lang),
       accent: (printBrand || {}).accent, isRTL
     });
@@ -16620,7 +16643,7 @@ function SdCard({ appIsRTL, boqData, boqFlags, rows, onChangeRows, canEdit, proj
     const g = sbDropCols(exportGrid(audience), sdHide);
     if (!g.body.length) { setExportNote(L("nothingToExport")); return; }
     const byBoq = H.order === "boq";
-    const O = boardOrderBy({ body: g.body, tone: g.tone }, byBoq ? g.chSecs : g.catSecs, byBoq ? g.chRank : g.catRank);
+    const O = boardOrderBy({ body: g.body, imgs: g.imgs, tone: g.tone }, byBoq ? g.chSecs : g.catSecs, byBoq ? g.chRank : g.catRank);
     const keep = audience === "client"
       ? sdClientKeys.map((k) => g.head.indexOf(L(k))).filter((i) => i >= 0)
       : g.head.map((_, i) => i);
@@ -16633,6 +16656,7 @@ function SdCard({ appIsRTL, boqData, boqFlags, rows, onChangeRows, canEdit, proj
       body: O.body.map((row) => keep.map((i) => row[i])),
       widths: keep.map((i) => g.widths[i]),
       toneRows: H.tones === false ? null : O.tone,
+      imgCol: g.imgCol != null && keep.indexOf(g.imgCol) >= 0 ? keep.indexOf(g.imgCol) : null, imgs: O.imgs, imgH: 48,
       sections: O.secs,
       summary: sdSummary(g.sumKeys, printLang === "en" ? "en" : "he"),
       // The drawings report keeps its printed-on stamp; only the ordering
@@ -16855,6 +16879,7 @@ function SdCard({ appIsRTL, boqData, boqFlags, rows, onChangeRows, canEdit, proj
                 thS("category", "cCat", L("category")),
                 thS("typeMark", "cMark", L("typeMark")),
                 thS("desc", "cDesc", L("desc")),
+                thS("image", "cImg", sbText(SB_PHOTO_L, lang)),
                 thS("qty", "cQty", isRTL ? "צפייה אפליקציה" : "App view"),
                 thS("dueAt", "cDate", L("dueAt")),
                 thS("toClient", "cReq", L("toClient")),
@@ -16868,7 +16893,7 @@ function SdCard({ appIsRTL, boqData, boqFlags, rows, onChangeRows, canEdit, proj
               sbH(
                 "tbody",
                 { key: g.key },
-                sbH("tr", { className: "lliChapter" }, sbH("td", { colSpan: canEdit ? 12 : 10 }, g.title)),
+                sbH("tr", { className: "lliChapter" }, sbH("td", { colSpan: canEdit ? 11 : 9 }, g.title)),
                 g.rows.map((r) => {
                   const v = sdRowOf(data, r.code);
                   const hidden = isHidden(r);
@@ -16984,6 +17009,10 @@ function SdCard({ appIsRTL, boqData, boqFlags, rows, onChangeRows, canEdit, proj
                       }),
                       canEdit && v.descOwn && lliDescOf(r) ? sbH("button", { type: "button", className: "sdBackLli", title: lang === "he" ? "חזרה לתיאור מ-LLI" : "Back to LLI", onClick: () => patch(r.code, { descOwn: false }) }, "\u21ba LLI") : null
                     ),
+                    sbH("td", { className: "cImg" }, (() => {
+                      const pic = picOf(r);
+                      return pic ? sbH("img", { className: "sbThumb", src: pic, alt: "" }) : sbH("span", { className: "sbChkDash" }, "\u2014");
+                    })()),
                     // Straight from the bill of quantities, and never converted:
                     // square metres of panel are not a number of panels.
                     //
