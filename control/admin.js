@@ -589,7 +589,7 @@ const WIDTH = {
 const soft = (hex, a) => { const n = parseInt(hex.slice(1), 16); const m = (v) => Math.round(255 - (255 - v) * a); return `rgb(${m((n >> 16) & 255)},${m((n >> 8) & 255)},${m(n & 255)})`; };
 const tint = (hex, a) => { const n = parseInt(hex.slice(1), 16); return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${a})`; };
 
-export function ControlTable({ projectId, projectName, currentEmail, isRTL = true, boqData, lliRows, sdRows, sdApprovals, submittals, submittalApprovals, projectMarkup, printLogo, printShell, onCreateSubmittal }) {
+export function ControlTable({ projectId, projectName, currentEmail, isRTL = true, boqData, lliRows, trackerPics, sdRows, sdApprovals, submittals, submittalApprovals, projectMarkup, printLogo, printShell, onCreateSubmittal }) {
   const he = isRTL !== false;
   const t = (k) => tr(L[k], he);
   const [doc, setDoc] = useState(null);
@@ -924,14 +924,20 @@ export function ControlTable({ projectId, projectName, currentEmail, isRTL = tru
   const shortDesc = (it) => html`<button type="button" className="ctlDesc" dir="auto" title=${t("fullDesc")} onClick=${() => setDescFor(it)}>${shortOf(it).text}${shortOf(it).cut ? " …" : ""}</button>`;
   const lliOf = (code) => (lliRows || {})[code] || {};
   const markOf = (code) => { const m = String(lliOf(code).typeMark || "").trim(); return m ? html`<span className="code">${m}</span>` : ""; };
-  // Every picture tied to the BOQ line (her rule 21.12.2026): the Item Tracker
-  // picture, then the picture of each Submittal revision filed on it.
+  // The pictures tied to the BOQ line.
   const picsOf = (code) => {
     const out = [];
     const add = (src, cap) => { if (src && !out.some((p) => p.src === src)) out.push({ src, cap }); };
-    const im = lliOf(code).image;
-    add(typeof im === "string" ? im : im && im.thumb, he ? "מעקב פריטים" : "Item Tracker");
-    (subHits[code] || []).slice().sort((x, y) => (Number(y.rev) || 0) - (Number(x.rev) || 0))
+    // 23.12.2026 — her rule: the Item Tracker's picture is the right one. It
+    // comes from the line's own row, from the rows added by hand that answer
+    // the line, or from the product the line is part of (trackerPics).
+    const own = he ? "מעקב פריטים" : "Item Tracker";
+    ((trackerPics || {})[code] || []).forEach((p) => add(p.src, own + (p.cap ? " · " + p.cap : "")));
+    const linked = listOf(rowOf(code).sbLinks).flatMap((k) => subHits["sb:" + k] || []);
+    const hits = (subHits[code] || []).concat(linked);
+    hits.forEach((x) => { if (x.lliKey) add(lliOf(x.lliKey).image, own); });
+    // A submittal's own picture only where the tracker has none.
+    if (!out.length) hits.slice().sort((x, y) => (Number(y.rev) || 0) - (Number(x.rev) || 0))
       .forEach((x) => add(x.image && x.image.thumb, "Submittal Rev." + (Number(x.rev) || 0)));
     return out;
   };
@@ -1083,7 +1089,11 @@ export function ControlTable({ projectId, projectName, currentEmail, isRTL = tru
               rows.push(tr_("sp" + id, "spl", {
                 mark: x.typeId ? html`<span className="code">${x.typeId}</span>` : "",
                 desc: html`<span className="sm" dir="auto">${x.itemDescription || x.modelCode || subLabel(x)}</span>`,
-                img: x.image && x.image.thumb ? html`<img className="ctlThumb" src=${x.image.thumb} alt="" />` : "",
+                img: (() => {
+                  // The tracker's picture when the submittal has a row of its own there.
+                  const src = (x.lliKey && lliOf(x.lliKey).image) || (x.image && x.image.thumb);
+                  return src ? html`<img className="ctlThumb" src=${src} alt="" />` : "";
+                })(),
                 unit: it.unit || "",
                 qtyBoq: html`<input className="ctlIn ltr" inputMode="decimal" title=${t("splitQty")} value=${((doc.splits || {})[id] || {}).qty ?? ""}
                   onChange=${(e) => { const v = e.target.value.replace(/[^\d.\-]/g, ""); setRec("splits", id, "qty", v, { id, code: it.code, key: k }); }} />`,

@@ -584,7 +584,7 @@ var CLIENT_CARDS = ["schedule", "rooms", "sd", "submittal", "lli"];
 // which they read and never edit (build 57). LEED is the administrator's.
 // (7.9.26)
 var CONTRACTOR_CARDS = CLIENT_CARDS.concat(["contacts", "rfi", "changeInstructions"]);
-var APP_BUILD = "23.12.2026 · build 373";
+var APP_BUILD = "23.12.2026 · build 374";
 // 28.8.26 — the frame does not move. Switching the language used to mirror the
 // whole site: the logo crossed to the other side, the menu button jumped, the
 // nine cards re-ordered themselves. Nothing about that is information — it is
@@ -5037,6 +5037,11 @@ var binaStage3 = `
         .sdStatSel:disabled { cursor: default; opacity: 1; }
         .sdStatSel option { background: #fff; color: var(--ink); }
         .sdGroupSel { height: 30px; }
+        /* The submission date: grey while locked, a field while edited. */
+        .sbDateLock { border: 1px solid transparent; border-radius: 6px; background: none; padding: 2px 4px; font: inherit; color: #7b8494; cursor: pointer; }
+        .sbDateLock:hover { border-color: var(--line); background: #fff; color: var(--ink); }
+        .sdTable .sbDateLock { display: block; margin: 2px auto 0; font-size: 10px; font-weight: 700; padding: 1px 4px; }
+        .sbDateEdit { width: 112px; max-width: 100%; box-sizing: border-box; border: 1px solid var(--accent); border-radius: 6px; background: #fff; color: var(--ink); padding: 2px 3px; font: inherit; font-size: 12px; outline: none; }
         /* Buttons: radius 8, hover in the theme colour at 12%. */
         .accessBtn, .iconBtn, .loginSubmitBtn, .mkFootBtn, .primaryBtn, .sbCreateBtn, .sbExpBtn, .sbFormBtn, .sbToolBtn, .trkIconBtn, .rfiAddBtn, .trkAddBtn, .uploadProjectFilesBtn, .pdfBookBtn, .dlFootBtn, .dlProdsBtn, .sbAiBtn, .functionEditBtn { border-radius: 8px; }
         .ghostBtn:hover { background: var(--bina-hover); border-color: var(--bina-primary); }
@@ -9704,6 +9709,7 @@ function CardView({
   return /* @__PURE__ */ React14.createElement("div", { className: `functionPage ${isSchedule || isLook || isPhotos || isContacts || isSubmittal || isLli || isSd || isRfi || isCi || isMarcella || isSubs || isRejects || isTasks || isControl || showRooms ? "wide" : ""}` }, isControl && appRole === "admin" && React14.createElement(React14.Suspense, { fallback: "\u2026" }, React14.createElement(ControlLazy, {
     projectId: project.id, projectName: project.name, currentEmail, isRTL,
     boqData, lliRows, sdRows, sdApprovals, submittals, submittalApprovals,
+    trackerPics: isControl ? lliPicturesByLine(boqData, boqFlags, lliRows) : null,
     // 22.12.26 — the change-instruction form is filled from the control table.
     projectMarkup, printLogo: (printBrand && printBrand.logoUrl) || DEFAULT_BRAND_LOGO_URL,
     // 22.12.26 — one format: the change instruction prints on the same house
@@ -13362,6 +13368,29 @@ function GripIcon({ size }) {
   });
   return sbH("svg", { width: s, height: s, viewBox: "0 0 12 12", fill: "currentColor", "aria-hidden": "true" }, dots);
 }
+// 23.12.26 — the Item Tracker's pictures by BOQ line, for the control table:
+// the line's own row first; then the rows she added by hand that answer the
+// line; and a line that is only part of a product shows the product's picture.
+function lliPicturesByLine(boqData, boqFlags, lliRows) {
+  const rows = lliRows || {};
+  const out = {};
+  const add = (code, src, cap) => {
+    if (!code || !src) return;
+    const l = out[code] = out[code] || [];
+    if (!l.some((p) => p.src === src)) l.push({ src, cap: cap || "" });
+  };
+  const put = (code, v) => add(code, v.image, String(v.typeMark || "").trim());
+  Object.keys(rows).forEach((k) => { if (k.indexOf("m-") !== 0 && rows[k]) put(k, rows[k]); });
+  Object.keys(rows).forEach((k) => {
+    const v = rows[k];
+    if (k.indexOf("m-") === 0 && v && !v.removed) put(boqRefCode(v.boqRef), v);
+  });
+  if (boqData) boqProducts(boqData, (boqData || {}).flags || {}, boqFlags).forEach((p) => {
+    const v = rows[p.code];
+    if (v && v.image) (p.items || []).forEach((it) => { if (!(p.acc || {})[it.code] && !out[it.code]) put(it.code, v); });
+  });
+  return out;
+}
 function lliBlankRow() {
   return {
     typeMark: "", desc: "", image: null, qtyActual: "", ordered: false,
@@ -16810,6 +16839,7 @@ function SdCard({ appIsRTL, boqData, boqFlags, rows, onChangeRows, canEdit, proj
           }
           const line = (h) => h.kind === "status"
             ? `${L("histStatus")}: ${sbText(sdStatus(h.status), lang)}`
+            : h.kind === "sentDate" ? `${lang === "he" ? "תאריך ההגשה שונה ל־" : "Submission date changed to "}${sbFmtDate(h.date)}`
             : L(h.kind === "sent" ? "histSent" : h.kind === "unsent" ? "histUnsent" : "histMail");
           return createPortal(
             sbH(
@@ -17119,7 +17149,12 @@ function SdCard({ appIsRTL, boqData, boqFlags, rows, onChangeRows, canEdit, proj
                         v.toClient ? L("yes") : L("no")
                       ),
                       v.toClient && v.toClientAt
-                        ? sbH("span", { className: "lliStamp", dir: "ltr" }, sbFmtDate(v.toClientAt.slice(0, 10)))
+                        ? (canEdit
+                            ? sbH(SbDateCell, {
+                                value: String(v.toClientAt).slice(0, 10), he: lang === "he", label: L("submittedAt"),
+                                onSave: (d) => patch(r.code, { toClientAt: `${d}T12:00:00.000Z`, submittedAt: d, history: sdHistAdd(v, { kind: "sentDate", date: d }) })
+                              })
+                            : sbH("span", { className: "lliStamp", dir: "ltr" }, sbFmtDate(v.toClientAt.slice(0, 10))))
                         : null
                     ),
                     sbH(
@@ -24246,8 +24281,9 @@ function sbBoardRows(opts) {
     r.catKey = (ownLli && ownLli.category) || (r.code && ((rowMeta || {})[r.code] || {}).catOwn) || (r.cat && r.cat.key) || "";
     r.desc = r.ownDesc || (lead && lead.itemDescription) || (r.node ? boqText(r.node, lang) : "") || (lead && lead.boqText) || "";
     r.boq = r.kind === "line" ? (r.fromLli ? boqRefShown((lli[r.code] || {}).boqRef, lang) : r.code) : ((lead && lead.boqCode) || "");
-    // 02.11.26 — no submittal picture yet: the one on the LLI row.
-    r.img = famVal(lead, (y) => y.image && y.image.thumb) || (r.kind === "line" ? (lli[r.code] || {}).image : null) || null;
+    // 23.12.26 — her rule: the picture in the Item Tracker is the right one, on
+    // every board. The submittal's own shows only where the tracker has none.
+    r.img = (r.kind === "line" ? (lli[r.code] || {}).image : null) || famVal(lead, (y) => y.image && y.image.thumb) || null;
     r.model = String(famVal(lead, (y) => String(y.modelCode || "").trim()) || "").trim();
     r.disc = String(famVal(lead, (y) => String(y.disciplineText || "").trim()) || "").trim() || sbText(r.cat, lang);
     const due = lead ? String(lead.requiredApprovalDate || "").slice(0, 10) : "";
@@ -24709,6 +24745,32 @@ function sbMarkLocked(rec) {
 }
 // 23.12.26 — the mark, typed in the table. Written once, on Enter or on leaving
 // the cell (not letter by letter: other boards are matched by it). Esc cancels.
+// 23.12.26 — a submission date on a board: grey and locked; a click opens it,
+// Enter (or leaving the cell) keeps it and locks it again, Esc cancels.
+function SbDateCell({ value, label, he, onSave }) {
+  const [txt, setTxt] = useState6(null);
+  const esc = useRef5(false);
+  if (txt === null) return sbH("button", {
+    type: "button", className: "sbDateLock", dir: "ltr", "aria-label": label,
+    title: he ? "לחיצה לעריכת התאריך, Enter לשמירה" : "Click to edit the date, Enter to keep it",
+    onClick: () => setTxt(value || "")
+  }, value ? sbFmtDate(value) : "\u2014");
+  return sbH("input", {
+    type: "date", className: "sbDateEdit", dir: "ltr", value: txt, autoFocus: true, "aria-label": label, min: "2000-01-01", max: "2099-12-31",
+    onChange: (e) => setTxt(e.target.value),
+    onKeyDown: (e) => {
+      if (e.key === "Enter") { e.preventDefault(); e.currentTarget.blur(); }
+      if (e.key === "Escape") { esc.current = true; e.currentTarget.blur(); }
+    },
+    onBlur: () => {
+      // A half-typed year (0002) or an emptied box is not a date: nothing changes.
+      const good = /^20\d\d-\d\d-\d\d$/.test(txt) && txt !== value && !esc.current;
+      esc.current = false;
+      if (good) onSave(txt);
+      setTxt(null);
+    }
+  });
+}
 function SbMarkCell({ value, title, label, onSave }) {
   const [txt, setTxt] = useState6(null);
   const box = useRef5(null);
@@ -24950,6 +25012,12 @@ function SubmittalFolder({
   const [boqPick, setBoqPick] = useState6(null);
   const famIds = (rec) => (list || []).filter((x) => x.category === rec.category && String(x.seq) === String(rec.seq)).map((x) => x.id);
   const fmtSent = (s) => sbFmtDate((s.sent ? (s.sentAt || "").slice(0, 10) : "") || s.date);
+  const sentIso = (s) => String((s.sent ? (s.sentAt || "").slice(0, 10) : "") || s.date || "").slice(0, 10);
+  // The board and the printed form say the same day.
+  const sentCell = (s) => canEdit && onPatchMany ? sbH(SbDateCell, {
+    value: sentIso(s), he, label: he ? "תאריך הגשה" : "Submission date",
+    onSave: (d) => onPatchMany([s.id], s.sent ? { date: d, sentAt: `${d}T12:00:00.000Z` } : { date: d })
+  }) : fmtSent(s);
   const chip = (st, rec) => sbH("span", { className: "sbStatus", style: { background: sbStatusColor(st) } }, sbStatusLabel(st, lang));
   // The buttons of a row, as a block of equal squares (21.10.26): the version
   // on top across the width, then edit and print, then send and delete.
@@ -25143,7 +25211,7 @@ function SubmittalFolder({
       ),
       sbH("td", { className: "sbItemCell", dir: "ltr" }, r.model || "\u2014"),
       sbH("td", { className: "sbThumbCell" }, r.img ? sbH("img", { className: "sbThumb", src: r.img, alt: "" }) : sbH("span", { className: "sbChkDash" }, "—")),
-      sbH("td", { dir: "ltr", className: "sbNarrow" }, rec ? fmtSent(rec) : "—"),
+      sbH("td", { dir: "ltr", className: "sbNarrow" }, rec ? sentCell(rec) : "—"),
       sbH("td", { dir: "ltr", className: "sbNarrow" }, r.due ? sbFmtDate(r.due) : "—"),
       sbH(
         "td",
@@ -25192,7 +25260,7 @@ function SubmittalFolder({
           sbH("td", { className: "sbItemCell", dir: "auto" }, s.itemDescription || "—"),
           sbH("td", { className: "sbItemCell", dir: "ltr" }, s.modelCode || "\u2014"),
           sbH("td", { className: "sbThumbCell" }, s.image && s.image.thumb ? sbH("img", { className: "sbThumb", src: s.image.thumb, alt: "" }) : sbH("span", { className: "sbChkDash" }, "—")),
-          sbH("td", { dir: "ltr", className: "sbNarrow" }, fmtSent(s)),
+          sbH("td", { dir: "ltr", className: "sbNarrow" }, sentCell(s)),
           sbH("td", { dir: "ltr", className: "sbNarrow" }, s.requiredApprovalDate ? sbFmtDate(String(s.requiredApprovalDate).slice(0, 10)) : "—"),
           sbH("td", { className: "sbStatusCell sbNarrow" }, sbH("div", { className: "sbStatusWrap" }, chip(st, s),
             !s.sent && !signedAt ? sbH("span", { className: "sbDraftTag" }, L("draft")) : null)),
@@ -25564,7 +25632,9 @@ function SubmittalCard({
   // the form, its PDF and the board all show it. A sent submittal is never changed.
   const lliImgOf = (s) => String((((lliRows || {})[s.lliKey || s.boqCode] || {}).image) || "");
   const list = (submittals || []).map((s) => sbMergeApproval(s, submittalApprovals))
-    .map((s) => (!s.sent && !(s.image && s.image.thumb) && lliImgOf(s)
+    // 23.12.26 — and a picture that came from the LLI row follows it when it is
+    // changed there; one put on the draft by hand stays.
+    .map((s) => (!s.sent && lliImgOf(s) && (!(s.image && s.image.thumb) || (s.image.name === "LLI" && s.image.thumb !== lliImgOf(s)))
       ? { ...s, image: { name: "LLI", thumb: lliImgOf(s), path: null, inline: true } } : s));
   const label = (c) => sbText(c, lang);
   const FOLDERS = sbFoldersFor(boqData, boqFlags, lliRows, submittals);
