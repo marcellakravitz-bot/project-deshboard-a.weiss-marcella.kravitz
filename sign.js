@@ -1511,7 +1511,7 @@ function sbPagesOf(att, numPages) {
 // extract, so the pages themselves are sent and the model reads them by eye.
 // Deliberately smaller and fewer than the print render: legible is enough.
 
-function PrintLangAsk({ onPick, onClose, withAudience, titles, startLang, orders, filters, tones, asks, choices }) {
+function PrintLangAsk({ onPick, onClose, withAudience, titles, startLang, orders, filters, tones, asks, choices, breaks }) {
   // Two questions on the boards, one everywhere else. The audience decides
   // which columns are printed: a client's copy carries what a client sees on
   // the screen, and hers carries everything (29.8.26).
@@ -1594,6 +1594,20 @@ function PrintLangAsk({ onPick, onClose, withAudience, titles, startLang, orders
                   key: o[0], type: "button", className: step.order === o[0] ? "on" : "",
                   onClick: () => setStep({ ...step, order: o[0] })
                 }, he ? o[1] : (o[2] || o[1])))))
+            : null,
+          // 23.12.26 — her choice: every category (or chapter, or supplier) on a
+          // new page, or one run with the headings between them.
+          breaks
+            ? (() => {
+                const k = orders && orders.length ? step.order : "cat";
+                const one = k === "boq" ? "כל פרק בדף חדש" : k === "sup" ? "כל ספק בדף חדש" : "כל קטגוריה בדף חדש";
+                const oneEn = k === "boq" ? "Each chapter on a new page" : k === "sup" ? "Each supplier on a new page" : "Each category on a new page";
+                return sbH("div", { className: "printAskField" },
+                  sbH("span", null, he ? "חלוקה לדפים" : "Pages"),
+                  sbH("div", { className: "printAskSeg" },
+                    sbH("button", { type: "button", className: !step.flow ? "on" : "", onClick: () => setStep({ ...step, flow: false }) }, he ? one : oneEn),
+                    sbH("button", { type: "button", className: step.flow ? "on" : "", onClick: () => setStep({ ...step, flow: true }) }, he ? "הכול ברצף, עם כותרות" : "One run, with headings")));
+              })()
             : null,
           // 05.11.26 — the status colours on the rows (green / yellow / orange),
           // or plain white paper.

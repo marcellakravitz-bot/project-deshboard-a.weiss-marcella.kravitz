@@ -598,7 +598,7 @@ export function TasksBoard({ projectId, projectName, currentEmail, catalog, onCa
     try {
       if (kind === "pdf") {
         boardExport.pdf({ title: H.title, subtitle: H.subtitle, issuedLabel: H.date, fileName: boardExport.fileName(REPORT, ""),
-          head, body: O.body, widths, sections: O.secs, toneRows, noStamp: true });
+          head, body: O.body, widths, sections: O.secs, secFlow: !!H.flow, toneRows, noStamp: true });
       } else {
         const res = await boardExport.xlsx({ title: H.title, subtitle: [H.subtitle, H.date].filter((x) => String(x || "").trim()).join(" \u00b7 "),
           sheetName: "משימות", fileName: boardExport.fileName(REPORT, "xlsx"), head, body: O.body, sections: O.sections, widths,
@@ -637,7 +637,7 @@ export function TasksBoard({ projectId, projectName, currentEmail, catalog, onCa
           <button type="button" className="tskBtn" title="המשימות לאקסל" onClick=${() => setExportAsk("xlsx")}><${FileSpreadsheet} size=${15} /> Excel</button><//>`}
       </div>
     </div>
-    ${exportAsk && html`<${PrintLangAsk} startLang="he" titles=${tskTitles}
+    ${exportAsk && html`<${PrintLangAsk} startLang="he" titles=${tskTitles} breaks=${exportAsk === "pdf"}
       onPick=${(lg, who, hdr) => { const k = exportAsk; setExportAsk(null); doExport(k, hdr); }} onClose=${() => setExportAsk(null)} />`}
     ${newCat !== null && html`<div className="tskBar">
       <input className="tskIn" style=${{ maxWidth: 320 }} autoFocus placeholder="שם הקטגוריה החדשה" value=${newCat}

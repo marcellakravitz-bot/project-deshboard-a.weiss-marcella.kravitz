@@ -584,7 +584,7 @@ var CLIENT_CARDS = ["schedule", "rooms", "sd", "submittal", "lli"];
 // which they read and never edit (build 57). LEED is the administrator's.
 // (7.9.26)
 var CONTRACTOR_CARDS = CLIENT_CARDS.concat(["contacts", "rfi", "changeInstructions"]);
-var APP_BUILD = "23.12.2026 · build 379";
+var APP_BUILD = "23.12.2026 · build 381";
 // 28.8.26 — the frame does not move. Switching the language used to mirror the
 // whole site: the logo crossed to the other side, the menu button jumped, the
 // nine cards re-ordered themselves. Nothing about that is information — it is
@@ -14247,6 +14247,14 @@ function LliCard({ appIsRTL, boqData, boqFlags, onChangeBoqFlags, rows, onChange
       (p.items || []).forEach((it) => {
         if (boqFlagsOf(auto, next, it.code)[key]) writeFlag(it.code, key, false, next);
       });
+      // 23.12.26 — her rule: switching SUB or SD off never takes the row off
+      // the tracker, only the bin does. So the line stays routed to it, and its
+      // LLI line stays as it was (shown or not).
+      if (key !== "lli" && !(p.items || []).some((it) => boqFlagsOf(auto, next, it.code).lli)) {
+        const shown = lliShown(r);
+        writeFlag((p.lead && p.lead.code) || p.code, "lli", true, next);
+        patch(r.code, { lliLineOff: !shown });
+      }
     }
     onChangeBoqFlags(next);
   };
@@ -14412,10 +14420,11 @@ function LliCard({ appIsRTL, boqData, boqFlags, onChangeBoqFlags, rows, onChange
     const f = r.product.flags || {};
     return !f.lli && !f.sd && !!f.submittal && sbChkIsOff(r) && !((sbOfRow(r) || {}).lead);
   };
-  // 23.12.26 — a row whose submittal went out stays on both lists. To take it
-  // off the tracker she switches SUB off first.
-  const sentOn = (r) => (sbOn && !(data[r.code] || {}).subOff ? ((sbOfRow(r) || {}).hits || []).find((x) => x.sent || sbStatusOf(x) !== "open") : null) || null;
-  const isRemoved = (r) => (!!(data[r.code] || {}).removed && !sentOn(r)) || offWithSubmittal(r);
+  // 23.12.26 — only the bin takes a row off the tracker, and then it is off SUB
+  // and SD too (trashed). A row removed the old way whose submittal went out is
+  // still here, whatever its SUB says.
+  const sentOn = (r) => (sbOn ? ((sbOfRow(r) || {}).hits || []).find((x) => x.sent || sbStatusOf(x) !== "open") : null) || null;
+  const isRemoved = (r) => { const v = data[r.code] || {}; return (!!v.removed && (!!v.trashed || !sentOn(r))) || offWithSubmittal(r); };
   const removedCount = all.filter(isRemoved).length;
   // 05.11.26 — "החזרת סעיפים" opens the list of what was removed.
   const [restoreAsk, setRestoreAsk] = useState6(false);
@@ -15033,7 +15042,7 @@ var LLI_CONTRACTOR_KEYS = ["section", "category", "typeMark", "desc", "image", "
         // report was issued. All three lines are hers to change (05.11.26).
         subtitle: H.subtitle,
         issuedLabel: H.date,
-        head, body: O.body, widths, sections: O.secs,
+        head, body: O.body, widths, sections: O.secs, secFlow: !!H.flow,
         accent: (printBrand || {}).accent, brand: printBrand,
         isRTL: lg !== "en", imgCol, imgs: O.imgs,
         toneRows: H.tones === false ? null : O.tone,
@@ -15256,6 +15265,7 @@ var LLI_CONTRACTOR_KEYS = ["section", "category", "typeMark", "desc", "image", "
       printAsk
         ? sbH(PrintLangAsk, {
             titles: lliTitles,
+            breaks: !printAsk.xls,
             orders: BOARD_ORDERS.concat([["sup", "ספק", "Supplier"]]),
             filters: lliFilters(),
             tones: true,
@@ -15349,7 +15359,7 @@ var LLI_CONTRACTOR_KEYS = ["section", "category", "typeMark", "desc", "image", "
           title: removedCount ? `${removedCount} ${L("removedSome")}` : (lang === "he" ? "אין סעיפים שהוסרו" : "Nothing removed") },
           sbH(RotateCcw, { size: 13, strokeWidth: 2.2 }), " ", L("restoreAll")) : null,
         canEdit ? sbH("button", { type: "button", className: "ghostBtn small", onClick: () => setPrintAsk(() => onPdf) }, sbH(Download2, { size: 14, strokeWidth: 2 }), " PDF") : null,
-        canEdit ? sbH("button", { type: "button", className: "ghostBtn small", onClick: () => setPrintAsk(() => onExcel) }, sbH(Download2, { size: 14, strokeWidth: 2 }), " Excel") : null)),
+        canEdit ? sbH("button", { type: "button", className: "ghostBtn small", onClick: () => setPrintAsk(() => Object.assign((...a) => onExcel(...a), { xls: true })) }, sbH(Download2, { size: 14, strokeWidth: 2 }), " Excel") : null)),
     !boqData ? sbH("p", { className: "lliNote" }, L("noBoq")) : null,
     // The bill of quantities, offered to any row that wants to name the item it
     // answers. One list for the whole table (15.10.26).
@@ -15713,10 +15723,10 @@ var LLI_CONTRACTOR_KEYS = ["section", "category", "typeMark", "desc", "image", "
                               const x = sentOn(r);
                               if (x) {
                                 const no = sbNumber(x.category, x.seq);
-                                window.alert(isRTL ? `לשורה הזו יש סבמיטל שהוגש (${no}), ולכן היא נשארת במעקב ובסבמיטלים. כדי להסיר אותה, כבי קודם את SUB.` : `A submittal went out for this row (${no}), so it stays on both lists. Switch SUB off first to remove it.`);
-                                return;
+                                if (!window.confirm(isRTL ? `לשורה הזו יש סבמיטל שהוגש (${no}).\nלמחוק אותה ממעקב הפריטים, מ-SUB ומ-SD? הטופס נשמר, ואפשר להחזיר את השורה דרך "החזרת סעיפים".` : `A submittal went out for this row (${no}).\nRemove it from the tracker, SUB and SD? The form is kept, and the row can be brought back.`)) return;
                               }
-                              patch(r.code, { removed: true });
+                              if (sdProps && flagOf(r, "sd") && sdBridge.current && sdBridge.current.patch) sdBridge.current.patch(r.code, { removed: true });
+                              patch(r.code, { removed: true, trashed: true });
                             }
                           }, sbH(Trash2, { size: 13, strokeWidth: 2 })))
                       : null
@@ -16966,7 +16976,7 @@ function SdCard({ appIsRTL, boqData, boqFlags, rows, onChangeRows, canEdit, proj
       widths: keep.map((i) => g.widths[i]),
       toneRows: H.tones === false ? null : O.tone,
       imgCol: g.imgCol != null && keep.indexOf(g.imgCol) >= 0 ? keep.indexOf(g.imgCol) : null, imgs: O.imgs, imgH: 48,
-      sections: O.secs,
+      sections: O.secs, secFlow: !!H.flow,
       summary: sdSummary(g.sumKeys, printLang === "en" ? "en" : "he"),
       // The drawings report keeps its printed-on stamp; only the ordering
       // report drops it, because she asked for that one by name (29.8.26).
@@ -17163,6 +17173,7 @@ function SdCard({ appIsRTL, boqData, boqFlags, rows, onChangeRows, canEdit, proj
       printAsk
         ? sbH(PrintLangAsk, {
             withAudience: true,
+            breaks: true,
             titles: sdTitles,
             orders: BOARD_ORDERS,
                 tones: true,
@@ -17946,7 +17957,7 @@ function RfiCard({
       fileName: boardFileName(projectName, "RFI", ""),
       subtitle: H.subtitle,
       issuedLabel: String(H.date || "").trim() || undefined,
-      head: g.head, body: O.body, widths: g.widths, sections: O.secs,
+      head: g.head, body: O.body, widths: g.widths, sections: O.secs, secFlow: !!H.flow,
       accent: (printBrand || {}).accent, brand: printBrand, isRTL: printLang !== "en"
     });
   };
@@ -18084,7 +18095,7 @@ function RfiCard({
       note ? sbH("p", { className: "rfiNote" }, note) : null
     ),
     printAsk
-      ? sbH(PrintLangAsk, { titles: rfiTitles, onPick: (lg, who, hdr) => { setPrintAsk(null); onPdf(lg, hdr); }, onClose: () => setPrintAsk(null) })
+      ? sbH(PrintLangAsk, { titles: rfiTitles, breaks: true, onPick: (lg, who, hdr) => { setPrintAsk(null); onPdf(lg, hdr); }, onClose: () => setPrintAsk(null) })
       : null,
     xlsAsk
       ? sbH(PrintLangAsk, { titles: rfiTitles, startLang: lang, onPick: (lg, who, hdr) => { setXlsAsk(false); onExcel(hdr); }, onClose: () => setXlsAsk(false) })
@@ -24274,7 +24285,15 @@ function boardCatRank(key) {
 // for the workbook (their idx point into the regrouped arrays).
 function boardOrderBy(g, secs, ranks) {
   const n = (g.body || []).length;
-  const idx = Array.from({ length: n }, (_, i) => i).sort((a, b) => ((ranks[a] || 0) - (ranks[b] || 0)) || (a - b));
+  // 23.12.26 — one heading, one run: every row of a heading stands under it once,
+  // even when two headings share a rank.
+  const at = {}, grp = {};
+  for (let i = 0; i < n; i++) {
+    const k = String(secs[i] || ""), x = ranks[i] || 0;
+    if (!(k in at)) { at[k] = i; grp[k] = x; } else if (x < grp[k]) grp[k] = x;
+  }
+  const kOf = (i) => String(secs[i] || "");
+  const idx = Array.from({ length: n }, (_, i) => i).sort((a, b) => (grp[kOf(a)] - grp[kOf(b)]) || (at[kOf(a)] - at[kOf(b)]) || (a - b));
   const P = (arr) => (Array.isArray(arr) ? idx.map((i) => arr[i]) : arr);
   const out = { body: P(g.body), imgs: P(g.imgs), tone: P(g.tone), secs: P(secs) };
   const sections = [];
@@ -24459,7 +24478,7 @@ function sbBoardRows(opts) {
     // already went out. The records stay, and come back with the row.
     const isOff = (key, hits) => {
       const v = lli[key];
-      return !!v && (!!v.subOff || (!!v.removed && !hits.some((x) => x.sent || sbStatusOf(x) !== "open")));
+      return !!v && (!!v.subOff || (!!v.removed && (!!v.trashed || !hits.some((x) => x.sent || sbStatusOf(x) !== "open"))));
     };
     const finish = (r) => {
       r.hits.forEach((x) => { used[x.id] = true; });
@@ -24788,8 +24807,10 @@ function sbBoardGridRaw(opts) {
     secs: rows.map((r) => r.disc),
     imgs: rows.map((r) => r.img),
     imgCol: keys.indexOf("imgCol"),
-    catSecs: rows.map((r) => r.disc),
-    catRank: rows.map((r) => { const i = SB_ALL_FOLDERS.findIndex((c) => r.cat && c.key === r.cat.key); return i < 0 ? 999 : i; }),
+    // 23.12.26 — by the category the table shows, not by the free discipline
+    // text of each submittal: that cut one category into several headings.
+    catSecs: rows.map((r) => boardCatLabel(r.catKey, "", lang) || boardCatLabel(r.cat && r.cat.key, "", lang) || r.disc),
+    catRank: rows.map((r) => boardCatRank(r.catKey || (r.cat && r.cat.key))),
     chSecs: rows.map((r) => { const ch = chOf(r); return ch ? `${ch.code} \u00b7 ${boqText(ch, lang)}` : noCh; }),
     chRank: rows.map((r) => { const ch = chOf(r); const i = ch ? chapters.indexOf(ch) : -1; return i < 0 ? 99999 : i; })
   };
@@ -26177,7 +26198,7 @@ function SubmittalCard({
     const prodOf = sbProductOf(boqData, boqFlags);
     const fam = {};
     list.forEach((x) => { if (!x.hidden) (fam[`${x.category}:${x.seq}`] = fam[`${x.category}:${x.seq}`] || []).push(x); });
-    return Object.keys(fam).filter((k) => sbNeedsRow(fam[k], lliRows || {}, prodOf)).map((k) => {
+    return Object.keys(fam).filter((k) => { const v = (lliRows || {})[sbTrackerKey(fam[k][0], lliRows || {}, prodOf) || `sbf:${k}`]; return !(v && v.removed && v.trashed) && sbNeedsRow(fam[k], lliRows || {}, prodOf); }).map((k) => {
       const got = sbLinkFamily(fam[k], lliRows || {}, list, prodOf);
       return { key: k, hits: fam[k], how: got.how, at: got.key, mark: String(got.rows[got.key].typeMark || got.rows[got.key].desc || "").split("\n")[0].trim() };
     }).sort((a, b) => sbNumber(a.hits[0].category, a.hits[0].seq).localeCompare(sbNumber(b.hits[0].category, b.hits[0].seq)));
@@ -26459,7 +26480,7 @@ function SubmittalCard({
       subtitle: H.subtitle,
       issuedLabel: String(H.date || "").trim() || undefined,
       head: g.head, widths: g.widths,
-      body: grouped.body, toneRows: H.tones === false ? null : grouped.tone, sections: grouped.secs,
+      body: grouped.body, toneRows: H.tones === false ? null : grouped.tone, sections: grouped.secs, secFlow: !!H.flow,
       imgCol: g.imgCol, imgs: grouped.imgs, imgH: 48,
       summary: summaryOf(lg),
       accent: (printBrand || {}).accent, brand: printBrand, isRTL: lg !== "en"
@@ -26993,6 +27014,7 @@ function SubmittalCard({
           allAsk
             ? sbH(PrintLangAsk, {
                 withAudience: true,
+                breaks: true,
                 titles: sbTitles,
                 orders: BOARD_ORDERS,
                 tones: true,

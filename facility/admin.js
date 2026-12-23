@@ -978,7 +978,7 @@ function FinishesChapter({ data, edit, bar, projectName, print, flash, lliItems,
         boardExport.pdf({
           title: H.title, subtitle: H.subtitle, issuedLabel: H.date,
           fileName: boardExport.fileName(REPORT, ""),
-          head, body: O.body, widths, sections: O.secs, imgCol, imgs: O.imgs, toneRows, noStamp: true, portrait: true
+          head, body: O.body, widths, sections: O.secs, secFlow: !!H.flow, imgCol, imgs: O.imgs, toneRows, noStamp: true, portrait: true
         });
       } else {
         const res = await boardExport.xlsx({
@@ -1001,7 +1001,7 @@ function FinishesChapter({ data, edit, bar, projectName, print, flash, lliItems,
       ${boardExport && html`<${F}>
         <button type="button" className="facBtn" disabled=${!rows.length} title="הדפסת רשימת חומרי הגמר ל-PDF" onClick=${() => setExportAsk("pdf")}><${FileText} size=${15} /> PDF</button>
         <button type="button" className="facBtn" disabled=${!rows.length} title="רשימת חומרי הגמר לאקסל, עם התמונות" onClick=${() => setExportAsk("xlsx")}><${FileSpreadsheet} size=${15} /> Excel</button><//>`}<//>`)}
-    ${exportAsk && html`<${PrintLangAsk} startLang="he" titles=${finTitles}
+    ${exportAsk && html`<${PrintLangAsk} startLang="he" titles=${finTitles} breaks=${exportAsk === "pdf"}
       onPick=${(lg, who, hdr) => { const k = exportAsk; setExportAsk(null); doExport(k, hdr); }} onClose=${() => setExportAsk(null)} />`}
     ${mailOpen && html`<${MailMenu} text=${finMsg} subject=${subject} bcc=${openEmails.join(",")} flash=${flash} onClose=${() => setMailOpen(false)}
       onSave=${(t) => edit((d) => { d.msgs = d.msgs || {}; d.msgs.finishes = t; return d; })} />`}
