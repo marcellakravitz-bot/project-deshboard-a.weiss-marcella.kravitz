@@ -584,7 +584,7 @@ var CLIENT_CARDS = ["schedule", "rooms", "sd", "submittal", "lli"];
 // which they read and never edit (build 57). LEED is the administrator's.
 // (7.9.26)
 var CONTRACTOR_CARDS = CLIENT_CARDS.concat(["contacts", "rfi", "changeInstructions"]);
-var APP_BUILD = "23.12.2026 · build 378";
+var APP_BUILD = "23.12.2026 · build 379";
 // 28.8.26 — the frame does not move. Switching the language used to mirror the
 // whole site: the logo crossed to the other side, the menu button jumped, the
 // nine cards re-ordered themselves. Nothing about that is information — it is
@@ -13405,6 +13405,76 @@ function lliPicturesByLine(boqData, boqFlags, lliRows) {
   });
   return out;
 }
+// 23.12.26 — her rule: every submittal has one row of its own in the Item
+// Tracker, and the mark, the description, the category and the picture are the
+// same on both. These say which row that is, and make or fill it.
+function sbProductOf(boqData, boqFlags) {
+  let map = null;
+  return (code) => {
+    if (!map) {
+      map = {};
+      if (boqData) boqProducts(boqData, (boqData || {}).flags || {}, boqFlags).forEach((p) => [p.code].concat((p.items || []).map((it) => it.code)).forEach((c) => { if (!map[c]) map[c] = p; }));
+    }
+    return map[code] || null;
+  };
+}
+function sbTrackerKey(rec, rows, prodOf) {
+  if (rec.lliKey && rows[rec.lliKey]) return rec.lliKey;
+  const c = String(rec.boqCode || "");
+  if (c.indexOf("m-") === 0) return rows[c] ? c : "";
+  if (!c || rec.boqPlace === "under" || rec.boqPlace === "sub") return "";
+  return (prodOf(c) || { code: c }).code;
+}
+// What the submittal says, newest revision first.
+function sbSaid(hits, get) {
+  return hits.slice().sort((a, b) => (Number(b.rev) || 0) - (Number(a.rev) || 0)).map(get).find((x) => String(x || "").trim()) || "";
+}
+function sbMarkSaid(hits) {
+  const no = [SB_NO_INFO.he, SB_NO_INFO.en];
+  return sbSaid(hits, (x) => { const m = String(x.typeId || "").trim(); return m && m !== String(x.boqText || "").trim() && no.indexOf(m) < 0 ? m : ""; });
+}
+function sbNeedsRow(hits, rows, prodOf) {
+  const key = sbTrackerKey(hits[0], rows, prodOf);
+  return !key || (!String((rows[key] || {}).typeMark || "").trim() && !!sbMarkSaid(hits));
+}
+// { key, rows, patch, how }: how is "new", "tie" (a row that was waiting for
+// it) or "fill". Nothing written on the row is replaced.
+function sbLinkFamily(hits, rows, list, prodOf) {
+  const lead = hits.slice().sort((a, b) => (Number(b.rev) || 0) - (Number(a.rev) || 0))[0];
+  const mark = sbMarkSaid(hits);
+  const desc = [sbSaid(hits, (x) => x.itemDescription), sbSaid(hits, (x) => x.modelCode)].map((t) => String(t).trim()).filter(Boolean).filter((t, i, a) => a.indexOf(t) === i).join("\n");
+  const pic = sbSaid(hits, (x) => x.image && x.image.thumb) || null;
+  const fill = (cur) => ({ ...cur, typeMark: String(cur.typeMark || "").trim() ? cur.typeMark : mark, desc: String(cur.desc || "").trim() ? cur.desc : desc, image: cur.image || pic });
+  const next = { ...rows };
+  let key = sbTrackerKey(lead, rows, prodOf);
+  if (key) {
+    next[key] = fill(rows[key] || lliBlankRow());
+    if (key.indexOf("m-") === 0) next[key].alsoSubmittal = true;
+    return { key, rows: next, patch: key.indexOf("m-") === 0 && lead.lliKey !== key ? { lliKey: key, boqCode: "", boqText: "" } : {}, how: "fill" };
+  }
+  const up = mark.toUpperCase();
+  const waiting = up ? Object.keys(rows).filter((k) => k.indexOf("m-") === 0 && rows[k] && !rows[k].removed && String(rows[k].typeMark || "").trim().toUpperCase() === up
+    && !(list || []).some((x) => x.lliKey === k || x.boqCode === k)) : [];
+  const line = lead.boqPlace === "under" || lead.boqPlace === "sub" ? String(lead.boqCode || "") : "";
+  const ref = line || (lead.boqLink === "free" ? NO_BOQ_REF : "");
+  if (waiting.length === 1) {
+    key = waiting[0];
+    next[key] = { ...fill(rows[key]), alsoSubmittal: true, boqRef: rows[key].boqRef || ref };
+    return { key, rows: next, patch: { lliKey: key }, how: "tie" };
+  }
+  // What was typed in the tracker on the submittal's own line moves with it.
+  const old = `sbf:${lead.category}:${lead.seq}`;
+  let n = Date.now();
+  while (next[`m-${n}`]) n++;
+  key = `m-${n}`;
+  next[key] = {
+    ...fill({ ...lliBlankRow(), ...(rows[old] || {}) }), alsoSubmittal: true, fromSb: true, removed: false,
+    category: (rows[old] || {}).category || lead.category, supplier: (rows[old] || {}).supplier || String(lead.supplier || "").trim(),
+    boqRef: (rows[old] || {}).boqRef || ref, manualIndex: Object.keys(rows).filter((k) => k.indexOf("m-") === 0).length + 1
+  };
+  delete next[old];
+  return { key, rows: next, patch: { lliKey: key }, how: "new" };
+}
 function lliBlankRow() {
   return {
     typeMark: "", desc: "", image: null, qtyActual: "", ordered: false,
@@ -13907,6 +13977,7 @@ function LliCard({ appIsRTL, boqData, boqFlags, onChangeBoqFlags, rows, onChange
         .forEach((x) => { if (x.kind === "line" && x.code && !sbBoardByCode[x.code]) sbBoardByCode[x.code] = x; });
     } catch (e) { console.warn("[awdash] submittal rows", e); }
   }
+  const data0 = rows || {};
   const sbOfRow = (r) => {
     if (r.source === "sbfree") {
       const hits = sbList.filter((x) => x.category === r.sbCat && x.seq === r.sbSeq);
@@ -13921,7 +13992,7 @@ function LliCard({ appIsRTL, boqData, boqFlags, onChangeBoqFlags, rows, onChange
     const b = sbBoardByCode[r.code];
     if (b && b.hits.length) return b;
     const codes = [r.code].concat(((r.product && r.product.items) || []).map((it) => it.code));
-    const hits = sbList.filter((x) => (x.lliKey ? x.lliKey === r.code : codes.indexOf(x.boqCode) >= 0));
+    const hits = sbList.filter((x) => (x.lliKey && data0[x.lliKey] ? x.lliKey === r.code : x.boqPlace !== "under" && x.boqPlace !== "sub" && codes.indexOf(x.boqCode) >= 0));
     if (!hits.length) return b || null;
     const lead = hits.slice().sort((x, y) => (Number(y.rev) || 0) - (Number(x.rev) || 0))[0];
     const approved = hits.filter((x) => { const st = sbStatusOf(x); return st === "approved" || st === "approvedNoted"; })
@@ -14069,7 +14140,19 @@ function LliCard({ appIsRTL, boqData, boqFlags, onChangeBoqFlags, rows, onChange
     const its = (r.product.items || []).filter((it) => boqFlagsOf((boqData || {}).flags || {}, boqFlags || {}, it.code).submittal);
     return its.length > 0 && its.every((it) => sbChkOffAll[it.code]);
   };
+  // 23.12.26 — her rule: the SUB and SD buttons are the lists themselves. On
+  // means the item is on that list, off means it is not. A line with a
+  // submittal is on until she switches it off (subOff); one taken off the SD
+  // board is off here too.
   const flagOf = (r, key) => {
+    if (key === "submittal") {
+      if ((data[r.code] || {}).subOff) return false;
+      if (sbOn && (sbOfRow(r) || {}).lead) return true;
+    }
+    if (key === "sd" && sdProps && ((sdProps.rows || {})[r.code] || {}).removed) return false;
+    return flagSet(r, key);
+  };
+  const flagSet = (r, key) => {
     if (r.source === "boq") {
       const on = !!(r.product && r.product.flags && r.product.flags[key]);
       return key === "submittal" && on && sbChkIsOff(r) ? false : on;
@@ -14121,8 +14204,18 @@ function LliCard({ appIsRTL, boqData, boqFlags, onChangeBoqFlags, rows, onChange
     if (on) setLliOpen({ ...lliOpen, [r.code]: false });
   };
   const toggleFlag = (r, key) => {
-    if (r.source === "sbfree") return;
     const now = flagOf(r, key);
+    if (key === "submittal") {
+      const hasOne = !!(sbOn && (sbOfRow(r) || {}).lead);
+      // With a submittal on it only the switch is kept: the item stays in the
+      // tracker, and the submittal comes back when SUB is switched on.
+      if (now && hasOne) { patch(r.code, { subOff: true }); return; }
+      if (!now && (data[r.code] || {}).subOff) {
+        patch(r.code, r.source === "manual" ? { subOff: false, alsoSubmittal: true } : { subOff: false });
+        if (r.source === "manual" || hasOne || flagSet(r, key)) return;
+      }
+    }
+    if (r.source === "sbfree") return;
     // Switched on again where the old cube had taken it off: bring it back
     // there (the BOQ flag is still on).
     if (key === "submittal" && !now && r.source === "boq" && r.product && r.product.flags && r.product.flags.submittal && sbChkIsOff(r)) {
@@ -14262,7 +14355,7 @@ function LliCard({ appIsRTL, boqData, boqFlags, onChangeBoqFlags, rows, onChange
     const seenFree = new Set();
     sbList.forEach((x) => {
       if (x.lliKey && data[x.lliKey]) return;
-      if (x.boqCode && coveredCodes.has(x.boqCode)) return;
+      if (x.boqCode && coveredCodes.has(x.boqCode) && x.boqPlace !== "under" && x.boqPlace !== "sub") return;
       // 01.12.26 — filed on a hand-added row by its key in boqCode (older
       // records did that): it is that row's, not a row of its own.
       if (x.boqCode && String(x.boqCode).indexOf("m-") === 0 && data[x.boqCode]) return;
@@ -14319,7 +14412,10 @@ function LliCard({ appIsRTL, boqData, boqFlags, onChangeBoqFlags, rows, onChange
     const f = r.product.flags || {};
     return !f.lli && !f.sd && !!f.submittal && sbChkIsOff(r) && !((sbOfRow(r) || {}).lead);
   };
-  const isRemoved = (r) => !!(data[r.code] || {}).removed || offWithSubmittal(r);
+  // 23.12.26 — a row whose submittal went out stays on both lists. To take it
+  // off the tracker she switches SUB off first.
+  const sentOn = (r) => (sbOn && !(data[r.code] || {}).subOff ? ((sbOfRow(r) || {}).hits || []).find((x) => x.sent || sbStatusOf(x) !== "open") : null) || null;
+  const isRemoved = (r) => (!!(data[r.code] || {}).removed && !sentOn(r)) || offWithSubmittal(r);
   const removedCount = all.filter(isRemoved).length;
   // 05.11.26 — "החזרת סעיפים" opens the list of what was removed.
   const [restoreAsk, setRestoreAsk] = useState6(false);
@@ -14632,7 +14728,7 @@ function LliCard({ appIsRTL, boqData, boqFlags, onChangeBoqFlags, rows, onChange
     // The SUB and SD of one row, read the way their lines read them.
     const sdRowsAll = (sdProps && sdProps.rows) || (sdData && sdData.rows) || {};
     const sdAppAll = (sdProps && sdProps.approvals) || (sdData && sdData.approvals) || {};
-    const subOn = (r) => flagOf(r, "submittal") || !!((sbOn && sbOfRow(r)) || {}).lead;
+    const subOn = (r) => flagOf(r, "submittal");
     const sdOn = (r) => flagOf(r, "sd") && !sdRowOf(sdRowsAll, r.code).removed;
     // 21.12.26 — the SUB report carries EVERY submittal. A product can hold more
     // than one submittal number (several bill lines, each with its own), and the
@@ -15107,7 +15203,7 @@ var LLI_CONTRACTOR_KEYS = ["section", "category", "typeMark", "desc", "image", "
         keys.forEach((k) => { cc[k === "draft" ? "missing" : k]++; });
         return GRID.map((k) => tileOf(k, k === "total" ? keys.length : cc[k]));
       };
-      const sbTiles = sbOn ? gridOf(visible.filter((r) => flagOf(r, "submittal") || !!(sbOfRow(r) || {}).lead).map((r) => {
+      const sbTiles = sbOn ? gridOf(visible.filter((r) => flagOf(r, "submittal")).map((r) => {
         const x = sbOfRow(r);
         const lead = x && x.lead;
         if (x && x.approved) return "approved";
@@ -15613,7 +15709,15 @@ var LLI_CONTRACTOR_KEYS = ["section", "category", "typeMark", "desc", "image", "
                       ? sbH("td", { className: "cTrash prKeep" },
                           sbH("button", {
                             type: "button", className: "lliRowDel", title: L("removeRow"), "aria-label": L("removeRow"),
-                            onClick: () => patch(r.code, { removed: true })
+                            onClick: () => {
+                              const x = sentOn(r);
+                              if (x) {
+                                const no = sbNumber(x.category, x.seq);
+                                window.alert(isRTL ? `לשורה הזו יש סבמיטל שהוגש (${no}), ולכן היא נשארת במעקב ובסבמיטלים. כדי להסיר אותה, כבי קודם את SUB.` : `A submittal went out for this row (${no}), so it stays on both lists. Switch SUB off first to remove it.`);
+                                return;
+                              }
+                              patch(r.code, { removed: true });
+                            }
                           }, sbH(Trash2, { size: 13, strokeWidth: 2 })))
                       : null
                   );
@@ -15830,7 +15934,7 @@ var LLI_CONTRACTOR_KEYS = ["section", "category", "typeMark", "desc", "image", "
                   // line itself. Opened: the titles on the same line and the
                   // values beneath.
                   let sbLines = [];
-                  if (sbOn && (flagOf(r, "submittal") || ((sbOfRow(r) || {}).lead))) {
+                  if (sbOn && flagOf(r, "submittal")) {
                     const B = sbBridge.current || {};
                     const sr = sbOfRow(r);
                     const rec = sr && sr.lead ? sr.lead : null;
@@ -23622,8 +23726,11 @@ function SubmittalForm({ boqData, onNewRevision, onSignAsClient, onSwitchLang, s
           return { code, he: ch.he || ch.en || "", en: ch.en || ch.he || "", items };
         }).filter((ch) => ch.items.length);
         if (!chs.length) return null;
-        const fixed = ro || !!d.lliKey;
-        const chOf = d.boqChapter || (d.boqCode ? String(d.boqCode).split(".")[0] : "");
+        // 23.12.26 — older records keep the key of their tracker row in boqCode.
+        // Choosing here must not lose it: it moves to lliKey.
+        const keep = String(d.boqCode || "").indexOf("m-") === 0 ? { lliKey: d.boqCode, lliKept: true } : {};
+        const fixed = ro || (!!d.lliKey && !d.lliKept);
+        const chOf = d.boqChapter || (d.boqCode && !keep.lliKey ? String(d.boqCode).split(".")[0] : "");
         const ch = chs.find((c) => c.code === chOf) || null;
         const pick = d.boqLink === "vo" ? "__vo" : d.boqLink === "free" ? "__free" : d.boqCode || "";
         const nm = (x) => (isHe ? x.he : x.en);
@@ -23638,7 +23745,7 @@ function SubmittalForm({ boqData, onNewRevision, onSignAsClient, onSwitchLang, s
           sbH("div", { style: { display: "grid", gridTemplateColumns: "minmax(140px, 1fr) minmax(220px, 3fr)", gap: 8 } },
             sbH("select", {
               value: chOf, disabled: fixed, style: sel,
-              onChange: (e) => set({ boqChapter: e.target.value, boqCode: "", boqText: "", boqLink: "", voNo: "" })
+              onChange: (e) => set({ ...keep, boqChapter: e.target.value, boqCode: "", boqText: "", boqLink: "", voNo: "" })
             },
               sbH("option", { value: "" }, isHe ? "\u05e4\u05e8\u05e7" : "Chapter"),
               chs.map((c) => sbH("option", { key: c.code, value: c.code }, c.code + " \u00b7 " + nm(c)))
@@ -23647,10 +23754,10 @@ function SubmittalForm({ boqData, onNewRevision, onSignAsClient, onSwitchLang, s
               value: pick, disabled: fixed || !ch, style: sel,
               onChange: (e) => {
                 const v = e.target.value;
-                if (v === "__vo") return set({ boqLink: "vo", boqCode: "", boqText: "" });
-                if (v === "__free") return set({ boqLink: "free", boqCode: "", boqText: "", voNo: "" });
+                if (v === "__vo") return set({ ...keep, boqLink: "vo", boqCode: "", boqText: "" });
+                if (v === "__free") return set({ ...keep, boqLink: "free", boqCode: "", boqText: "", voNo: "" });
                 const it = ch && ch.items.find((x) => x.code === v);
-                set({ boqLink: "", voNo: "", boqCode: v, boqText: it ? it.he || it.en : "" });
+                set({ ...keep, boqLink: "", voNo: "", boqCode: v, boqText: it ? it.he || it.en : "" });
               }
             },
               sbH("option", { value: "" }, isHe ? "\u05de\u05e1\u05e4\u05e8 \u05e1\u05e2\u05d9\u05e3" : "Line number"),
@@ -24202,16 +24309,16 @@ function ClientShowBtn({ on, he, onClick }) {
 }
 // 05.11.26 — the lines she took off a board, one by one: tick the ones to
 // bring back. items: [{ key, code, label }].
-function RestoreRowsAsk({ he, items, onRestore, onClose }) {
-  const [pick, setPick] = useState6({});
+function RestoreRowsAsk({ he, items, onRestore, onClose, title, hint, button, allTicked }) {
+  const [pick, setPick] = useState6(() => (allTicked ? Object.fromEntries(items.map((x) => [x.key, true])) : {}));
   const n = items.filter((x) => pick[x.key]).length;
   const allOn = items.length > 0 && n === items.length;
   return createPortal(
     sbH("div", { className: "printAskScrim", onClick: onClose },
       sbH("div", { className: "printAskBox rsBox", dir: he ? "rtl" : "ltr", onClick: (e) => e.stopPropagation() },
         sbH("button", { type: "button", className: "printAskX", "aria-label": "Close", onClick: onClose }, "\u00d7"),
-        sbH("h3", null, he ? `סעיפים שהוסרו (${items.length})` : `Removed lines (${items.length})`),
-        sbH("p", null, he ? "סמני את הסעיפים להחזרה לרשימה." : "Tick the lines to bring back."),
+        sbH("h3", null, title || (he ? `סעיפים שהוסרו (${items.length})` : `Removed lines (${items.length})`)),
+        sbH("p", null, hint || (he ? "סמני את הסעיפים להחזרה לרשימה." : "Tick the lines to bring back.")),
         sbH("label", { className: "rsAll" },
           sbH("input", { type: "checkbox", checked: allOn, onChange: () => setPick(allOn ? {} : Object.fromEntries(items.map((x) => [x.key, true]))) }),
           he ? "סימון הכול" : "Tick all"),
@@ -24222,7 +24329,7 @@ function RestoreRowsAsk({ he, items, onRestore, onClose }) {
             sbH("span", { className: "rsLabel" }, x.label || "\u2014"))))),
         sbH("div", { className: "printAskBtns" },
           sbH("button", { type: "button", className: "sgBtn", disabled: !n, onClick: () => { onRestore(items.filter((x) => pick[x.key]).map((x) => x.key)); onClose(); } },
-            he ? `החזרה לרשימה${n ? ` (${n})` : ""}` : `Bring back${n ? ` (${n})` : ""}`)))),
+            button ? `${button}${n ? ` (${n})` : ""}` : he ? `החזרה לרשימה${n ? ` (${n})` : ""}` : `Bring back${n ? ` (${n})` : ""}`)))),
     document.body
   );
 }
@@ -24309,6 +24416,7 @@ function sbBoardRows(opts) {
   const onBoard = {};
   allProducts.forEach((p) => { [p.code].concat((p.items || []).map((it) => it.code)).forEach((c) => { if (c) onBoard[c] = true; }); });
   const filedIn = {};
+  const prodOf = sbProductOf(boqData, boqFlags);
   (list || []).forEach((s) => { [s.boqCode, s.lliKey].forEach((c) => { if (c && !filedIn[c]) filedIn[c] = s.category; }); });
   const folderOf = (p) => {
     const codes = [p.code].concat((p.items || []).map((it) => it.code));
@@ -24328,9 +24436,10 @@ function sbBoardRows(opts) {
         // 22.12.26 — matched to a line from the BOQ cell: inside the line's
         // row, or a row of its own under the line, or in the line's
         // sub-category (a row of its own, by number).
+        // A submittal that has its own row on LLI answers that row (02.11.26).
+        if (s.lliKey && lli[s.lliKey]) return s.lliKey === code;
         if (s.boqPlace === "in") return s.boqCode === code;
         if (s.boqPlace === "under" || s.boqPlace === "sub") return false;
-        // A submittal that was put on LLI from this board answers that LLI row (02.11.26).
         if (s.lliKey) return s.lliKey === code;
         if (s.boqCode) return s.boqCode === code;
         if (!names.length) return false;
@@ -24345,8 +24454,16 @@ function sbBoardRows(opts) {
       const seen = {};
       return arr.filter((s) => (s && !seen[s.id] ? (seen[s.id] = true) : false));
     };
+    // 23.12.26 — SUB switched off in the tracker: off this list, whatever was
+    // filed. Removed from the tracker: off this list too, unless a submittal
+    // already went out. The records stay, and come back with the row.
+    const isOff = (key, hits) => {
+      const v = lli[key];
+      return !!v && (!!v.subOff || (!!v.removed && !hits.some((x) => x.sent || sbStatusOf(x) !== "open")));
+    };
     const finish = (r) => {
       r.hits.forEach((x) => { used[x.id] = true; });
+      if (r.trackerKey && isOff(r.trackerKey, r.hits)) return;
       r.lead = newest(r.hits);
       r.approved = approvedOf(r.hits);
       r.status = r.approved ? sbStatusOf(r.approved) : (r.lead ? sbStatusOf(r.lead) : null);
@@ -24364,7 +24481,7 @@ function sbBoardRows(opts) {
         });
         const own = lli[p.code] || {};
         finish({
-          key: `${cat.key}:${p.code}`, cat, kind: "line", code: p.code, node, product: p,
+          key: `${cat.key}:${p.code}`, cat, kind: "line", code: p.code, trackerKey: p.code, node, product: p,
           lines: perLine.length > 1 ? perLine : [],
           hits: uniq(attached(p.code, node).concat(perLine.flatMap((l) => l.hits))),
           ownMark: String(own.typeMark || "").trim(), ownDesc: String(own.desc || "").trim()
@@ -24373,7 +24490,7 @@ function sbBoardRows(opts) {
         // number, right after the line.
         const codes = [p.code].concat((p.items || []).map((it) => it.code));
         const under = {};
-        mine.filter((x) => x.boqPlace === "under" && codes.indexOf(x.boqCode) >= 0 && !used[x.id])
+        mine.filter((x) => x.boqPlace === "under" && !(x.lliKey && lli[x.lliKey]) && codes.indexOf(x.boqCode) >= 0 && !used[x.id])
           .forEach((x) => { (under[String(x.seq)] = under[String(x.seq)] || []).push(x); });
         Object.keys(under).sort((a, b) => (Number(a) || 0) - (Number(b) || 0)).forEach((k) => {
           finish({ key: `${cat.key}:u:${p.code}:${k}`, cat, kind: "free", under: true, code: null, node: null, lines: [], hits: under[k], ownMark: "", ownDesc: "" });
@@ -24382,7 +24499,8 @@ function sbBoardRows(opts) {
     // The rows she added by hand on the ordering board and ticked SUB.
     const anchored = [];
     Object.keys(lli)
-      .filter((k) => k.indexOf("m-") === 0 && lli[k] && lli[k].alsoSubmittal && (lli[k].category || null) === cat.key && !off[k])
+      // A row with a submittal stands where that submittal is filed.
+      .filter((k) => k.indexOf("m-") === 0 && lli[k] && (lli[k].alsoSubmittal || filedIn[k]) && (filedIn[k] || lli[k].category || null) === cat.key && (!off[k] || filedIn[k]))
       .forEach((k) => {
         const v = lli[k] || {};
         const text = v.desc || "";
@@ -24393,7 +24511,7 @@ function sbBoardRows(opts) {
         const ref0 = boqRefCode(v.boqRef);
         const ref = ref0 && !onBoard[ref0] ? ref0 : "";
         const row = {
-          key: `${cat.key}:${k}`, cat, kind: "line", code: k, node, fromLli: true,
+          key: `${cat.key}:${k}`, cat, kind: "line", code: k, trackerKey: k, node, fromLli: true,
           product: { code: k, he: text, en: text, items: [], flags: {} }, lines: [],
           hits: uniq(attached(k, node).concat(ref ? attached(ref, node) : [])),
           ownMark: String(v.typeMark || "").trim(), ownDesc: String(text).trim()
@@ -24404,6 +24522,20 @@ function sbBoardRows(opts) {
         const anchor = row.hits.filter((x) => x.lliKey === k);
         if (anchor.length) {
           row.hits.forEach((x) => { used[x.id] = true; });
+          const top = newest(anchor);
+          if (top.boqPlace === "under" && !isOff(k, row.hits)) {
+            // Matched "under the line": right after it, and after the others there.
+            const base = out.findIndex((y) => y.cat === cat && y.kind === "line" && !y.fromLli && [y.code].concat(((y.product || {}).items || []).map((it) => it.code)).indexOf(top.boqCode) >= 0);
+            if (base >= 0) {
+              finish(row);
+              const me = out.pop();
+              let i = base + 1;
+              while (i < out.length && out[i].cat === cat && (out[i].under || out[i].underLine === top.boqCode)) i++;
+              me.underLine = top.boqCode;
+              out.splice(i, 0, me);
+              return;
+            }
+          }
           anchored.push({ seq: Math.min(...anchor.map((x) => Number(x.seq) || 0)), row });
           return;
         }
@@ -24418,7 +24550,8 @@ function sbBoardRows(opts) {
     });
     // The free submittals and the rows anchored to a submittal, together, by number.
     Object.keys(fam)
-      .map((k) => ({ seq: Number(k) || 0, row: { key: `${cat.key}:#${k}`, cat, kind: "free", code: null, node: null, lines: [], hits: fam[k], ownMark: "", ownDesc: "" } }))
+      .map((k) => ({ seq: Number(k) || 0, row: { key: `${cat.key}:#${k}`, cat, kind: "free", code: null, node: null, lines: [], hits: fam[k], ownMark: "", ownDesc: "",
+        trackerKey: sbTrackerKey(fam[k][0], lli, prodOf) || `sbf:${cat.key}:${k}` } }))
       .concat(anchored)
       .sort((a, b) => a.seq - b.seq)
       .forEach((x) => finish(x.row));
@@ -25259,9 +25392,28 @@ function SubmittalFolder({
       .filter((x, i, a) => a.indexOf(x) === i);
     return { mark: String(lead.typeId || "").trim(), desc: lines.join("\n"), image: r.img || (lead.image && lead.image.thumb) || null };
   };
+  // A submittal and its tracker row, tied for good: by lliKey on every revision.
+  // What the row has no picture for, it takes from the submittal.
+  const tieToRow = (hits, key, next) => {
+    const cur = lli[key];
+    if (!cur || !onChangeLliRows || !onPatchMany) return false;
+    const pic = hits.slice().sort((a, b) => (Number(b.rev) || 0) - (Number(a.rev) || 0)).map((x) => x.image && x.image.thumb).find(Boolean);
+    onChangeLliRows({ ...lli, [key]: { ...cur, alsoSubmittal: true, ...(cur.image || !pic ? {} : { image: pic }), ...next } });
+    onPatchMany(hits.map((x) => x.id), { lliKey: key, ...(String(hits[0].boqCode || "").indexOf("m-") === 0 ? { boqCode: "", boqText: "" } : {}) });
+    return true;
+  };
+  // The tracker row a submittal hangs on (older records kept its key in boqCode).
+  const rowKeyOf = (rec) => [rec.lliKey, rec.boqCode].map((k) => String(k || "")).find((k) => k.indexOf("m-") === 0 && lli[k]) || "";
+  const refFields = (it) => (it ? { boqRef: String(it.code), unit: it.unit || "", qtyBoq: it.qty == null ? "" : String(it.qty) } : { boqRef: NO_BOQ_REF });
   const addFreeToLli = (r) => {
     if (!onChangeLliRows || !onPatchMany || !r.lead) return;
     const lead = r.lead;
+    // 23.12.26 — the tracker may already hold this item: one hand-made row with
+    // the same mark and no submittal of its own. Then it is tied, not doubled.
+    const mk = String(lead.typeId || "").trim().toUpperCase();
+    const twins = mk ? Object.keys(lli).filter((k) => k.indexOf("m-") === 0 && lli[k] && !lli[k].removed && String(lli[k].typeMark || "").trim().toUpperCase() === mk
+      && !(list || []).some((x) => x.lliKey === k || x.boqCode === k)) : [];
+    if (twins.length === 1) { tieToRow(r.hits, twins[0], lead.boqLink === "free" ? { boqRef: lli[twins[0]].boqRef || NO_BOQ_REF } : {}); return; }
     const code = `m-${Date.now()}`;
     const n = Object.keys(lli).filter((k) => k.indexOf("m-") === 0).length + 1;
     const got = fromSubmittal(r);
@@ -25303,7 +25455,7 @@ function SubmittalFolder({
   // The BOQ check of the row's submittal, opened from its icon (22.10.26).
   const [bqShow, setBqShow] = useState6(null);
   const [boqPick, setBoqPick] = useState6(null);
-  const famIds = (rec) => (list || []).filter((x) => x.category === rec.category && String(x.seq) === String(rec.seq)).map((x) => x.id);
+  const [rowPick, setRowPick] = useState6(null);
   const [drag, setDrag] = useState6(null);
   const framesRef = useBoardFrames();
   const rowDrag = boardRowDrag({ drag, setDrag, framesRef, canEdit: canEdit && !!onChangeRowMeta });
@@ -25476,16 +25628,12 @@ function SubmittalFolder({
         "td",
         { className: "sbChkCode" },
         r.fromLli && canEdit
-          ? sbH("input", {
-              type: "text", dir: "ltr",
-              className: `sbChkCodeIn${isNoBoqRef((lli[r.code] || {}).boqRef) ? " noBoq" : ""}`,
-              value: boqRefShown((lli[r.code] || {}).boqRef, lang),
-              placeholder: L("chkItem"), title: L("chkCodeHint"),
-              readOnly: !onChangeLliRows,
-              onChange: (e) => onChangeLliRows && onChangeLliRows({
-                ...lli, [r.code]: { ...(lli[r.code] || {}), boqRef: boqRefStored(e.target.value) }
-              })
-            })
+          ? sbH("button", {
+              type: "button", dir: "auto", disabled: !onChangeLliRows,
+              className: `sbBoqPick ${isNoBoqRef((lli[r.code] || {}).boqRef) ? "noBoq" : String((lli[r.code] || {}).boqRef || "").trim() ? "" : "none"}`.trim(),
+              title: he ? "בחירת סעיף מכתב הכמויות" : "Choose a BOQ line",
+              onClick: () => (r.lead && r.hits.length ? setBoqPick(r.lead) : setRowPick(r.code))
+            }, boqRefShown((lli[r.code] || {}).boqRef, lang) || (he ? "בחירת סעיף" : "Choose a line"))
           : canEdit && rec && onPatchMany
             ? sbH("button", {
                 type: "button", dir: "ltr", className: `sbBoqPick ${r.boq ? "" : rec.boqLink === "free" ? "noBoq" : "none"}`.trim(),
@@ -25632,16 +25780,66 @@ function SubmittalFolder({
         )
       : null,
     boqPick
+      ? (() => {
+          const key = rowKeyOf(boqPick);
+          const hits = (list || []).filter((x) => x.category === boqPick.category && String(x.seq) === String(boqPick.seq));
+          const close = () => setBoqPick(null);
+          // 23.12.26 — a submittal that hangs on a tracker row: the answer is
+          // written on that row, and the tie is never cut (Flooring-013 lost
+          // its row, and its picture, to "no BOQ line").
+          // The records with the answer on them, and the tracker row that goes with it.
+          const settle = (patch, rows) => {
+            const next = hits.map((x) => ({ ...x, ...patch }));
+            const ids = next.map((x) => x.id);
+            const got = onChangeLliRows ? sbLinkFamily(next, rows, (list || []).filter((x) => ids.indexOf(x.id) < 0), sbProductOf(boqData, boqFlags)) : null;
+            if (got) onChangeLliRows(got.rows);
+            onPatchMany(ids, { ...patch, ...(got ? got.patch : {}) });
+            close();
+          };
+          const own = key ? lli[key] : null;
+          // A row that was opened only to carry this submittal may still move
+          // into the line itself; a row she wrote by hand stays where it is.
+          const loose = !!own && !!own.fromSb && !own.alsoSd && !own.byRoom;
+          if (key && !loose) return sbH(SbBoqMatch, {
+            boqData, lliRows, lang,
+            line: { who: [lli[key].typeMark, String(lli[key].desc || "").split("\n")[0]].map((t) => String(t || "").trim()).filter(Boolean).join(" \u00b7 "),
+              text: `${lli[key].typeMark || ""} ${lli[key].desc || ""}`, mark: lli[key].typeMark || "", ref: boqRefCode(lli[key].boqRef) },
+            onPick: (it) => { tieToRow(hits, key, refFields(it)); close(); },
+            onNone: () => { tieToRow(hits, key, refFields(null)); close(); },
+            onClose: close
+          });
+          return sbH(SbBoqMatch, {
+            boqData, lliRows, rec: loose && !boqPick.boqCode ? { ...boqPick, boqCode: boqRefCode(own.boqRef) } : boqPick, lang,
+            onClose: close,
+            onNone: () => {
+              const patch = { boqCode: "", boqText: "", boqPlace: null, boqLink: "free" };
+              if (loose) settle({ ...patch, lliKey: key }, { ...lli, [key]: { ...own, ...refFields(null) } });
+              else settle({ ...patch, lliKey: null }, lli);
+            },
+            onPick: (it, place, subCat) => {
+              const next = { boqCode: it.code, boqText: String(it.he || it.en || ""), boqPlace: place, boqLink: "" };
+              if (place === "sub") next.subCategory = subCat;
+              if (loose && place !== "in") { settle({ ...next, lliKey: key }, { ...lli, [key]: { ...own, ...refFields(it) } }); return; }
+              if (!loose) { settle({ ...next, lliKey: null }, lli); return; }
+              // Into the line: what the row said fills what the line is missing.
+              const to = (sbProductOf(boqData, boqFlags)(it.code) || it).code;
+              const { [key]: gone, ...rest } = lli;
+              const at = rest[to] || lliBlankRow();
+              const filled = { ...at };
+              ["typeMark", "desc", "image", "supplier"].forEach((f) => { if (!String(at[f] || "").trim() && own[f]) filled[f] = own[f]; });
+              settle({ ...next, lliKey: null }, { ...rest, [to]: filled });
+            }
+          });
+        })()
+      : null,
+    rowPick && lli[rowPick]
       ? sbH(SbBoqMatch, {
-          boqData, lliRows, rec: boqPick, lang,
-          onClose: () => setBoqPick(null),
-          onNone: () => { onPatchMany(famIds(boqPick), { boqCode: "", boqText: "", boqPlace: null, boqLink: "free" }); setBoqPick(null); },
-          onPick: (it, place, subCat) => {
-            const next = { boqCode: it.code, boqText: String(it.he || it.en || ""), boqPlace: place, boqLink: "" };
-            if (place === "sub") next.subCategory = subCat;
-            onPatchMany(famIds(boqPick), next);
-            setBoqPick(null);
-          }
+          boqData, lliRows, lang,
+          line: { who: [lli[rowPick].typeMark, String(lli[rowPick].desc || "").split("\n")[0]].map((t) => String(t || "").trim()).filter(Boolean).join(" \u00b7 "),
+            text: `${lli[rowPick].typeMark || ""} ${lli[rowPick].desc || ""}`, mark: lli[rowPick].typeMark || "", ref: boqRefCode(lli[rowPick].boqRef) },
+          onPick: (it) => { onChangeLliRows({ ...lli, [rowPick]: { ...lli[rowPick], ...refFields(it) } }); setRowPick(null); },
+          onNone: () => { onChangeLliRows({ ...lli, [rowPick]: { ...lli[rowPick], ...refFields(null) } }); setRowPick(null); },
+          onClose: () => setRowPick(null)
         })
       : null,
     restoreAsk && canEdit
@@ -25968,7 +26166,40 @@ function SubmittalCard({
     // 23.12.26 — and a picture that came from the LLI row follows it when it is
     // changed there; one put on the draft by hand stays.
     .map((s) => (!s.sent && lliImgOf(s) && (!(s.image && s.image.thumb) || ((s.image.name === "LLI" || s.image.synced) && s.image.thumb !== lliImgOf(s)))
-      ? { ...s, image: { name: "LLI", thumb: lliImgOf(s), path: null, inline: true } } : s));
+      ? { ...s, image: { name: "LLI", thumb: lliImgOf(s), path: null, inline: true } } : s))
+    // 23.12.26 — a draft with a row of its own carries the mark of that row.
+    .map((s) => { const m = String(((lliRows || {})[s.lliKey] || {}).typeMark || "").trim(); return !s.sent && s.lliKey && m && m !== String(s.typeId || "").trim() ? { ...s, typeId: m } : s; });
+  // The submittals that still have no row in the tracker, or a row with no
+  // mark: she sees the list and ties them in one go.
+  const [linkAsk, setLinkAsk] = useState6(false);
+  const unlinked = (() => {
+    if (viewerRole !== "admin" || headless || !onChangeLliRows) return [];
+    const prodOf = sbProductOf(boqData, boqFlags);
+    const fam = {};
+    list.forEach((x) => { if (!x.hidden) (fam[`${x.category}:${x.seq}`] = fam[`${x.category}:${x.seq}`] || []).push(x); });
+    return Object.keys(fam).filter((k) => sbNeedsRow(fam[k], lliRows || {}, prodOf)).map((k) => {
+      const got = sbLinkFamily(fam[k], lliRows || {}, list, prodOf);
+      return { key: k, hits: fam[k], how: got.how, at: got.key, mark: String(got.rows[got.key].typeMark || got.rows[got.key].desc || "").split("\n")[0].trim() };
+    }).sort((a, b) => sbNumber(a.hits[0].category, a.hits[0].seq).localeCompare(sbNumber(b.hits[0].category, b.hits[0].seq)));
+  })();
+  const linkThem = (keys) => {
+    const prodOf = sbProductOf(boqData, boqFlags);
+    let rows = lliRows || {};
+    let next = list;
+    const order = { ...((submittalRowMeta || {}).__order || {}) };
+    unlinked.filter((u) => keys.indexOf(u.key) >= 0).forEach((u) => {
+      const got = sbLinkFamily(u.hits, rows, next, prodOf);
+      rows = got.rows;
+      const ids = u.hits.map((x) => x.id);
+      next = next.map((x) => (ids.indexOf(x.id) >= 0 ? { ...x, ...got.patch } : x));
+      // The place she dragged it to goes with it.
+      const cat = u.hits[0].category, from = `${cat}:#${u.hits[0].seq}`;
+      Object.keys(order).forEach((g) => { if (order[g][from] != null) { const { [from]: n, ...rest } = order[g]; order[g] = { ...rest, [`${cat}:${got.key}`]: n }; } });
+    });
+    onChangeLliRows(rows);
+    commit(next);
+    if ((submittalRowMeta || {}).__order && onChangeRowMeta) onChangeRowMeta({ ...submittalRowMeta, __order: order });
+  };
   const label = (c) => sbText(c, lang);
   const FOLDERS = sbFoldersFor(boqData, boqFlags, lliRows, submittals);
   const chosen = FOLDERS.find((c) => c.key === selected) || null;
@@ -26398,14 +26629,31 @@ function SubmittalCard({
   };
   const saveDraft = (rec0) => {
     let rec = rec0;
-    if (rec.image && rec.image.fresh) {
-      const code = trackerCodeOf(rec);
-      const { fresh, ...image } = rec.image;
-      rec = { ...rec, image: code && onChangeLliRows ? { ...image, synced: true } : image };
-      if (code && onChangeLliRows) onChangeLliRows({ ...(lliRows || {}), [code]: { ...((lliRows || {})[code] || lliBlankRow()), image: image.thumb } });
+    let next = list.some((x) => x.id === rec.id) ? list.map((x) => (x.id === rec.id ? rec : x)) : [...list, rec];
+    if (onChangeLliRows) {
+      const prodOf = sbProductOf(boqData, boqFlags);
+      const mine = (x) => x.category === rec.category && String(x.seq) === String(rec.seq);
+      let rows = lliRows || {};
+      let key = sbTrackerKey(rec, rows, prodOf);
+      if (sbNeedsRow([rec], rows, prodOf)) {
+        const got = sbLinkFamily(next.filter(mine), rows, next, prodOf);
+        rows = got.rows; key = got.key;
+        rec = { ...rec, ...got.patch };
+        next = next.map((x) => (x.id === rec.id ? rec : mine(x) ? { ...x, ...got.patch } : x));
+      }
+      // The mark changed on the form is changed on the row.
+      const was = list.find((x) => x.id === rec.id);
+      const mark = sbMarkSaid([rec]);
+      if (was && key && mark && mark !== String(was.typeId || "").trim() && mark !== String((rows[key] || {}).typeMark || "").trim()) rows = { ...rows, [key]: { ...(rows[key] || lliBlankRow()), typeMark: mark } };
+      if (rec.image && rec.image.fresh) {
+        const { fresh, ...image } = rec.image;
+        if (key) rows = { ...rows, [key]: { ...(rows[key] || lliBlankRow()), image: image.thumb } };
+        rec = { ...rec, image: key ? { ...image, synced: true } : image };
+        next = next.map((x) => (x.id === rec.id ? rec : x));
+      }
+      if (rows !== (lliRows || {})) onChangeLliRows(rows);
     }
-    const exists = list.some((s) => s.id === rec.id);
-    commit(exists ? list.map((s) => (s.id === rec.id ? rec : s)) : [...list, rec]);
+    commit(next);
     // Sending is what completes a worklist item. Saving a draft leaves it on
     // the list, because the work is not done yet.
     if (rec.sent && rec.queueId && onChangeQueue) {
@@ -26718,6 +26966,24 @@ function SubmittalCard({
     // 25.10.26 — the summary, between the disciplines and the table: the same
     // numbers the workbook and the PDF print under their title.
     sbH(SbGauge, { sum: summaryOf(lang), lang }),
+    unlinked.length
+      ? sbH("p", { className: "sbOffBar" },
+          lang === "he" ? `${unlinked.length} סבמיטלים לא מחוברים למעקב פריטים` : `${unlinked.length} submittals are not tied to the Item Tracker`,
+          sbH("button", { type: "button", className: "sbOffRestore sbLinkBtn", onClick: () => setLinkAsk(true) }, lang === "he" ? "הצגה וחיבור" : "Show and tie"))
+      : null,
+    linkAsk
+      ? sbH(RestoreRowsAsk, {
+          he: lang === "he", allTicked: true,
+          title: lang === "he" ? `חיבור למעקב פריטים (${unlinked.length})` : `Tie to the Item Tracker (${unlinked.length})`,
+          hint: lang === "he" ? "כל סבמיטל מסומן יקבל שורה במעקב, עם האיפיון, התיאור והתמונה שלו. מה שכבר כתוב במעקב לא משתנה." : "Each ticked submittal gets its tracker row. Nothing already written there changes.",
+          button: lang === "he" ? "חיבור" : "Tie",
+          items: unlinked.map((u) => ({
+            key: u.key, code: sbNumber(u.hits[0].category, u.hits[0].seq),
+            label: `${u.mark || "\u2014"} \u00b7 ${u.how === "new" ? (lang === "he" ? "שורה חדשה במעקב" : "a new row") : u.how === "tie" ? (lang === "he" ? "חיבור לשורה הקיימת" : "tied to the row that is there") : (lang === "he" ? `מילוי השורה ${u.at}` : `fills row ${u.at}`)}`
+          })),
+          onRestore: linkThem, onClose: () => setLinkAsk(false)
+        })
+      : null,
     // What the toolbar has open is what is exported.
     canEdit
       ? sbH(
