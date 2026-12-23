@@ -584,7 +584,7 @@ var CLIENT_CARDS = ["schedule", "rooms", "sd", "submittal", "lli"];
 // which they read and never edit (build 57). LEED is the administrator's.
 // (7.9.26)
 var CONTRACTOR_CARDS = CLIENT_CARDS.concat(["contacts", "rfi", "changeInstructions"]);
-var APP_BUILD = "23.12.2026 · build 375";
+var APP_BUILD = "23.12.2026 · build 376";
 // 28.8.26 — the frame does not move. Switching the language used to mirror the
 // whole site: the logo crossed to the other side, the menu button jumped, the
 // nine cards re-ordered themselves. Nothing about that is information — it is
@@ -3026,6 +3026,8 @@ var pdfViewer = `
         .sbSumBar ~ .lliBar { margin-top: 18px; }
         .sbBoqPick { border: 0; background: none; padding: 2px 4px; border-radius: 6px; cursor: pointer; font: inherit; color: var(--ink); text-decoration: underline dotted #9aa5b1; text-underline-offset: 3px; }
         .sbBoqPick:hover { background: #eef3f5; }
+        .sbBoqPick.noBoq { color: #b94a48; font-weight: 600; font-size: 12px; }
+        .sbNoBoqBtn { color: #b94a48 !important; }
         .sbBoqPick.none { color: #8a93a1; font-size: 12px; }
         .sbMatchScrim { position: fixed; inset: 0; background: rgba(20,24,31,.35); z-index: 120; display: flex; align-items: center; justify-content: center; }
         .sbMatch { background: #fff; border-radius: 12px; padding: 18px 20px; width: min(560px, 94vw); box-shadow: 0 10px 40px rgba(0,0,0,.18); display: grid; gap: 10px; }
@@ -3039,7 +3041,7 @@ var pdfViewer = `
         .sbMatchBtn:hover:not(:disabled) { border-color: var(--accent); background: #f4f8fa; }
         .sbMatchBtn:disabled { opacity: .45; cursor: default; }
         .sbMatchBtn span { font-size: 12px; color: #6b7280; }
-        .sbMatchFoot { display: flex; justify-content: flex-end; }
+        .sbMatchFoot { display: flex; justify-content: flex-end; gap: 8px; }
         .sbMatch { width: min(720px, 96vw); max-height: 92vh; }
         .sbMtSearch { padding: 8px 10px; border-radius: 8px; border: 0; background: #f1f3f5; font: inherit; }
         .sbMtList { max-height: 46vh; overflow: auto; border: 1px solid #e5e7eb; border-radius: 8px; padding: 4px; display: grid; align-content: start; }
@@ -16472,6 +16474,24 @@ function SdCard({ appIsRTL, boqData, boqFlags, rows, onChangeRows, canEdit, proj
   const lliPatch = (code, next) => onChangeLliRows && onChangeLliRows({ ...(lliRows || {}), [code]: { ...((lliRows || {})[code] || lliBlankRow()), ...next } });
   const isTwin = (r) => !!(onChangeLliRows && r.fromLli && ((lliRows || {})[r.code] || {}).fromSd);
   const refOf = (r, v) => (!isTwin(r) && String(v.boqRef || "").trim()) || boqRefShown(((lliRows || {})[r.code] || {}).boqRef, lang);
+  // 23.12.26 — matched to a line from the list, as in the submittals. Kept on
+  // the tracker's row, with the unit and the quantity of the line, the same as
+  // typing the number there.
+  const [boqFor, setBoqFor] = useState6(null);
+  const [askNew, setAskNew] = useState6(false);
+  const setRef = (r, it) => {
+    setBoqFor(null);
+    if (!r.fromLli || !onChangeLliRows) { patch(r.code, { boqRef: it ? String(it.code) : "" }); return; }
+    const cur = (lliRows || {})[r.code] || {};
+    lliPatch(r.code, it
+      ? { boqRef: String(it.code), desc: String(cur.desc || "").trim() ? cur.desc : (isTwin(r) ? boqText(it, lang) : cur.desc || ""), unit: cur.unit || it.unit || "", qtyBoq: it.qty == null ? "" : String(it.qty) }
+      : { boqRef: NO_BOQ_REF });
+    if ((data[r.code] || {}).boqRef) patch(r.code, { boqRef: "" });
+  };
+  // The chapter a row stands in: a hand-made row matched to a line stands with it.
+  const chByLine = {};
+  ((boqData || {}).chapters || []).forEach((ch) => (ch.subs || []).forEach((sb) => (sb.items || []).forEach((it) => { chByLine[it.code] = ch; })));
+  const chOf = (r) => r.chapter || chByLine[refOf(r, sdRowOf(data, r.code))] || null;
   const putPicture = async (r, f) => {
     const thumb = await sbMakeThumb(f);
     // One picture for the item, on every board: it goes on the tracker's row.
@@ -16591,17 +16611,27 @@ function SdCard({ appIsRTL, boqData, boqFlags, rows, onChangeRows, canEdit, proj
   const byCat = sdGroup === "category";
   const groups = [];
   visible.forEach((r) => {
-    const key = byCat ? (r.category || "") : (r.chapter ? r.chapter.code : "manual");
+    const ch = chOf(r);
+    const key = byCat ? (r.category || "") : (ch ? ch.code : "manual");
     let g = groups.find((x) => x.key === key);
     if (!g) {
       const title = byCat
         ? ((key && boardCatLabel(key, "", lang)) || (lang === "he" ? "ללא קטגוריה" : "No category"))
-        : (r.chapter ? `${r.chapter.code} · ${boqText(r.chapter, lang)}` : L("manual"));
+        : (ch ? `${ch.code} · ${boqText(ch, lang)}` : L("manual"));
       g = { key, title, rows: [] };
       groups.push(g);
     }
-    g.rows.push(r);
+    // Right after the line it was matched to (and the rows already there).
+    const ref = r.source === "boq" || byCat ? "" : refOf(r, sdRowOf(data, r.code));
+    let at = -1;
+    if (ref) g.rows.forEach((y, i) => { if (y.code === ref || (y.product && (y.product.items || []).some((it) => it.code === ref)) || (y.source !== "boq" && refOf(y, sdRowOf(data, y.code)) === ref)) at = i; });
+    if (at >= 0) g.rows.splice(at + 1, 0, r); else g.rows.push(r);
   });
+  if (!byCat) {
+    const chs = ((boqData || {}).chapters || []).map((c) => c.code);
+    const rank = (g) => { const i = chs.indexOf(g.key); return i < 0 ? 9999 : i; };
+    groups.sort((a, b) => rank(a) - rank(b));
+  }
   if (byCat) groups.sort((a, b) => (a.key ? 0 : 1) - (b.key ? 0 : 1) || boardCatRank(a.key) - boardCatRank(b.key) || String(a.title).localeCompare(String(b.title), "he"));
 
   // The client gets a different screen, not a trimmed version of this one.
@@ -16692,10 +16722,11 @@ function SdCard({ appIsRTL, boqData, boqFlags, rows, onChangeRows, canEdit, proj
     const catSecs = [], catRank = [], chSecs = [], chRank = [], sumKeys = [];
     const today = new Date().toISOString().slice(0, 10);
     // The paper may also be ordered by BOQ chapter, so it walks the plain list.
-    const chOrder = [];
+    const chOrder = ((boqData || {}).chapters || []).map((c) => c.code);
     {
       visible.forEach((r) => {
-        const chKey = r.chapter ? r.chapter.code : "manual";
+        const rCh = chOf(r);
+        const chKey = rCh ? rCh.code : "manual";
         if (chOrder.indexOf(chKey) < 0) chOrder.push(chKey);
         // 06.11.26 — the client / supervision arrow decides the client's copy
         // only; her own paper follows the print V.
@@ -16714,8 +16745,8 @@ function SdCard({ appIsRTL, boqData, boqFlags, rows, onChangeRows, canEdit, proj
         // 05.11.26 — what the row is grouped under on paper, both ways.
         catSecs.push(cat2(r.category) || (lang === "he" ? "ללא תחום" : "Other"));
         catRank.push(boardCatRank(r.category));
-        chSecs.push(r.chapter ? `${r.chapter.code} \u00b7 ${boqText(r.chapter, lang)}` : L("manual"));
-        chRank.push(chOrder.indexOf(chKey));
+        chSecs.push(rCh ? `${rCh.code} \u00b7 ${boqText(rCh, lang)}` : L("manual"));
+        chRank.push(rCh ? chOrder.indexOf(chKey) : 99999);
         const stAt = ap ? approvedOn : (v.statusAt || (done ? v.approvedAt : ""));
         body.push([
           r.source === "boq" ? r.code : L("manual"),
@@ -16794,14 +16825,23 @@ function SdCard({ appIsRTL, boqData, boqFlags, rows, onChangeRows, canEdit, proj
       accent: (printBrand || {}).accent, brand: printBrand, isRTL: printLang !== "en"
     });
   };
-  const addManual = () => {
+  // 23.12.26 — her call: a new row starts with the question which BOQ line it
+  // answers. The row is made with the answer; cancelled, no row is made.
+  const addManual = (it) => {
+    setAskNew(false);
     // A new row is empty: a filter left on would hide it the moment it is made.
     setColF({});
     const blank = { ...sdBlankRow(), category: cat === "all" ? null : cat.split("|")[0], subCategory: cat.indexOf("|") > 0 ? cat.split("|")[1] : "" };
     if (!onChangeLliRows) { patch(`s-${Date.now()}`, blank); return; }
     const code = `m-${Date.now()}`;
-    lliPatch(code, newTwin(blank));
-    patch(code, blank);
+    const twin = newTwin(blank);
+    if (it) {
+      const p = boqProducts(boqData, auto, boqFlags).find((y) => y.code === it.code || (y.items || []).some((z) => z.code === it.code));
+      Object.assign(twin, { boqRef: String(it.code), desc: boqText(it, lang), unit: it.unit || "", qtyBoq: it.qty == null ? "" : String(it.qty),
+        category: twin.category || (p && (((lliRows || {})[p.code] || {}).category || p.category)) || null });
+    } else twin.boqRef = NO_BOQ_REF;
+    lliPatch(code, twin);
+    patch(code, { ...blank, category: twin.category });
   };
 
   const catChip = (key, label) =>
@@ -16908,7 +16948,7 @@ function SdCard({ appIsRTL, boqData, boqFlags, rows, onChangeRows, canEdit, proj
     { className: "lliCard sdCard", dir: isRTL ? "rtl" : "ltr" },
     canEdit
       ? sbH(SbFixBar, { dir: isRTL ? "rtl" : "ltr" },
-          sbH("button", { type: "button", className: "sbFixBtn main", onClick: addManual },
+          sbH("button", { type: "button", className: "sbFixBtn main", onClick: () => (boqData && onChangeLliRows ? setAskNew(true) : addManual(null)) },
             sbH(Plus2, { size: 15, strokeWidth: 2.2 }), sbH("span", null, L("addRow"))),
           sbH("span", { className: "sbFixSep" }),
           sbH(
@@ -16924,6 +16964,22 @@ function SdCard({ appIsRTL, boqData, boqFlags, rows, onChangeRows, canEdit, proj
             sbH(Download2, { size: 15, strokeWidth: 2 }), sbH("span", null, "Excel")))
       : null,
     sbH(SbGauge, { sum: sdSummary(visible.map(sdSumKey), lang), lang }),
+    askNew ? sbH(SbBoqMatch, {
+      boqData, lliRows, lang,
+      line: { who: lang === "he" ? "שורה חדשה ב-SD: לאיזה סעיף היא שייכת?" : "A new SD row: which line does it belong to?", text: "", mark: "", ref: "" },
+      onPick: (it) => addManual(it), onNone: () => addManual(null), onClose: () => setAskNew(false)
+    }) : null,
+    boqFor ? (() => {
+      const r = all.find((y) => y.code === boqFor);
+      if (!r) return null;
+      const v = sdRowOf(data, r.code);
+      const text = String(descOf(r, v) || "");
+      return sbH(SbBoqMatch, {
+        boqData, lliRows, lang,
+        line: { who: [markOf(r, v), text.split("\n")[0].trim()].filter(Boolean).join(" \u00b7 "), text: `${markOf(r, v)} ${text}`, mark: markOf(r, v), ref: refOf(r, v) },
+        onPick: (it) => setRef(r, it), onNone: () => setRef(r, null), onClose: () => setBoqFor(null)
+      });
+    })() : null,
     fPop ? sbH(BoardFilterPop, {
       pop: fPop, he: lang === "he", q: fQ, setQ: setFQ,
       vals: rowsBase.map((r) => colVal(r, fPop.key)),
@@ -17089,12 +17145,13 @@ function SdCard({ appIsRTL, boqData, boqFlags, rows, onChangeRows, canEdit, proj
                             "div",
                             { className: "sdManualRef" },
                             sbH("span", { className: "sdManualTag" }, L("manual")),
-                            sbH("input", {
-                              className: "sbChkCodeIn sdBoqRef", type: "text", dir: "ltr",
-                              value: refOf(r, v), readOnly: !canEdit,
-                              placeholder: L("boqRef"), title: L("boqRefHint"),
-                              onChange: (e) => (isTwin(r) ? lliPatch(r.code, { boqRef: boqRefStored(e.target.value) }) : patch(r.code, { boqRef: e.target.value }))
-                            }),
+                            canEdit
+                              ? sbH("button", {
+                                  type: "button", dir: "auto", className: `sbBoqPick sdBoqPick ${isNoBoqRef(refOf(r, v)) ? "noBoq" : refOf(r, v) ? "" : "none"}`.trim(),
+                                  title: lang === "he" ? "בחירת סעיף מכתב הכמויות" : "Choose a BOQ line",
+                                  onClick: () => setBoqFor(r.code)
+                                }, refOf(r, v) || (lang === "he" ? "בחירת סעיף" : "Choose a line"))
+                              : sbH("span", { dir: "ltr" }, refOf(r, v) || "\u2014"),
                             canEdit && onChangeLliRows && r.code.indexOf("s-") === 0 && !v.toClient && !ap
                               ? sbH("button", { type: "button", className: "sbLliChip", title: lang === "he" ? "השורה קיימת רק ב-SD. לחיצה מוסיפה אותה למעקב פריטים" : "This row is only on SD. Click to add it to the Item Tracker", onClick: () => linkRow(r.code) }, "+ LLI")
                               : r.fromLli ? sbH("span", { className: "sbLliChip on", title: lang === "he" ? "השורה נמצאת גם במעקב פריטים" : "Also in the Item Tracker" }, "\u2713 LLI") : null
@@ -24508,7 +24565,7 @@ function sbBoardGridRaw(opts) {
     const trade = tradeFor ? tradeFor(r.cat.key) : "";
     const cells = {
       submittalNo: lead ? sbNumber(lead.category, lead.seq) : "",
-      chkItem: r.boq || "",
+      chkItem: r.boq || (lead && lead.boqLink === "free" ? (lang === "he" ? NO_BOQ_LABEL.he : NO_BOQ_LABEL.en) : ""),
       catCol: boardCatLabel(r.catKey, "", lang) || "",
       typeCol: r.mark,
       chkDesc: r.desc,
@@ -24670,12 +24727,39 @@ function PickPasswordModal({ isRTL, email, onDone }) {
 // 22.12.26 — her call: a click on the BOQ cell of a submittal matches it to a
 // line of the bill of quantities, and asks where it goes: inside the line's
 // row, a row of its own under the line, or in the line's sub-category.
-function SbBoqMatch({ boqData, lliRows, rec, lang, onPick, onClose }) {
+// 23.12.26 — `line` ({ who, text, mark, ref }): the same list for a row of a
+// board. There is no "where" to ask: a click on a line is the answer. The
+// lines that look closest to the row's own words are offered first.
+function boqSuggest(boqData, lliRows, line) {
+  const words = (t) => Array.from(new Set(String(t || "").toLowerCase().split(/[^a-z0-9\u0590-\u05ff]+/).filter((w) => w.length > 2)))
+    .map((w) => w.replace(/^[\u05d5\u05d4\u05d1\u05dc](?=[\u0590-\u05ff]{3})/, ""));
+  const mine = words(line.text);
+  // A line whose tracker row carries the same mark is the best guess of all,
+  // whether she wrote the mark in its column or inside the description.
+  const said = ` ${String(line.text || "").toUpperCase().replace(/\s+/g, " ")} `;
+  const own = String(line.mark || "").trim().toUpperCase();
+  const isMine = (m) => !!m && (m === own || (/\d/.test(m) && said.indexOf(` ${m} `) >= 0));
+  const same = {};
+  Object.keys(lliRows || {}).forEach((k) => {
+    const v = (lliRows || {})[k];
+    if (v && !v.removed && isMine(String(v.typeMark || "").trim().toUpperCase())) same[k.indexOf("m-") === 0 ? boqRefCode(v.boqRef) : k] = true;
+  });
+  const items = [];
+  ((boqData || {}).chapters || []).forEach((c) => (c.subs || []).forEach((sb) => (sb.items || []).forEach((it) => { if (!boqIsNote(it.unit)) items.push({ it, w: words(`${it.he || ""} ${it.en || ""}`) }); })));
+  const often = {};
+  items.forEach((x) => x.w.forEach((w) => { often[w] = (often[w] || 0) + 1; }));
+  // A rare word says more than one that is in every other line, and a long
+  // line must not win only because it has more words in it.
+  return items.map((x) => ({ it: x.it, n: (same[x.it.code] ? 100 : 0) + mine.reduce((a, w) => a + (x.w.indexOf(w) >= 0 ? Math.log(1 + items.length / often[w]) : 0), 0) / Math.sqrt(4 + x.w.length) }))
+    .filter((x) => x.n > 0.6).sort((a, b) => b.n - a.n).slice(0, 5).map((x) => x.it);
+}
+function SbBoqMatch({ boqData, lliRows, rec, line, lang, onPick, onNone, onClose }) {
   const he = lang === "he";
   // 22.12.26 — her call: the list opens like the control table (chapter,
   // sub-chapter, lines), she picks the line, then where it goes.
   const chapters = ((boqData || {}).chapters || []).filter((ch) => (ch.subs || []).some((sb) => (sb.items || []).length));
-  const start = String((rec && rec.boqCode) || "");
+  const start = String((rec && rec.boqCode) || (line && line.ref) || "");
+  const guess = React15.useMemo(() => (line ? boqSuggest(boqData, lliRows, line) : []), []);
   const [q, setQ] = useState6("");
   const [code, setCode] = useState6(start);
   const [open, setOpen] = useState6(() => {
@@ -24697,6 +24781,15 @@ function SbBoqMatch({ boqData, lliRows, rec, lang, onPick, onClose }) {
     onClick: () => onPick(pick.it, place, place === "sub" ? (subCat || subName) : "")
   }, sbH("b", null, label), sbH("span", null, hint));
   const rows = [];
+  const lineBtn = (it, k) => sbH("button", {
+    key: k + it.code, type: "button", className: `sbMtLine ${code === it.code ? "on" : ""}`.trim(), title: norm(it.he || it.en),
+    onClick: () => (line ? onPick(it) : setCode(it.code))
+  }, sbH("b", { dir: "ltr" }, it.code), sbH("span", null, short(it.he || it.en)));
+  if (guess.length && !ql) {
+    rows.push(sbH("div", { key: "guess", className: "sbMtSub" }, he ? "הצעות לפי האיפיון והתיאור" : "Suggested by the mark and description"));
+    guess.forEach((it) => rows.push(lineBtn(it, "g")));
+    rows.push(sbH("div", { key: "all", className: "sbMtSub" }, he ? "כל כתב הכמויות" : "The whole bill of quantities"));
+  }
   chapters.forEach((c) => {
     const subs = (c.subs || []).map((sb) => ({ sb, items: (sb.items || []).filter((it) => !isNote(it) && hit(it)) })).filter((x) => x.items.length);
     if (!subs.length) return;
@@ -24706,10 +24799,7 @@ function SbBoqMatch({ boqData, lliRows, rec, lang, onPick, onClose }) {
     if (!on) return;
     subs.forEach(({ sb, items }) => {
       rows.push(sbH("div", { key: "s" + c.code + sb.code, className: "sbMtSub" }, sbH("b", { dir: "ltr" }, sb.code), " ", short(sb.he || sb.en)));
-      items.forEach((it) => rows.push(sbH("button", {
-        key: "i" + it.code, type: "button", className: `sbMtLine ${code === it.code ? "on" : ""}`.trim(), title: norm(it.he || it.en),
-        onClick: () => setCode(it.code)
-      }, sbH("b", { dir: "ltr" }, it.code), sbH("span", null, short(it.he || it.en)))));
+      items.forEach((it) => rows.push(lineBtn(it, "i")));
     });
   });
   return createPortal(sbH(
@@ -24718,14 +24808,15 @@ function SbBoqMatch({ boqData, lliRows, rec, lang, onPick, onClose }) {
     sbH(
       "div",
       { className: "sbMatch" },
-      sbH("h3", null, he ? "\u05e9\u05d9\u05d1\u05d5\u05e5 \u05dc\u05e1\u05e2\u05d9\u05e3 \u05d1\u05d8\u05d1\u05dc\u05ea \u05d4\u05e9\u05dc\u05d9\u05d8\u05d4" : "Place on a control table line"),
+      sbH("h3", null, line ? (he ? "שיוך לסעיף בכתב הכמויות" : "Match to a BOQ line") : he ? "\u05e9\u05d9\u05d1\u05d5\u05e5 \u05dc\u05e1\u05e2\u05d9\u05e3 \u05d1\u05d8\u05d1\u05dc\u05ea \u05d4\u05e9\u05dc\u05d9\u05d8\u05d4" : "Place on a control table line"),
       rec ? sbH("p", { className: "sbMatchWho" }, `${sbNumber(rec.category, rec.seq)} \u00b7 ${norm(rec.typeId || rec.itemDescription)}`) : null,
+      line && line.who ? sbH("p", { className: "sbMatchWho", dir: "auto" }, line.who) : null,
       chapters.length
         ? sbH(React15.Fragment, null,
-            sbH("input", { type: "search", className: "sbMtSearch", value: q, placeholder: he ? "\u05d7\u05d9\u05e4\u05d5\u05e9 \u05dc\u05e4\u05d9 \u05de\u05e1\u05e4\u05e8 \u05e1\u05e2\u05d9\u05e3 \u05d0\u05d5 \u05ea\u05d9\u05d0\u05d5\u05e8" : "Search by line number or text", onChange: (e) => setQ(e.target.value) }),
+            sbH("input", { type: "search", className: "sbMtSearch", autoFocus: !!line, value: q, placeholder: he ? "\u05d7\u05d9\u05e4\u05d5\u05e9 \u05dc\u05e4\u05d9 \u05de\u05e1\u05e4\u05e8 \u05e1\u05e2\u05d9\u05e3 \u05d0\u05d5 \u05ea\u05d9\u05d0\u05d5\u05e8" : "Search by line number or text", onChange: (e) => setQ(e.target.value) }),
             sbH("div", { className: "sbMtList" }, rows.length ? rows : sbH("p", { className: "sbMatchWho" }, he ? "\u05dc\u05d0 \u05e0\u05de\u05e6\u05d0 \u05e1\u05e2\u05d9\u05e3." : "No line found.")),
-            sbH("p", { className: "sbMatchQ" }, pick ? `${he ? "\u05dc\u05d0\u05df \u05dc\u05d4\u05db\u05e0\u05d9\u05e1 \u05d0\u05ea" : "Where does it go:"} ${pick.it.code}?` : (he ? "\u05d1\u05d7\u05e8\u05d9 \u05e1\u05e2\u05d9\u05e3 \u05d1\u05e8\u05e9\u05d9\u05de\u05d4" : "Pick a line in the list")),
-            sbH("div", { className: "sbMatchOpts" },
+            line ? null : sbH("p", { className: "sbMatchQ" }, pick ? `${he ? "\u05dc\u05d0\u05df \u05dc\u05d4\u05db\u05e0\u05d9\u05e1 \u05d0\u05ea" : "Where does it go:"} ${pick.it.code}?` : (he ? "\u05d1\u05d7\u05e8\u05d9 \u05e1\u05e2\u05d9\u05e3 \u05d1\u05e8\u05e9\u05d9\u05de\u05d4" : "Pick a line in the list")),
+            line ? null : sbH("div", { className: "sbMatchOpts" },
               btn("in", he ? "\u05d1\u05ea\u05d5\u05da \u05e9\u05d5\u05e8\u05ea \u05d4\u05e1\u05e2\u05d9\u05e3" : "Inside the line's row", he ? "\u05d4\u05d4\u05d2\u05e9\u05d4 \u05e2\u05d5\u05e0\u05d4 \u05e2\u05dc \u05d4\u05e1\u05e2\u05d9\u05e3 \u05e2\u05e6\u05de\u05d5" : "The submittal answers the line itself"),
               btn("under", he ? "\u05de\u05ea\u05d7\u05ea \u05dc\u05e1\u05e2\u05d9\u05e3" : "Under the line", he ? "\u05e9\u05d5\u05e8\u05d4 \u05de\u05e9\u05dc\u05d4 \u05de\u05ea\u05d7\u05ea \u05dc\u05e9\u05d5\u05e8\u05ea \u05d4\u05e1\u05e2\u05d9\u05e3" : "A row of its own under the line"),
               btn("sub", he ? "\u05d1\u05ea\u05ea-\u05d4\u05e7\u05d8\u05d2\u05d5\u05e8\u05d9\u05d4 \u05e9\u05dc \u05d4\u05e1\u05e2\u05d9\u05e3" : "In the line's sub-category",
@@ -24733,6 +24824,7 @@ function SbBoqMatch({ boqData, lliRows, rec, lang, onPick, onClose }) {
                 !(subCat || subName))))
         : sbH("p", null, he ? "\u05d0\u05d9\u05df \u05db\u05ea\u05d1 \u05db\u05de\u05d5\u05d9\u05d5\u05ea \u05d1\u05e4\u05e8\u05d5\u05d9\u05e7\u05d8." : "The project has no BOQ."),
       sbH("div", { className: "sbMatchFoot" },
+        onNone ? sbH("button", { type: "button", className: "ghostBtn small sbNoBoqBtn", onClick: onNone }, he ? "ללא סעיף כתב כמויות" : "No BOQ line") : null,
         sbH("button", { type: "button", className: "ghostBtn small", onClick: onClose }, he ? "\u05d1\u05d9\u05d8\u05d5\u05dc" : "Cancel"))
     )
   ), document.body);
@@ -24955,7 +25047,7 @@ function SubmittalFolder({
   const SB_FILTER_COLS = { submittalNo: 1, chkItem: 1, catCol: 1, typeCol: 1, modelCol: 1, status: 1 };
   const colVal = (r, key) => {
     if (key === "submittalNo") return r.lead ? sbNumber(r.lead.category, r.lead.seq) : "";
-    if (key === "chkItem") return r.boq || "";
+    if (key === "chkItem") return r.boq || (r.lead && r.lead.boqLink === "free" ? (he ? NO_BOQ_LABEL.he : NO_BOQ_LABEL.en) : "");
     if (key === "catCol") return boardCatLabel(r.catKey, "", lang) || sbText(r.cat, lang) || "";
     if (key === "typeCol") return r.mark || "";
     if (key === "modelCol") return r.model || "";
@@ -25268,10 +25360,10 @@ function SubmittalFolder({
             })
           : canEdit && rec && onPatchMany
             ? sbH("button", {
-                type: "button", dir: "ltr", className: `sbBoqPick ${r.boq ? "" : "none"}`.trim(),
+                type: "button", dir: "ltr", className: `sbBoqPick ${r.boq ? "" : rec.boqLink === "free" ? "noBoq" : "none"}`.trim(),
                 title: he ? "\u05d4\u05ea\u05d0\u05de\u05d4 \u05dc\u05e1\u05e2\u05d9\u05e3 \u05d1\u05db\u05ea\u05d1 \u05d4\u05db\u05de\u05d5\u05d9\u05d5\u05ea" : "Match to a BOQ line",
                 onClick: () => setBoqPick(rec)
-              }, r.boq || (he ? "\u05dc\u05dc\u05d0 BOQ" : "No BOQ"))
+              }, r.boq || (rec.boqLink === "free" ? (he ? NO_BOQ_LABEL.he : NO_BOQ_LABEL.en) : (he ? "\u05dc\u05dc\u05d0 BOQ" : "No BOQ")))
             : sbH("span", { dir: "ltr" }, r.boq || "—"),
         r.lines.length
           ? sbH("button", {
@@ -25416,8 +25508,9 @@ function SubmittalFolder({
       ? sbH(SbBoqMatch, {
           boqData, lliRows, rec: boqPick, lang,
           onClose: () => setBoqPick(null),
+          onNone: () => { onPatchMany(famIds(boqPick), { boqCode: "", boqText: "", boqPlace: null, boqLink: "free" }); setBoqPick(null); },
           onPick: (it, place, subCat) => {
-            const next = { boqCode: it.code, boqText: String(it.he || it.en || ""), boqPlace: place };
+            const next = { boqCode: it.code, boqText: String(it.he || it.en || ""), boqPlace: place, boqLink: "" };
             if (place === "sub") next.subCategory = subCat;
             onPatchMany(famIds(boqPick), next);
             setBoqPick(null);
@@ -25697,6 +25790,25 @@ function SubmittalCard({
   // open: she picks the folder (it sets the number), and may write her own
   // discipline and sub-category straight away.
   const [newAsk, setNewAsk] = useState6(null);
+  // 23.12.26 — her call: first the BOQ line the new submittal answers (and
+  // where it goes), or none, which is marked in red. The line gives the
+  // folder; with no line, or no folder for it, she picks the folder next.
+  const [boqAsk, setBoqAsk] = useState6(false);
+  const createOnLine = (it, place, subCat) => {
+    setBoqAsk(false);
+    const p = boqProducts(boqData, (boqData || {}).flags || {}, boqFlags).find((y) => y.code === it.code || (y.items || []).some((z) => z.code === it.code));
+    const own = (lliRows || {})[p ? p.code : it.code] || {};
+    const m = String(it.code || "").split(".");
+    const keys = [own.category, p && p.category, boqCategoryOf({ c: Number(m[0]), s: Number(m[1]) })];
+    const fold = keys.map((k) => FOLDERS.find((c) => c.key === k)).find(Boolean) || null;
+    const mine = place === "in";
+    const preset = {
+      code: it.code, text: p ? boqText(p, lang) : boqText(it, lang), boqPlace: place, subCategory: place === "sub" ? subCat : "", disciplineText: "",
+      lliMark: mine ? own.typeMark || "" : "", lliDesc: mine ? own.desc || "" : "", lliImage: mine ? own.image || null : null
+    };
+    if (fold) startCreate(preset, fold);
+    else setNewAsk({ cat: "", disc: "", preset });
+  };
   // 22.12.26 — opened from a control-table line: start the submittal with that
   // line. Its folder comes from the chapter; if none fits, she picks one.
   useEffect5(() => {
@@ -26097,6 +26209,8 @@ function SubmittalCard({
       ? {
           ...rec,
           boqCode: preset.code || "",
+          ...(preset.boqPlace ? { boqPlace: preset.boqPlace } : {}),
+          ...(preset.noBoq ? { boqLink: "free" } : {}),
           boqText: preset.text || "",
           subCategory: preset.subCategory || rec.subCategory || "",
           // The bill of quantities names the type, not the product. What it
@@ -26393,7 +26507,7 @@ function SubmittalCard({
     // submittal, and the PDF / Excel exports.
     canEdit
       ? sbH(SbFixBar, { dir: isRTL ? "rtl" : "ltr" },
-          sbH("button", { type: "button", className: "sbFixBtn main", onClick: () => setNewAsk({ cat: chosen ? chosen.key : "", disc: "" }) },
+          sbH("button", { type: "button", className: "sbFixBtn main", onClick: () => (boqData ? setBoqAsk(true) : setNewAsk({ cat: chosen ? chosen.key : "", disc: "" })) },
             sbH(Plus2, { size: 15, strokeWidth: 2.2 }), sbH("span", null, L("create"))),
           sbH("span", { className: "sbFixSep" }),
           sbH("button", { type: "button", className: "sbFixBtn", onClick: () => setAllAsk(() => runPdf), title: "PDF" },
@@ -26403,6 +26517,12 @@ function SubmittalCard({
         )
       : null,
 
+    boqAsk && canEdit ? sbH(SbBoqMatch, {
+      boqData, lliRows, lang,
+      onPick: createOnLine,
+      onNone: () => { setBoqAsk(false); setNewAsk({ cat: chosen ? chosen.key : "", disc: "", noBoq: true }); },
+      onClose: () => setBoqAsk(false)
+    }) : null,
     newAsk && canEdit ? (() => {
       const fold = FOLDERS.find((c) => c.key === newAsk.cat) || null;
       const he = lang === "he";
@@ -26412,8 +26532,9 @@ function SubmittalCard({
         const disc = newAsk.disc.trim();
         setNewAsk(null);
         startCreate({
+          ...(newAsk.preset || {}), noBoq: !!newAsk.noBoq,
           code: (newAsk.preset && newAsk.preset.code) || "", text: (newAsk.preset && newAsk.preset.text) || "",
-          subCategory: "",
+          subCategory: (newAsk.preset && newAsk.preset.subCategory) || "",
           disciplineText: disc && disc !== folderName ? disc : ""
         }, fold);
       };
