@@ -584,7 +584,7 @@ var CLIENT_CARDS = ["schedule", "rooms", "sd", "submittal", "lli"];
 // which they read and never edit (build 57). LEED is the administrator's.
 // (7.9.26)
 var CONTRACTOR_CARDS = CLIENT_CARDS.concat(["contacts", "rfi", "changeInstructions"]);
-var APP_BUILD = "23.12.2026 · build 377";
+var APP_BUILD = "23.12.2026 · build 378";
 // 28.8.26 — the frame does not move. Switching the language used to mirror the
 // whole site: the logo crossed to the other side, the menu button jumped, the
 // nine cards re-ordered themselves. Nothing about that is information — it is
@@ -5043,10 +5043,10 @@ var binaStage3 = `
         .sdTable.sbBoardTable tbody tr.sbWait > td { background: #fdeed8; }
         .sdTable.sbBoardTable tbody tr.sbWait:hover > td { background: #fbe3c2; }
         /* Rows carried by their background, inside their group. */
-        .sdTable.sbBodyTable tr.sdRow > td { cursor: grab; }
-        .sdTable tr.sdDragging > td { opacity: .4; }
-        .sdTable tr.sdDropAbove > td { box-shadow: inset 0 3px 0 0 var(--accent, #354D61); }
-        .sdTable tr.sdDropBelow > td { box-shadow: inset 0 -3px 0 0 var(--accent, #354D61); }
+        .sdTable.sbBodyTable tr.sdRow > td, .sbBodyTable tr.sbDragRow > td { cursor: grab; }
+        .sbBodyTable tr.sdDragging > td { opacity: .4; }
+        .sbBodyTable tr.sdDropAbove > td { box-shadow: inset 0 3px 0 0 var(--accent, #354D61); }
+        .sbBodyTable tr.sdDropBelow > td { box-shadow: inset 0 -3px 0 0 var(--accent, #354D61); }
         .lliImgBox.boardPic { width: 92px; height: 70px; }
         .lliImgBox.boardPic:not(:has(img)) { height: 46px; }
         .sdTable span.sbLliChip { cursor: default; }
@@ -16658,14 +16658,7 @@ function SdCard({ appIsRTL, boqData, boqFlags, rows, onChangeRows, canEdit, proj
   const field = byCat ? "orderCat" : "orderCh";
   groups.forEach((g) => {
     const pos = (r) => { const o = (data[r.code] || {})[field]; return o && o.g === g.key ? o.n : null; };
-    if (!g.rows.some((r) => pos(r) != null)) return;
-    const out = g.rows.filter((r) => pos(r) != null).sort((a, b) => pos(a) - pos(b));
-    g.rows.forEach((r, i) => {
-      if (pos(r) != null) return;
-      const after = i ? out.findIndex((y) => y.code === g.rows[i - 1].code) : -1;
-      out.splice(after + 1, 0, r);
-    });
-    g.rows = out;
+    g.rows = boardOrdered(g.rows, (r) => r.code, pos);
   });
   return groups;
   };
@@ -16673,54 +16666,16 @@ function SdCard({ appIsRTL, boqData, boqFlags, rows, onChangeRows, canEdit, proj
   const dropRow = (g, code, beforeCode) => {
     if (!onChangeRows || code === beforeCode) return;
     const whole = (arrange(rowsBase, sdGroup).find((y) => y.key === g.key) || g).rows;
-    const moved = whole.find((y) => y.code === code);
-    if (!moved) return;
-    const list = whole.filter((y) => y.code !== code);
-    let at;
-    if (beforeCode != null) at = list.findIndex((y) => y.code === beforeCode);
-    else {
-      const shown = g.rows.filter((y) => y.code !== code);
-      at = shown.length ? list.findIndex((y) => y.code === shown[shown.length - 1].code) + 1 : list.length;
-    }
-    list.splice(at < 0 ? list.length : at, 0, moved);
+    const list = boardDropInto(whole.map((y) => y.code), g.rows.map((y) => y.code), code, beforeCode);
     const base = latestRows.current || data;
     const next = { ...base };
-    list.forEach((y, n) => { next[y.code] = { ...(base[y.code] || {}), [sdGroup === "category" ? "orderCat" : "orderCh"]: { g: g.key, n } }; });
+    list.forEach((c, n) => { next[c] = { ...(base[c] || {}), [sdGroup === "category" ? "orderCat" : "orderCh"]: { g: g.key, n } }; });
     latestRows.current = next;
     onChangeRows(next);
   };
-  // As in the Item Tracker: the row is carried by its background; a field, a
-  // button or the picture does what it always did.
-  const dragProps = (g, r) => !canEdit ? {} : {
-    onMouseDown: (e) => { e.currentTarget.draggable = !(e.target.closest && e.target.closest("input, textarea, select, button, a, img, .lliImgBox")); },
-    onMouseUp: (e) => { e.currentTarget.draggable = false; },
-    onDragStart: (e) => {
-      if (e.target !== e.currentTarget) return;
-      e.dataTransfer.effectAllowed = "move";
-      try { e.dataTransfer.setData("text/plain", r.code); } catch (_) {}
-      setDrag({ code: r.code, group: g.key, over: r.code });
-    },
-    onDragOver: (e) => {
-      if (!drag || drag.group !== g.key) return;
-      e.preventDefault();
-      e.dataTransfer.dropEffect = "move";
-      const box = e.currentTarget.getBoundingClientRect();
-      const i = g.rows.findIndex((y) => y.code === r.code);
-      const past = e.clientY - box.top > box.height / 2;
-      const over = past ? (g.rows[i + 1] ? g.rows[i + 1].code : null) : r.code;
-      if (drag.over !== over) setDrag({ ...drag, over });
-      const fr = framesRef.current && framesRef.current.querySelector(".sbBodyFrame");
-      if (fr) {
-        const f = fr.getBoundingClientRect();
-        if (e.clientY - f.top < 50) fr.scrollTop -= 14;
-        else if (f.bottom - e.clientY < 50) fr.scrollTop += 14;
-      }
-    },
-    onDrop: (e) => { e.preventDefault(); if (drag && drag.group === g.key) dropRow(g, drag.code, drag.over); setDrag(null); },
-    onDragEnd: (e) => { e.currentTarget.draggable = false; setDrag(null); }
-  };
-  const dragCls = (g, r) => !drag || drag.group !== g.key ? ""
-    : `${drag.code === r.code ? "sdDragging" : ""} ${drag.over === r.code && drag.code !== r.code ? "sdDropAbove" : ""} ${drag.over === null && g.rows[g.rows.length - 1].code === r.code ? "sdDropBelow" : ""}`;
+  const rowDrag = boardRowDrag({ drag, setDrag, framesRef, canEdit });
+  const dragProps = (g, r) => rowDrag.props(g.key, g.rows.map((y) => y.code), r.code, (from, before) => dropRow(g, from, before));
+  const dragCls = (g, r) => rowDrag.cls(g.key, g.rows.map((y) => y.code), r.code);
 
   // The client gets a different screen, not a trimmed version of this one.
   //
@@ -24491,6 +24446,20 @@ function sbBoardRows(opts) {
       : lead && lead.sent ? "wait"
       : "";
   });
+  // 23.12.26 — the order she dragged the rows into, group by group. Kept in
+  // one entry of the board's own notes (rowMeta.__order), by the row's key.
+  out.forEach((r) => { r.gid = !r.cat || r.disc === sbText(r.cat, "he") || r.disc === sbText(r.cat, "en") ? (r.cat && r.cat.key) || "" : r.disc; });
+  const kept = (rowMeta || {}).__order;
+  if (kept) {
+    const by = {};
+    out.forEach((r) => { (by[r.gid] = by[r.gid] || []).push(r); });
+    Object.keys(by).forEach((g) => {
+      const o = kept[g] || {};
+      by[g] = boardOrdered(by[g], (r) => r.key, (r) => (o[r.key] == null ? null : o[r.key]));
+    });
+    const at = {};
+    out.forEach((r, i) => { const g = r.gid; at[g] = at[g] || 0; out[i] = by[g][at[g]++]; });
+  }
   return out;
 }
 // 25.10.26 — the summary she reads before the table: what is approved, what is
@@ -24947,6 +24916,64 @@ function useBoardFrames() {
   });
   return framesRef;
 }
+// Rows carried by hand inside their group, on every board built this way. As in
+// the Item Tracker: the row is grabbed by its background; a field, a button or
+// the picture does what it always did. `ids` are the group's rows as shown;
+// the drop gives the row and the one it lands above (null: at the end).
+function boardRowDrag({ drag, setDrag, framesRef, canEdit }) {
+  return {
+    props: (group, ids, id, onDropRow) => !canEdit ? {} : {
+      onMouseDown: (e) => { e.currentTarget.draggable = !(e.target.closest && e.target.closest("input, textarea, select, button, a, img, .lliImgBox")); },
+      onMouseUp: (e) => { e.currentTarget.draggable = false; },
+      onDragStart: (e) => {
+        if (e.target !== e.currentTarget) return;
+        e.dataTransfer.effectAllowed = "move";
+        try { e.dataTransfer.setData("text/plain", id); } catch (_) {}
+        setDrag({ id, group, over: id });
+      },
+      onDragOver: (e) => {
+        if (!drag || drag.group !== group) return;
+        e.preventDefault();
+        e.dataTransfer.dropEffect = "move";
+        const box = e.currentTarget.getBoundingClientRect();
+        const i = ids.indexOf(id);
+        const past = e.clientY - box.top > box.height / 2;
+        const over = past ? (i + 1 < ids.length ? ids[i + 1] : null) : id;
+        if (drag.over !== over) setDrag({ ...drag, over });
+        const fr = framesRef.current && framesRef.current.querySelector(".sbBodyFrame");
+        if (fr) {
+          const f = fr.getBoundingClientRect();
+          if (e.clientY - f.top < 50) fr.scrollTop -= 14;
+          else if (f.bottom - e.clientY < 50) fr.scrollTop += 14;
+        }
+      },
+      onDrop: (e) => { e.preventDefault(); if (drag && drag.group === group && drag.id !== drag.over) onDropRow(drag.id, drag.over); setDrag(null); },
+      onDragEnd: (e) => { e.currentTarget.draggable = false; setDrag(null); }
+    },
+    cls: (group, ids, id) => !drag || drag.group !== group ? ""
+      : `${drag.id === id ? "sdDragging" : ""} ${drag.over === id && drag.id !== id ? "sdDropAbove" : ""} ${drag.over === null && ids[ids.length - 1] === id ? "sdDropBelow" : ""}`
+  };
+}
+// The row dropped into the whole group (rows a filter hides included).
+function boardDropInto(whole, shown, id, before) {
+  const list = whole.filter((x) => x !== id);
+  const rest = shown.filter((x) => x !== id);
+  const at = before != null ? list.indexOf(before) : rest.length ? list.indexOf(rest[rest.length - 1]) + 1 : list.length;
+  list.splice(at < 0 ? list.length : at, 0, id);
+  return list;
+}
+// Rows in the order she gave them; one with no place yet stays after the row
+// it naturally follows.
+function boardOrdered(rows, idOf, pos) {
+  if (!rows.some((r) => pos(r) != null)) return rows;
+  const out = rows.filter((r) => pos(r) != null).sort((a, b) => pos(a) - pos(b));
+  rows.forEach((r, i) => {
+    if (pos(r) != null) return;
+    const after = i ? out.findIndex((y) => idOf(y) === idOf(rows[i - 1])) : -1;
+    out.splice(after + 1, 0, r);
+  });
+  return out;
+}
 // The filter window of a column title, as in Excel: ticked values show;
 // nothing ticked, all show.
 function BoardFilterPop({ pop, he, q, setQ, vals, on, onChange, onClose }) {
@@ -25277,6 +25304,14 @@ function SubmittalFolder({
   const [bqShow, setBqShow] = useState6(null);
   const [boqPick, setBoqPick] = useState6(null);
   const famIds = (rec) => (list || []).filter((x) => x.category === rec.category && String(x.seq) === String(rec.seq)).map((x) => x.id);
+  const [drag, setDrag] = useState6(null);
+  const framesRef = useBoardFrames();
+  const rowDrag = boardRowDrag({ drag, setDrag, framesRef, canEdit: canEdit && !!onChangeRowMeta });
+  const dropRow = (gid, shown, key, before) => {
+    const list = boardDropInto(rowsBase.filter((y) => y.gid === gid).map((y) => y.key), shown, key, before);
+    const all = (rowMeta || {}).__order || {};
+    onChangeRowMeta({ ...(rowMeta || {}), __order: { ...all, [gid]: Object.fromEntries(list.map((k, n) => [k, n])) } });
+  };
   const fmtSent = (s) => sbFmtDate((s.sent ? (s.sentAt || "").slice(0, 10) : "") || s.date);
   const sentIso = (s) => String((s.sent ? (s.sentAt || "").slice(0, 10) : "") || s.date || "").slice(0, 10);
   // The board and the printed form say the same day.
@@ -25412,10 +25447,12 @@ function SubmittalFolder({
           chk.note || ""
         ].filter(Boolean).join(" · ")
       : "";
+    const ids = rowsAll.filter((y) => y.gid === r.gid).map((y) => y.key);
     const tone = r.tone === "ok" ? "sbOk" : r.tone === "late" ? "sbLate" : r.tone === "wait" ? "sbWait" : "";
     const main = sbH(
       "tr",
-      { key: r.key, className: `${isNew ? "sbRowNew" : ""} ${tone} ${printOff[r.key] ? "prOff" : ""}`.trim() },
+      { key: r.key, className: `${canEdit ? "sbDragRow" : ""} ${isNew ? "sbRowNew" : ""} ${tone} ${printOff[r.key] ? "prOff" : ""} ${rowDrag.cls(r.gid, ids, r.key)}`.replace(/\s+/g, " ").trim(),
+        ...rowDrag.props(r.gid, ids, r.key, (key, before) => dropRow(r.gid, ids, key, before)) },
       prTd(r.key),
       // The submittal's number and version; the arrow opens the others filed
       // on the same row.
@@ -25576,7 +25613,6 @@ function SubmittalFolder({
               )),
               sbH("th", { className: "cAct" }, "")
             ));
-  const framesRef = useBoardFrames();
   return sbH(React15.Fragment, null,
     filterPop(),
     // 06.11.26 — what was removed, and the way back: on the grey page under
@@ -26135,7 +26171,7 @@ function SubmittalCard({
   const gridOf = (lg, who) => sbBoardGrid({
     list: visibleList, boqData, boqFlags, lliRows,
     chkOff: submittalChkOff || {},
-    lang: lg, audience: who,
+    lang: lg, audience: who, rowMeta: submittalRowMeta,
     categories: chosen ? [chosen] : FOLDERS,
     tradeFor: (key) => boardTradeCompany(contacts, contactsCatalog, key, lg)
   });
