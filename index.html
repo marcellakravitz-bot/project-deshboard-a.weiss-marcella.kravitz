@@ -584,7 +584,7 @@ var CLIENT_CARDS = ["schedule", "rooms", "sd", "submittal", "lli"];
 // which they read and never edit (build 57). LEED is the administrator's.
 // (7.9.26)
 var CONTRACTOR_CARDS = CLIENT_CARDS.concat(["contacts", "rfi", "changeInstructions"]);
-var APP_BUILD = "23.12.2026 · build 376";
+var APP_BUILD = "23.12.2026 · build 377";
 // 28.8.26 — the frame does not move. Switching the language used to mirror the
 // whole site: the logo crossed to the other side, the menu button jumped, the
 // nine cards re-ordered themselves. Nothing about that is information — it is
@@ -2358,9 +2358,9 @@ var pdfViewer = `
         .sdViewTabs { display: flex; flex-wrap: wrap; gap: 6px; padding: 8px 12px; border-top: 1px solid var(--line); }
         .sdViewTab { border: 1px solid var(--line); background: #fff; border-radius: 999px; padding: 4px 12px; font: inherit; font-size: 12px; cursor: pointer; max-width: 260px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
         .sdViewTab.on { background: var(--navy, #2d3c4a); color: #fff; border-color: var(--navy, #2d3c4a); }
-        .lliTable tr.sbLine.lliSubBar.sbWait, .lliTable tr.sbLine.lliSubBar.sbWait > td, .lliTable tr.sbLine.lliSubBar.sbWait > th.lliSubTh { background: #fdeed8 !important; border-bottom-color: #f3d7ad; }
+        .lliTable tr.sbLine.lliSubBar.sbWait, .lliTable tr.sbLine.lliSubBar.sbWait > td, .lliTable tr.sbLine.lliSubBar.sbWait > th.lliSubTh, .lliTable tr.sdLine.lliSubBar.sbWait, .lliTable tr.sdLine.lliSubBar.sbWait > td, .lliTable tr.sdLine.lliSubBar.sbWait > th.lliSubTh { background: #fdeed8 !important; border-bottom-color: #f3d7ad; }
         .lliTable tr.sbLine.lliSubBar.sbBack, .lliTable tr.sbLine.lliSubBar.sbBack > td, .lliTable tr.sbLine.lliSubBar.sbBack > th.lliSubTh { background: #fae4e4 !important; border-bottom-color: #f0c7c6; }
-        .lliTable tr.sbLine.lliSubVals.sbWait, .lliTable tr.sbLine.lliSubVals.sbWait > td { background: #fef8ef; }
+        .lliTable tr.sbLine.lliSubVals.sbWait, .lliTable tr.sbLine.lliSubVals.sbWait > td, .lliTable tr.sdLine.lliSubVals.sbWait, .lliTable tr.sdLine.lliSubVals.sbWait > td { background: #fef8ef; }
         .lliTable tr.sbLine.lliSubVals.sbBack, .lliTable tr.sbLine.lliSubVals.sbBack > td { background: #fef7f6; }
         .lliTable tr.lliSubVals { background: #fbfcfe; }
         /* 01.12.26 — more rows in the window: a smaller picture, so the
@@ -5039,6 +5039,14 @@ var binaStage3 = `
         .sdStatSel:disabled { cursor: default; opacity: 1; }
         .sdStatSel option { background: #fff; color: var(--ink); }
         .sdGroupSel { height: 30px; }
+        /* Waiting for approval: orange here, as it prints. */
+        .sdTable.sbBoardTable tbody tr.sbWait > td { background: #fdeed8; }
+        .sdTable.sbBoardTable tbody tr.sbWait:hover > td { background: #fbe3c2; }
+        /* Rows carried by their background, inside their group. */
+        .sdTable.sbBodyTable tr.sdRow > td { cursor: grab; }
+        .sdTable tr.sdDragging > td { opacity: .4; }
+        .sdTable tr.sdDropAbove > td { box-shadow: inset 0 3px 0 0 var(--accent, #354D61); }
+        .sdTable tr.sdDropBelow > td { box-shadow: inset 0 -3px 0 0 var(--accent, #354D61); }
         .lliImgBox.boardPic { width: 92px; height: 70px; }
         .lliImgBox.boardPic:not(:has(img)) { height: 46px; }
         .sdTable span.sbLliChip { cursor: default; }
@@ -12757,7 +12765,7 @@ async function boardXlsxStyled(ExcelJS, opts) {
   // under every band exactly as the PDF repeats it under every group heading.
   // The same fan the PDF uses, cell for cell: signed off green, in somebody's
   // hands orange, late red, otherwise the zebra (21.10.26).
-  const TONE = { ok: "#e3f3ea", wait: "#fdeed8", late: "#fae4e4", alert: "#fae4e4", na: "#f4f4f6" };
+  const TONE = { sent: "#fdf6d3", ok: "#e3f3ea", wait: "#fdeed8", late: "#fae4e4", alert: "#fae4e4", na: "#f4f4f6" };
   const toneFill = (gi, ri) => {
     if (alertRows && alertRows[gi]) return TONE.alert;
     const t = toneRows && toneRows[gi];
@@ -13291,6 +13299,7 @@ tbody tr.alert td, tbody tr.alert:nth-child(even) td { background: #fae4e4; }
    somebody's hands, or signed off (29.8.26). */
 tbody tr.late td, tbody tr.late:nth-child(even) td { background: #fae4e4; }
 tbody tr.wait td, tbody tr.wait:nth-child(even) td { background: #fdeed8; }
+tbody tr.sent td, tbody tr.sent:nth-child(even) td { background: #fdf6d3; }
 tbody tr.ok td, tbody tr.ok:nth-child(even) td { background: #e3f3ea; }
 tbody tr.na td, tbody tr.na:nth-child(even) td { background: #f4f4f6; color: #8a8d94; }
 td.img { padding: 2px; }
@@ -15956,7 +15965,7 @@ var LLI_CONTRACTOR_KEYS = ["section", "category", "typeMark", "desc", "image", "
                     const appOnD = !sv.appOff;
                     const ups = Array.isArray(sv.updates) ? sv.updates : [];
                     const lastUp = ups[ups.length - 1];
-                    const dCls = (kind, last) => `lliSub sdLine ${kind} ${sdDone ? "lliSubDone" : ""} ${last ? "lliSubLast" : ""} ${printOff[r.code] ? "prOff" : ""}`.trim();
+                    const dCls = (kind, last) => `lliSub sdLine ${kind} ${sdDone ? "lliSubDone" : sdIsWaiting(sv) ? "sbWait" : ""} ${last ? "lliSubLast" : ""} ${printOff[r.code] ? "prOff" : ""}`.trim();
                     const sq2 = (cls, title, icon, onClick, disabled, extra) => sbH("button", { type: "button", className: `sbSq ${cls}`.trim(), title, "aria-label": title, disabled: !!disabled, onClick }, sbH(icon, { size: 13, strokeWidth: 2.1 }), extra || null);
                     const stView = ap
                       ? sbH("span", { className: "sdcChip", style: { background: "#1a7f4b1f", color: "#3f805d" } }, isRTL ? "אושר" : "Approved")
@@ -16220,8 +16229,14 @@ function sdHistAdd(v, entry) {
 // The row's colour by its due date — the day she wants the drawing from the
 // supplier (21.10.26): orange from six days before it, red once it has passed.
 // Approved is green; a drawing already with the client is not chased.
+function sdIsWaiting(v) {
+  return SD_DONE.indexOf(v.status) < 0 && v.status !== "revise" && (v.status === "submitted" || !!v.toClient);
+}
 function sdDueTone(v, done) {
   if (done) return "ok";
+  // 23.12.26 — her call: a drawing that waits for approval is orange, the whole
+  // row, on the screen and on paper. (Until now it had no colour at all.)
+  if (sdIsWaiting(v)) return "wait";
   if (v.toClient || !v.dueAt) return "";
   const today = new Date().toISOString().slice(0, 10);
   if (v.dueAt < today) return "late";
@@ -16479,6 +16494,7 @@ function SdCard({ appIsRTL, boqData, boqFlags, rows, onChangeRows, canEdit, proj
   // typing the number there.
   const [boqFor, setBoqFor] = useState6(null);
   const [askNew, setAskNew] = useState6(false);
+  const [drag, setDrag] = useState6(null);
   const setRef = (r, it) => {
     setBoqFor(null);
     if (!r.fromLli || !onChangeLliRows) { patch(r.code, { boqRef: it ? String(it.code) : "" }); return; }
@@ -16545,7 +16561,7 @@ function SdCard({ appIsRTL, boqData, boqFlags, rows, onChangeRows, canEdit, proj
     const v = sdRowOf(data, r.code);
     if (sdApprovalOf(approvals, r.code) || SD_DONE.indexOf(v.status) >= 0) return "approved";
     if (v.status === "revise") return "returned";
-    if (v.status === "submitted" || v.toClient) return "waiting";
+    if (sdIsWaiting(v)) return "waiting";
     if (v.status === "drafting") return "draft";
     return "missing";
   };
@@ -16553,7 +16569,7 @@ function SdCard({ appIsRTL, boqData, boqFlags, rows, onChangeRows, canEdit, proj
     const c = { approved: 0, waiting: 0, returned: 0, draft: 0, missing: 0 };
     keys.forEach((k) => { c[k] = (c[k] || 0) + 1; });
     const ks = ["approved", "waiting"].concat(["returned", "draft", "missing"].filter((k) => c[k] > 0));
-    return ks.map((k) => ({ key: k, n: c[k], label: sbText(k === "missing" ? { en: "Not started", he: "טרם הוכנו" } : SB_SUM_L[k], lg), bg: SB_SUM_BG[k], ink: SB_SUM_INK[k] }))
+    return ks.map((k) => ({ key: k, n: c[k], label: sbText(k === "missing" ? { en: "Not started", he: "טרם הוכנו" } : SB_SUM_L[k], lg), bg: k === "waiting" ? "#fdeed8" : SB_SUM_BG[k], ink: SB_SUM_INK[k] }))
       .concat([{ key: "total", n: keys.length, label: sbText(SB_SUM_L.total, lg), bg: SB_SUM_BG.total, ink: SB_SUM_INK.total }]);
   };
   const matchesStatus = (r) => {
@@ -16608,9 +16624,12 @@ function SdCard({ appIsRTL, boqData, boqFlags, rows, onChangeRows, canEdit, proj
 
   // 23.12.26 — by category: a category spread over several chapters, and the
   // rows added by hand, come together; inside it the order is the BOQ's.
-  const byCat = sdGroup === "category";
+  // `mode` and the rows are given, because the paper may be arranged the other
+  // way, and a row is carried within the whole group, filtered rows included.
+  const arrange = (list, mode) => {
+  const byCat = mode === "category";
   const groups = [];
-  visible.forEach((r) => {
+  list.forEach((r) => {
     const ch = chOf(r);
     const key = byCat ? (r.category || "") : (ch ? ch.code : "manual");
     let g = groups.find((x) => x.key === key);
@@ -16633,6 +16652,75 @@ function SdCard({ appIsRTL, boqData, boqFlags, rows, onChangeRows, canEdit, proj
     groups.sort((a, b) => rank(a) - rank(b));
   }
   if (byCat) groups.sort((a, b) => (a.key ? 0 : 1) - (b.key ? 0 : 1) || boardCatRank(a.key) - boardCatRank(b.key) || String(a.title).localeCompare(String(b.title), "he"));
+  // 23.12.26 — the order she dragged the rows into, kept for each arrangement
+  // apart. A row she never moved (a new one) stays after the row it naturally
+  // follows. An order written in another group does not count here.
+  const field = byCat ? "orderCat" : "orderCh";
+  groups.forEach((g) => {
+    const pos = (r) => { const o = (data[r.code] || {})[field]; return o && o.g === g.key ? o.n : null; };
+    if (!g.rows.some((r) => pos(r) != null)) return;
+    const out = g.rows.filter((r) => pos(r) != null).sort((a, b) => pos(a) - pos(b));
+    g.rows.forEach((r, i) => {
+      if (pos(r) != null) return;
+      const after = i ? out.findIndex((y) => y.code === g.rows[i - 1].code) : -1;
+      out.splice(after + 1, 0, r);
+    });
+    g.rows = out;
+  });
+  return groups;
+  };
+  const groups = arrange(visible, sdGroup);
+  const dropRow = (g, code, beforeCode) => {
+    if (!onChangeRows || code === beforeCode) return;
+    const whole = (arrange(rowsBase, sdGroup).find((y) => y.key === g.key) || g).rows;
+    const moved = whole.find((y) => y.code === code);
+    if (!moved) return;
+    const list = whole.filter((y) => y.code !== code);
+    let at;
+    if (beforeCode != null) at = list.findIndex((y) => y.code === beforeCode);
+    else {
+      const shown = g.rows.filter((y) => y.code !== code);
+      at = shown.length ? list.findIndex((y) => y.code === shown[shown.length - 1].code) + 1 : list.length;
+    }
+    list.splice(at < 0 ? list.length : at, 0, moved);
+    const base = latestRows.current || data;
+    const next = { ...base };
+    list.forEach((y, n) => { next[y.code] = { ...(base[y.code] || {}), [sdGroup === "category" ? "orderCat" : "orderCh"]: { g: g.key, n } }; });
+    latestRows.current = next;
+    onChangeRows(next);
+  };
+  // As in the Item Tracker: the row is carried by its background; a field, a
+  // button or the picture does what it always did.
+  const dragProps = (g, r) => !canEdit ? {} : {
+    onMouseDown: (e) => { e.currentTarget.draggable = !(e.target.closest && e.target.closest("input, textarea, select, button, a, img, .lliImgBox")); },
+    onMouseUp: (e) => { e.currentTarget.draggable = false; },
+    onDragStart: (e) => {
+      if (e.target !== e.currentTarget) return;
+      e.dataTransfer.effectAllowed = "move";
+      try { e.dataTransfer.setData("text/plain", r.code); } catch (_) {}
+      setDrag({ code: r.code, group: g.key, over: r.code });
+    },
+    onDragOver: (e) => {
+      if (!drag || drag.group !== g.key) return;
+      e.preventDefault();
+      e.dataTransfer.dropEffect = "move";
+      const box = e.currentTarget.getBoundingClientRect();
+      const i = g.rows.findIndex((y) => y.code === r.code);
+      const past = e.clientY - box.top > box.height / 2;
+      const over = past ? (g.rows[i + 1] ? g.rows[i + 1].code : null) : r.code;
+      if (drag.over !== over) setDrag({ ...drag, over });
+      const fr = framesRef.current && framesRef.current.querySelector(".sbBodyFrame");
+      if (fr) {
+        const f = fr.getBoundingClientRect();
+        if (e.clientY - f.top < 50) fr.scrollTop -= 14;
+        else if (f.bottom - e.clientY < 50) fr.scrollTop += 14;
+      }
+    },
+    onDrop: (e) => { e.preventDefault(); if (drag && drag.group === g.key) dropRow(g, drag.code, drag.over); setDrag(null); },
+    onDragEnd: (e) => { e.currentTarget.draggable = false; setDrag(null); }
+  };
+  const dragCls = (g, r) => !drag || drag.group !== g.key ? ""
+    : `${drag.code === r.code ? "sdDragging" : ""} ${drag.over === r.code && drag.code !== r.code ? "sdDropAbove" : ""} ${drag.over === null && g.rows[g.rows.length - 1].code === r.code ? "sdDropBelow" : ""}`;
 
   // The client gets a different screen, not a trimmed version of this one.
   //
@@ -16701,7 +16789,7 @@ function SdCard({ appIsRTL, boqData, boqFlags, rows, onChangeRows, canEdit, proj
     setViewFile((v) => v ? { ...v, list: v.signed ? [v.list[0]].concat(next.slice(1)) : next } : v);
   };
   // The board as it stands on screen, in the two shapes it has to leave in.
-  const exportGrid = (audience) => {
+  const exportGrid = (audience, mode) => {
     const yn = (v, at) => (v ? `${L("yes")}${at ? ` · ${sbFmtDate(String(at).slice(0, 10))}` : ""}` : L("no"));
     const head = [
       L("section"), L("category"), L("typeMark"), L("desc"), sbText(SB_PHOTO_L, lang), L("qty"),
@@ -16724,7 +16812,7 @@ function SdCard({ appIsRTL, boqData, boqFlags, rows, onChangeRows, canEdit, proj
     // The paper may also be ordered by BOQ chapter, so it walks the plain list.
     const chOrder = ((boqData || {}).chapters || []).map((c) => c.code);
     {
-      visible.forEach((r) => {
+      arrange(visible, mode || sdGroup).flatMap((g) => g.rows).forEach((r) => {
         const rCh = chOf(r);
         const chKey = rCh ? rCh.code : "manual";
         if (chOrder.indexOf(chKey) < 0) chOrder.push(chKey);
@@ -16749,7 +16837,8 @@ function SdCard({ appIsRTL, boqData, boqFlags, rows, onChangeRows, canEdit, proj
         chRank.push(rCh ? chOrder.indexOf(chKey) : 99999);
         const stAt = ap ? approvedOn : (v.statusAt || (done ? v.approvedAt : ""));
         body.push([
-          r.source === "boq" ? r.code : L("manual"),
+          // A hand-made row matched to a line prints its number.
+          r.source === "boq" ? r.code : (/^\d/.test(refOf(r, v)) ? refOf(r, v) : L("manual")),
           cat2(r.category),
           markOf(r, v),
           descOf(r, v),
@@ -16780,7 +16869,7 @@ function SdCard({ appIsRTL, boqData, boqFlags, rows, onChangeRows, canEdit, proj
   };
   const onExcel = async (hdr) => {
     const H = hdr || sdTitles(lang);
-    const g = sbDropCols(exportGrid("admin"), sdHide);
+    const g = sbDropCols(exportGrid("admin", H.order === "boq" ? "chapter" : "category"), sdHide);
     if (!g.body.length) { setExportNote(L("nothingToExport")); return; }
     setExportNote(null);
     const byBoq = H.order === "boq";
@@ -16801,7 +16890,7 @@ function SdCard({ appIsRTL, boqData, boqFlags, rows, onChangeRows, canEdit, proj
   const sdClientKeys = ["section", "category", "typeMark", "desc", "dueAt", "toClient", "status"];
   const onPdf = (printLang, audience, hdr) => {
     const H = hdr || sdTitles(printLang);
-    const g = sbDropCols(exportGrid(audience), sdHide);
+    const g = sbDropCols(exportGrid(audience, H.order === "boq" ? "chapter" : "category"), sdHide);
     if (!g.body.length) { setExportNote(L("nothingToExport")); return; }
     const byBoq = H.order === "boq";
     const O = boardOrderBy({ body: g.body, imgs: g.imgs, tone: g.tone }, byBoq ? g.chSecs : g.catSecs, byBoq ? g.chRank : g.catRank);
@@ -17115,7 +17204,7 @@ function SdCard({ appIsRTL, boqData, boqFlags, rows, onChangeRows, canEdit, proj
                   const tone = tone0 === "ok" ? "sbOk" : tone0 === "wait" ? "sbWait" : tone0 === "late" ? "sbLate" : "";
                   return sbH(
                     "tr",
-                    { key: r.code, className: `${tone} ${printOff[r.code] ? "prOff" : ""}`.trim() },
+                    { key: r.code, className: `sdRow ${tone} ${printOff[r.code] ? "prOff" : ""} ${dragCls(g, r)}`.replace(/\s+/g, " ").trim(), ...dragProps(g, r) },
                     canEdit
                       ? sbH(
                           "td",
@@ -24395,9 +24484,10 @@ function sbBoardRows(opts) {
     r.disc = String(famVal(lead, (y) => String(y.disciplineText || "").trim()) || "").trim() || sbText(r.cat, lang);
     const due = lead ? String(lead.requiredApprovalDate || "").slice(0, 10) : "";
     r.due = due;
-    const today = new Date().toISOString().slice(0, 10);
+    // 23.12.26 — her call: submitted is yellow, approved is green, and a due
+    // date that has passed no longer turns a row red. Red is a rejection only.
     r.tone = r.approved ? "ok"
-      : (r.status === "rejected" || (due && due < today)) && lead ? "late"
+      : r.status === "rejected" && lead ? "late"
       : lead && lead.sent ? "wait"
       : "";
   });
@@ -24591,7 +24681,8 @@ function sbBoardGridRaw(opts) {
   const noCh = lang === "he" ? "ללא פרק בכתב הכמויות" : "No BOQ chapter";
   const res = {
     head, body, widths, types, keys,
-    tone: rows.map((r) => r.tone),
+    // Yellow on paper too, as on the board.
+    tone: rows.map((r) => (r.tone === "wait" ? "sent" : r.tone)),
     secs: rows.map((r) => r.disc),
     imgs: rows.map((r) => r.img),
     imgCol: keys.indexOf("imgCol"),
