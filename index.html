@@ -584,7 +584,7 @@ var CLIENT_CARDS = ["schedule", "rooms", "sd", "submittal", "lli"];
 // which they read and never edit (build 57). LEED is the administrator's.
 // (7.9.26)
 var CONTRACTOR_CARDS = CLIENT_CARDS.concat(["contacts", "rfi", "changeInstructions"]);
-var APP_BUILD = "23.12.2026 · build 374";
+var APP_BUILD = "23.12.2026 · build 375";
 // 28.8.26 — the frame does not move. Switching the language used to mirror the
 // whole site: the logo crossed to the other side, the menu button jumped, the
 // nine cards re-ordered themselves. Nothing about that is information — it is
@@ -5037,6 +5037,9 @@ var binaStage3 = `
         .sdStatSel:disabled { cursor: default; opacity: 1; }
         .sdStatSel option { background: #fff; color: var(--ink); }
         .sdGroupSel { height: 30px; }
+        .lliImgBox.boardPic { width: 92px; height: 70px; }
+        .lliImgBox.boardPic:not(:has(img)) { height: 46px; }
+        .sdTable span.sbLliChip { cursor: default; }
         /* The submission date: grey while locked, a field while edited. */
         .sbDateLock { border: 1px solid transparent; border-radius: 6px; background: none; padding: 2px 4px; font: inherit; color: #7b8494; cursor: pointer; }
         .sbDateLock:hover { border-color: var(--line); background: #fff; color: var(--ink); }
@@ -9770,7 +9773,7 @@ function CardView({
     // draft of the same line too. A submittal already sent keeps its folder:
     // its number was issued in it.
     onCategoryEverywhere: catEverywhere ? (code, category, subCategory) => catEverywhere(code, category, subCategory, "lli") : null,
-    sentCodes: (submittals || []).reduce((m, x) => { if (x && x.sent) { if (x.boqCode) m[x.boqCode] = true; if (x.lliKey) m[x.lliKey] = true; } return m; }, {}) }), isSd && /* @__PURE__ */ React14.createElement(SdCard, { pictures: sbPictures, appIsRTL: isRTL, boqData, boqFlags, rows: sdRows, onChangeRows: onChangeSdRows, canEdit, projectId: project.id, projectName: project.name, printBrand, lliRows, contacts, contactsCatalog, viewerRole, approvals: sdApprovals, onChangeApprovals: onChangeSdApprovals, currentEmail, userPerms, onChangeBoardCats, onRestoreEverywhere: appRole === "admin" ? onRestoreEverywhere : null, onCategoryEverywhere: catEverywhere ? (code, category, subCategory) => catEverywhere(code, category, subCategory, "sd") : null }), isRfi && /* @__PURE__ */ React14.createElement(RfiCard, { appIsRTL: isRTL, rows: rfiRows, onChangeRows: onChangeRfiRows, canEdit, projectId: project.id, projectName: project.name, printBrand, boqData, scheduleData, currentEmail, onAddToChangeInstructions }), isMarcella && /* @__PURE__ */ React14.createElement(MarcellaCard, { appIsRTL: isRTL, rows: marcellaRows, onChangeRows: onChangeMarcellaRows, canEdit: marcellaCanEdit, projectId: project.id, projectName: project.name, currentEmail }), isCi && /* @__PURE__ */ React14.createElement(ChangeInstructionsCard, { appIsRTL: isRTL, rows: ciRows, onChangeRows: onChangeCiRows, queue: ciQueue, onChangeQueue: onChangeCiQueue, canEdit: ciCanEdit, projectId: project.id, projectName: project.name, printBrand, boqData, projectMarkup, currentEmail }), isContacts && appRole !== "admin" && /* @__PURE__ */ React14.createElement(ContactsCard, { contacts, catalog: contactsCatalog, viewerRole, projectName: project.name, printBrand, appIsRTL: isRTL, contractorAccent }), isContacts && appRole === "admin" && React14.createElement(React14.Suspense, { fallback: "\u2026" }, React14.createElement(FacilityLazy, {
+    sentCodes: (submittals || []).reduce((m, x) => { if (x && x.sent) { if (x.boqCode) m[x.boqCode] = true; if (x.lliKey) m[x.lliKey] = true; } return m; }, {}) }), isSd && /* @__PURE__ */ React14.createElement(SdCard, { pictures: sbPictures, onChangeLliRows: appRole === "admin" ? onChangeLliRows : null, appIsRTL: isRTL, boqData, boqFlags, rows: sdRows, onChangeRows: onChangeSdRows, canEdit, projectId: project.id, projectName: project.name, printBrand, lliRows, contacts, contactsCatalog, viewerRole, approvals: sdApprovals, onChangeApprovals: onChangeSdApprovals, currentEmail, userPerms, onChangeBoardCats, onRestoreEverywhere: appRole === "admin" ? onRestoreEverywhere : null, onCategoryEverywhere: catEverywhere ? (code, category, subCategory) => catEverywhere(code, category, subCategory, "sd") : null }), isRfi && /* @__PURE__ */ React14.createElement(RfiCard, { appIsRTL: isRTL, rows: rfiRows, onChangeRows: onChangeRfiRows, canEdit, projectId: project.id, projectName: project.name, printBrand, boqData, scheduleData, currentEmail, onAddToChangeInstructions }), isMarcella && /* @__PURE__ */ React14.createElement(MarcellaCard, { appIsRTL: isRTL, rows: marcellaRows, onChangeRows: onChangeMarcellaRows, canEdit: marcellaCanEdit, projectId: project.id, projectName: project.name, currentEmail }), isCi && /* @__PURE__ */ React14.createElement(ChangeInstructionsCard, { appIsRTL: isRTL, rows: ciRows, onChangeRows: onChangeCiRows, queue: ciQueue, onChangeQueue: onChangeCiQueue, canEdit: ciCanEdit, projectId: project.id, projectName: project.name, printBrand, boqData, projectMarkup, currentEmail }), isContacts && appRole !== "admin" && /* @__PURE__ */ React14.createElement(ContactsCard, { contacts, catalog: contactsCatalog, viewerRole, projectName: project.name, printBrand, appIsRTL: isRTL, contractorAccent }), isContacts && appRole === "admin" && React14.createElement(React14.Suspense, { fallback: "\u2026" }, React14.createElement(FacilityLazy, {
     projectId: project.id, project, projectName: project.name, currentEmail,
     contactsNode: contactsEditorNode || React14.createElement(ContactsCard, { contacts, catalog: contactsCatalog, viewerRole, projectName: project.name, printBrand, appIsRTL: isRTL, contractorAccent }),
     contactsExportNode: React14.createElement(ContactsCard, { exportOnly: true, contacts, catalog: contactsCatalog, viewerRole, projectName: project.name, printBrand, appIsRTL: isRTL, contractorAccent }),
@@ -16275,7 +16278,7 @@ function sdGrow(el) {
   el.style.height = "auto";
   el.style.height = `${el.scrollHeight + 2}px`;
 }
-function SdCard({ appIsRTL, boqData, boqFlags, rows, onChangeRows, canEdit, projectId, projectName, printBrand, lliRows, contacts, contactsCatalog, viewerRole, approvals, onChangeApprovals, currentEmail, userPerms, onChangeBoardCats, onRestoreEverywhere, onCategoryEverywhere, pictures, headless, bridge }) {
+function SdCard({ appIsRTL, boqData, boqFlags, rows, onChangeRows, canEdit, projectId, projectName, printBrand, lliRows, contacts, contactsCatalog, viewerRole, approvals, onChangeApprovals, currentEmail, userPerms, onChangeBoardCats, onRestoreEverywhere, onCategoryEverywhere, pictures, onChangeLliRows, headless, bridge }) {
   // 28.8.26 — no local override. The language button in the top bar is the only
   // one, and every screen follows it.
   const lang = appIsRTL ? "he" : "en";
@@ -16464,14 +16467,44 @@ function SdCard({ appIsRTL, boqData, boqFlags, rows, onChangeRows, canEdit, proj
   // them on SD (markOwn / descOwn), SD keeps its own and LLI is not changed.
   const markOf = (r, v) => (v.markOwn ? String(v.typeMark || "") : (lliMarkOf(r) || String(v.typeMark || "")));
   // 23.12.26 — the product's picture: the one on LLI, else the one on its submittal.
+  // 23.12.26 — a row added here is a row of the Item Tracker too (fromSd): its
+  // mark, description, item number and category are kept there, once.
+  const lliPatch = (code, next) => onChangeLliRows && onChangeLliRows({ ...(lliRows || {}), [code]: { ...((lliRows || {})[code] || lliBlankRow()), ...next } });
+  const isTwin = (r) => !!(onChangeLliRows && r.fromLli && ((lliRows || {})[r.code] || {}).fromSd);
+  const refOf = (r, v) => (!isTwin(r) && String(v.boqRef || "").trim()) || boqRefShown(((lliRows || {})[r.code] || {}).boqRef, lang);
+  const putPicture = async (r, f) => {
+    const thumb = await sbMakeThumb(f);
+    // One picture for the item, on every board: it goes on the tracker's row.
+    if (r.code.indexOf("s-") === 0 || !onChangeLliRows) patch(r.code, { image: thumb });
+    else lliPatch(r.code, { image: thumb });
+    const v = sdRowOf(data, r.code);
+    imgLibAdd({ projectId, projectName, source: "sd", dataUrl: thumb, file: f,
+      label: [markOf(r, v), String(descOf(r, v) || "").split("\n")[0]].filter(Boolean).join(" \u00b7 ") || r.code });
+  };
+  const newTwin = (v) => ({
+    ...lliBlankRow(), typeMark: v.typeMark || "", desc: v.desc || "", category: v.category || null, subCategory: v.subCategory || "",
+    boqRef: boqRefStored(v.boqRef || ""), image: v.image || null, alsoSd: true, fromSd: true,
+    manualIndex: Object.keys(lliRows || {}).filter((k) => k.indexOf("m-") === 0).length + 1
+  });
+  // A row that was added here before that: "+ LLI" gives it its tracker row.
+  const linkRow = (code) => {
+    const base = latestRows.current || data;
+    const v = sdRowOf(base, code);
+    const to = `m-${Date.now()}`;
+    const next = { ...base, [to]: { ...v, typeMark: "", desc: "", boqRef: "", image: null, markOwn: false, descOwn: false } };
+    delete next[code];
+    onChangeLliRows({ ...(lliRows || {}), [to]: newTwin(v) });
+    latestRows.current = next;
+    onChangeRows(next);
+  };
   const picOf = (r) => {
-    const own = ((lliRows || {})[r.code] || {}).image;
+    const own = ((lliRows || {})[r.code] || {}).image || (data[r.code] || {}).image;
     if (own) return own;
     const m = pictures || {};
     const codes = [r.code].concat(((r.product || {}).items || []).map((it) => it.code));
     return codes.map((c) => m[c]).find(Boolean) || null;
   };
-  const descOf = (r, v) => (v.descOwn ? (v.desc || "") : (lliDescOf(r) || v.desc || r.title));
+  const descOf = (r, v) => (isTwin(r) ? String(((lliRows || {})[r.code] || {}).desc || "") : v.descOwn ? (v.desc || "") : (lliDescOf(r) || v.desc || r.title));
   // 06.11.26 — the client / supervision see an SD row when "צפייה אפליקציה"
   // has them ticked; rows never set keep the old show tick.
   const isHidden = (r) => {
@@ -16536,7 +16569,7 @@ function SdCard({ appIsRTL, boqData, boqFlags, rows, onChangeRows, canEdit, proj
     : null;
   const colVal = (r, key) => {
     const v = sdRowOf(data, r.code);
-    if (key === "section") return r.source === "boq" ? r.code : (String(v.boqRef || "").trim() || L("manual"));
+    if (key === "section") return r.source === "boq" ? r.code : (refOf(r, v) || L("manual"));
     if (key === "category") return boardCatLabel(r.category, "", lang) || "";
     if (key === "typeMark") return String(markOf(r, v) || "").trim();
     if (key === "toClient") return v.toClient ? L("yes") : L("no");
@@ -16764,7 +16797,11 @@ function SdCard({ appIsRTL, boqData, boqFlags, rows, onChangeRows, canEdit, proj
   const addManual = () => {
     // A new row is empty: a filter left on would hide it the moment it is made.
     setColF({});
-    patch(`s-${Date.now()}`, { ...sdBlankRow(), category: cat === "all" ? null : cat.split("|")[0], subCategory: cat.indexOf("|") > 0 ? cat.split("|")[1] : "" });
+    const blank = { ...sdBlankRow(), category: cat === "all" ? null : cat.split("|")[0], subCategory: cat.indexOf("|") > 0 ? cat.split("|")[1] : "" };
+    if (!onChangeLliRows) { patch(`s-${Date.now()}`, blank); return; }
+    const code = `m-${Date.now()}`;
+    lliPatch(code, newTwin(blank));
+    patch(code, blank);
   };
 
   const catChip = (key, label) =>
@@ -16839,6 +16876,7 @@ function SdCard({ appIsRTL, boqData, boqFlags, rows, onChangeRows, canEdit, proj
           }
           const line = (h) => h.kind === "status"
             ? `${L("histStatus")}: ${sbText(sdStatus(h.status), lang)}`
+            : h.kind === "statusDate" ? `${lang === "he" ? "תאריך הסטטוס שונה ל־" : "Status date changed to "}${sbFmtDate(h.date)}`
             : h.kind === "sentDate" ? `${lang === "he" ? "תאריך ההגשה שונה ל־" : "Submission date changed to "}${sbFmtDate(h.date)}`
             : L(h.kind === "sent" ? "histSent" : h.kind === "unsent" ? "histUnsent" : "histMail");
           return createPortal(
@@ -17053,10 +17091,13 @@ function SdCard({ appIsRTL, boqData, boqFlags, rows, onChangeRows, canEdit, proj
                             sbH("span", { className: "sdManualTag" }, L("manual")),
                             sbH("input", {
                               className: "sbChkCodeIn sdBoqRef", type: "text", dir: "ltr",
-                              value: v.boqRef || "", readOnly: !canEdit,
+                              value: refOf(r, v), readOnly: !canEdit,
                               placeholder: L("boqRef"), title: L("boqRefHint"),
-                              onChange: (e) => patch(r.code, { boqRef: e.target.value })
-                            })
+                              onChange: (e) => (isTwin(r) ? lliPatch(r.code, { boqRef: boqRefStored(e.target.value) }) : patch(r.code, { boqRef: e.target.value }))
+                            }),
+                            canEdit && onChangeLliRows && r.code.indexOf("s-") === 0 && !v.toClient && !ap
+                              ? sbH("button", { type: "button", className: "sbLliChip", title: lang === "he" ? "השורה קיימת רק ב-SD. לחיצה מוסיפה אותה למעקב פריטים" : "This row is only on SD. Click to add it to the Item Tracker", onClick: () => linkRow(r.code) }, "+ LLI")
+                              : r.fromLli ? sbH("span", { className: "sbLliChip on", title: lang === "he" ? "השורה נמצאת גם במעקב פריטים" : "Also in the Item Tracker" }, "\u2713 LLI") : null
                           ),
                       r.review ? sbH("span", { className: "lliReviewTag", title: L("reviewTitle") }, L("review")) : null
                     ),
@@ -17085,8 +17126,8 @@ function SdCard({ appIsRTL, boqData, boqFlags, rows, onChangeRows, canEdit, proj
                       canEdit
                         ? sbH(SbMarkCell, {
                             value: markOf(r, v), label: L("typeMark"),
-                            title: lliMarkOf(r) ? (v.markOwn ? (lang === "he" ? "נערך ב-SD (לא משנה את LLI)" : "Edited on SD") : (lang === "he" ? "מועתק מ-LLI — עריכה כאן נשמרת ל-SD בלבד" : "From LLI — an edit here is kept for SD only")) : undefined,
-                            onSave: (val) => patch(r.code, lliMarkOf(r) ? { typeMark: val, markOwn: true } : { typeMark: val })
+                            title: isTwin(r) ? (lang === "he" ? "מתעדכן גם במעקב פריטים" : "Updates the Item Tracker too") : lliMarkOf(r) ? (v.markOwn ? (lang === "he" ? "נערך ב-SD (לא משנה את LLI)" : "Edited on SD") : (lang === "he" ? "מועתק מ-LLI — עריכה כאן נשמרת ל-SD בלבד" : "From LLI — an edit here is kept for SD only")) : undefined,
+                            onSave: (val) => isTwin(r) ? lliPatch(r.code, { typeMark: val }) : patch(r.code, lliMarkOf(r) ? { typeMark: val, markOwn: true } : { typeMark: val })
                           })
                         : (markOf(r, v) || "\u2014"),
                       canEdit && v.markOwn && lliMarkOf(r) ? sbH("button", { type: "button", className: "sdBackLli", title: lang === "he" ? "חזרה לאיפיון מ-LLI" : "Back to LLI", onClick: () => patch(r.code, { markOwn: false }) }, "\u21ba LLI") : null
@@ -17101,13 +17142,14 @@ function SdCard({ appIsRTL, boqData, boqFlags, rows, onChangeRows, canEdit, proj
                         onInput: (e) => sdGrow(e.target),
                         value: descOf(r, v),
                         readOnly: !canEdit,
-                        title: lliDescOf(r) ? (v.descOwn ? (lang === "he" ? "נערך ב-SD (לא משנה את LLI)" : "Edited on SD") : (lang === "he" ? "מועתק מ-LLI — עריכה כאן נשמרת ל-SD בלבד" : "From LLI — an edit here is kept for SD only")) : undefined,
-                        onChange: (e) => patch(r.code, lliDescOf(r) ? { desc: e.target.value, descOwn: true } : { desc: e.target.value })
+                        title: isTwin(r) ? (lang === "he" ? "מתעדכן גם במעקב פריטים" : "Updates the Item Tracker too") : lliDescOf(r) ? (v.descOwn ? (lang === "he" ? "נערך ב-SD (לא משנה את LLI)" : "Edited on SD") : (lang === "he" ? "מועתק מ-LLI — עריכה כאן נשמרת ל-SD בלבד" : "From LLI — an edit here is kept for SD only")) : undefined,
+                        onChange: (e) => isTwin(r) ? lliPatch(r.code, { desc: e.target.value }) : patch(r.code, lliDescOf(r) ? { desc: e.target.value, descOwn: true } : { desc: e.target.value })
                       }),
                       canEdit && v.descOwn && lliDescOf(r) ? sbH("button", { type: "button", className: "sdBackLli", title: lang === "he" ? "חזרה לתיאור מ-LLI" : "Back to LLI", onClick: () => patch(r.code, { descOwn: false }) }, "\u21ba LLI") : null
                     ),
                     sbH("td", { className: "cImg" }, (() => {
                       const pic = picOf(r);
+                      if (canEdit) return sbH(BoardPicCell, { src: pic, projectId, he: lang === "he", onFile: (f) => putPicture(r, f) });
                       return pic ? sbH("img", { className: "sbThumb", src: pic, alt: "" }) : sbH("span", { className: "sbChkDash" }, "\u2014");
                     })()),
                     // Straight from the bill of quantities, and never converted:
@@ -17178,6 +17220,13 @@ function SdCard({ appIsRTL, boqData, boqFlags, rows, onChangeRows, canEdit, proj
                       ),
                       ap && approvedOn
                         ? sbH("span", { className: "lliStamp", dir: "ltr" }, sbFmtDate(String(approvedOn).slice(0, 10)))
+                        // 23.12.26 — the day of the status is hers to correct. One the
+                        // client signed is the day of the signature, and stays.
+                        : !ap && canEdit && (v.statusAt || v.status !== "required")
+                          ? sbH(SbDateCell, {
+                              value: String(v.statusAt || (done && v.approvedAt) || "").slice(0, 10), he: lang === "he", label: lang === "he" ? "תאריך הסטטוס" : "Status date",
+                              onSave: (d) => patch(r.code, { statusAt: `${d}T12:00:00.000Z`, ...(done ? { approvedAt: d } : {}), history: sdHistAdd(v, { kind: "statusDate", date: d }) })
+                            })
                         : !ap && (v.statusAt || (done && v.approvedAt))
                           ? sbH("span", { className: "lliStamp", dir: "ltr" }, sbFmtDate(String(v.statusAt || v.approvedAt).slice(0, 10)))
                           : null
@@ -22564,7 +22613,8 @@ function SubmittalForm({ boqData, onNewRevision, onSignAsClient, onSwitchLang, s
       const thumb = await sbMakeThumb(f);
       const named = f.name ? f : new File([f], "pasted-image.png", { type: f.type || "image/png" });
       const up = await sbUploadFile(projectId, d.id, named);
-      set({ image: { name: named.name, thumb, path: up.path, inline: up.inline, dataUrl: up.inline ? null : null } });
+      // fresh: put here now, so saving the form carries it to every board.
+      set({ image: { name: named.name, thumb, path: up.path, inline: up.inline, dataUrl: up.inline ? null : null, fresh: true } });
       imgLibAdd({ projectId, projectName: d.projectName || "", source: "submittal", dataUrl: thumb, file: f,
         label: [d.typeId, d.itemDescription, d.modelCode].filter(Boolean).join(" \u00b7 ") });
     } catch (ex) {
@@ -24745,6 +24795,39 @@ function sbMarkLocked(rec) {
 }
 // 23.12.26 — the mark, typed in the table. Written once, on Enter or on leaving
 // the cell (not letter by letter: other boards are matched by it). Esc cancels.
+// 23.12.26 — a picture put on an item from a board. One click selects the cell
+// and Ctrl+V drops the picture in; the corner button (or a double click)
+// chooses a file or one from the library, the same as in the Item Tracker.
+function BoardPicCell({ src, projectId, he, onFile }) {
+  const [sel, setSel] = useState6(false);
+  const [busy, setBusy] = useState6(false);
+  const input = useRef5(null);
+  const take = async (f) => {
+    if (!f) return;
+    setBusy(true);
+    try { await onFile(f); } catch (e) { console.warn("[awdash] picture failed", e); } finally { setBusy(false); }
+  };
+  const last = useRef5(take);
+  last.current = take;
+  useEffect5(() => {
+    if (!sel) return;
+    const onPaste = (e) => { const f = sbClipboardImage(e); if (f) { e.preventDefault(); last.current(f); } };
+    window.addEventListener("paste", onPaste);
+    return () => window.removeEventListener("paste", onPaste);
+  }, [sel]);
+  return sbH("div", {
+    className: `lliImgBox boardPic ${sel ? "sel" : ""}`.trim(), tabIndex: 0,
+    title: he ? "לחיצה ואז Ctrl+V להדבקת תמונה, או לחיצה כפולה לבחירת קובץ. התמונה מתעדכנת בכל הטבלאות" : "Click, then Ctrl+V to paste, or double-click for a file. The picture updates on every board",
+    onClick: () => setSel(true), onFocus: () => setSel(true), onBlur: () => setSel(false),
+    onDoubleClick: () => input.current && input.current.click(),
+    ...imgPickProps({ projectId, enabled: true, onFile: take })
+  },
+    src ? sbH("img", { src, alt: "" }) : sbH(ImagePlus, { size: 15, strokeWidth: 1.8 }),
+    busy ? sbH("span", { className: "lliImgBusy" }, sbH("span", { className: "sbSpin" })) : null,
+    sbH("button", { type: "button", className: "lliImgPick", title: he ? "בחירת תמונה" : "Choose a picture", onClick: (e) => imgAsk(e, { projectId, onFile: take }) },
+      sbH(Upload4, { size: 10, strokeWidth: 2.4 })),
+    sbH("input", { ref: input, type: "file", accept: "image/*", style: { display: "none" }, onChange: (e) => { const f = e.target.files && e.target.files[0]; e.target.value = ""; take(f); } }));
+}
 // 23.12.26 — a submission date on a board: grey and locked; a click opens it,
 // Enter (or leaving the cell) keeps it and locks it again, Esc cancels.
 function SbDateCell({ value, label, he, onSave }) {
@@ -25630,11 +25713,22 @@ function SubmittalCard({
   // The records, with each one's filed decision merged over it.
   // 02.11.26 — a draft that has no picture yet takes the one on its LLI row, so
   // the form, its PDF and the board all show it. A sent submittal is never changed.
-  const lliImgOf = (s) => String((((lliRows || {})[s.lliKey || s.boqCode] || {}).image) || "");
+  // 23.12.26 — her rule: the last picture put on an item, from wherever, is
+  // its picture on every board. It is kept in one place, the Item Tracker row.
+  const trackerCodeOf = (rec) => {
+    if (!rec || rec.boqPlace === "under" || rec.boqPlace === "sub") return "";
+    if (rec.lliKey) return rec.lliKey;
+    const c = String(rec.boqCode || "");
+    if (!c) return "";
+    if (c.indexOf("m-") === 0) return (lliRows || {})[c] ? c : "";
+    const p = boqData ? boqProducts(boqData, (boqData || {}).flags || {}, boqFlags).find((x) => x.code === c || (x.items || []).some((it) => it.code === c)) : null;
+    return p ? p.code : c;
+  };
+  const lliImgOf = (s) => String((((lliRows || {})[s.lliKey || s.boqCode] || {}).image) || (s.image && s.image.synced ? ((lliRows || {})[trackerCodeOf(s)] || {}).image : "") || "");
   const list = (submittals || []).map((s) => sbMergeApproval(s, submittalApprovals))
     // 23.12.26 — and a picture that came from the LLI row follows it when it is
     // changed there; one put on the draft by hand stays.
-    .map((s) => (!s.sent && lliImgOf(s) && (!(s.image && s.image.thumb) || (s.image.name === "LLI" && s.image.thumb !== lliImgOf(s)))
+    .map((s) => (!s.sent && lliImgOf(s) && (!(s.image && s.image.thumb) || ((s.image.name === "LLI" || s.image.synced) && s.image.thumb !== lliImgOf(s)))
       ? { ...s, image: { name: "LLI", thumb: lliImgOf(s), path: null, inline: true } } : s));
   const label = (c) => sbText(c, lang);
   const FOLDERS = sbFoldersFor(boqData, boqFlags, lliRows, submittals);
@@ -26061,7 +26155,14 @@ function SubmittalCard({
     setDraft(s);
     setOpenId(s.id);
   };
-  const saveDraft = (rec) => {
+  const saveDraft = (rec0) => {
+    let rec = rec0;
+    if (rec.image && rec.image.fresh) {
+      const code = trackerCodeOf(rec);
+      const { fresh, ...image } = rec.image;
+      rec = { ...rec, image: code && onChangeLliRows ? { ...image, synced: true } : image };
+      if (code && onChangeLliRows) onChangeLliRows({ ...(lliRows || {}), [code]: { ...((lliRows || {})[code] || lliBlankRow()), image: image.thumb } });
+    }
     const exists = list.some((s) => s.id === rec.id);
     commit(exists ? list.map((s) => (s.id === rec.id ? rec : s)) : [...list, rec]);
     // Sending is what completes a worklist item. Saving a draft leaves it on
