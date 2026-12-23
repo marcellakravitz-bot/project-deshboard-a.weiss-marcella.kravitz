@@ -584,7 +584,7 @@ var CLIENT_CARDS = ["schedule", "rooms", "sd", "submittal", "lli"];
 // which they read and never edit (build 57). LEED is the administrator's.
 // (7.9.26)
 var CONTRACTOR_CARDS = CLIENT_CARDS.concat(["contacts", "rfi", "changeInstructions"]);
-var APP_BUILD = "22.12.2026 · build 370";
+var APP_BUILD = "23.12.2026 · build 371";
 // 28.8.26 — the frame does not move. Switching the language used to mirror the
 // whole site: the logo crossed to the other side, the menu button jumped, the
 // nine cards re-ordered themselves. Nothing about that is information — it is
@@ -2711,6 +2711,7 @@ var pdfViewer = `
           padding: 2px 4px; font-family: inherit; font-size: inherit; color: inherit;
           background: transparent; text-align: center; outline: none;
         }
+        .sbMarkIn { display: block; resize: none; overflow: hidden; overflow-wrap: anywhere; line-height: 1.3; cursor: text; }
         .sbChkCodeIn:hover { border-color: var(--line); background: #fff; }
         /* 02.11.26 — the LLI tick on a submittal row */
         .sbLliChip { display: block; margin: 4px auto 0; font: inherit; font-size: 10.5px; font-weight: 800; letter-spacing: .2px;
@@ -4998,8 +4999,11 @@ var binaStage3 = `
            light header: on the dark header they turn light. */
         thead th.prPrintTh { color: rgba(255,255,255,.55); }
         thead th.prPrintTh.on { color: #fff; }
-        thead th.prColTh:hover, thead th.prAllTh:hover { background-color: rgba(255,255,255,.14); }
+        /* 23.12.26 — a solid lighter blue: a see-through white replaced the
+           heading's own colour and left white text on a white cell. */
+        thead th.prColTh:hover, thead th.prAllTh:hover { background-color: #4d6a82; color: #fff; }
         thead th.prColTh.off { color: rgba(255,255,255,.45) !important; }
+        thead th.prColTh.off:hover { color: rgba(255,255,255,.8) !important; }
         thead th .noteColHead { color: inherit; }
         /* Submittal board (her rule 21.12.2026): the whole table on the screen,
            no sideways scroll. Headings and text wrap instead of pushing the
@@ -9627,6 +9631,25 @@ function CardView({
       onChangeBoqFlags(next);
     }
   } : null;
+  // 23.12.26 — the mark (איפיון) edited in the submittal table. The LLI row of
+  // the line is where the mark is kept: SD, By Room, the control table and the
+  // apps all read it there. The line's submittals not sent yet get it on their
+  // form; one already sent or decided on is a document that went out and stays.
+  // An SD mark she typed on SD itself (markOwn) stays hers.
+  const markEverywhere = appRole === "admin" ? (code, ids, mark) => {
+    const val = String(mark || "").trim();
+    if (code && onChangeLliRows) onChangeLliRows({ ...(lliRows || {}), [code]: { ...((lliRows || {})[code] || lliBlankRow()), typeMark: val } });
+    const rm = submittalRowMeta || {};
+    if (code && rm[code] && onChangeRowMeta) onChangeRowMeta({ ...rm, [code]: { ...rm[code], mark: val } });
+    if (!onChangeSubmittals) return;
+    let changed = false;
+    const next = (submittals || []).map((x) => {
+      if (!x || (ids || []).indexOf(x.id) < 0 || sbMarkLocked(sbMergeApproval(x, submittalApprovals)) || (x.typeId || "") === val) return x;
+      changed = true;
+      return { ...x, typeId: val };
+    });
+    if (changed) onChangeSubmittals(next);
+  } : null;
   const isMarcella = cardKey === "marcella";
   const isSubs = cardKey === "subs";
   const isRejects = cardKey === "rejects";
@@ -9702,12 +9725,12 @@ function CardView({
       projectName: project.name,
       allowDownload: false
     }
-  ), isSubmittal && /* @__PURE__ */ React14.createElement(SubmittalCard, { onChangeBoqFlags: appRole === "admin" ? onChangeBoqFlags : null, appIsRTL: isRTL, projectName: project.name, project, submittals, onChangeSubmittals, submittalQueue, onChangeQueue, viewerRole, submittalPerms, currentEmail, userSignatures, brandName, contacts, contactsCatalog, printBrand, boqData, boqFlags, lliRows, onChangeLliRows, userPerms, submittalChkOff, onChangeChkOff, submittalRowMeta, onChangeRowMeta, onRestoreEverywhere: appRole === "admin" ? onRestoreEverywhere : null, submittalClientOff, onChangeClientOff, submittalReview, onChangeReview, submittalApprovals, onChangeApprovals, onCategoryEverywhere: catEverywhere ? (code, category, subCategory) => catEverywhere(code, category, subCategory, "submittal") : null }), isLli && /* @__PURE__ */ React14.createElement(LliCard, {
+  ), isSubmittal && /* @__PURE__ */ React14.createElement(SubmittalCard, { onChangeBoqFlags: appRole === "admin" ? onChangeBoqFlags : null, appIsRTL: isRTL, projectName: project.name, project, submittals, onChangeSubmittals, submittalQueue, onChangeQueue, viewerRole, submittalPerms, currentEmail, userSignatures, brandName, contacts, contactsCatalog, printBrand, boqData, boqFlags, lliRows, onChangeLliRows, userPerms, submittalChkOff, onChangeChkOff, submittalRowMeta, onChangeRowMeta, onRestoreEverywhere: appRole === "admin" ? onRestoreEverywhere : null, submittalClientOff, onChangeClientOff, submittalReview, onChangeReview, submittalApprovals, onChangeApprovals, onCategoryEverywhere: catEverywhere ? (code, category, subCategory) => catEverywhere(code, category, subCategory, "submittal") : null, onMarkEverywhere: markEverywhere }), isLli && /* @__PURE__ */ React14.createElement(LliCard, {
     // 30.11.26 — Item Tracker: the Submittal line under every product runs on
     // the submittal card itself, so it gets everything that card gets.
     sdData: { rows: sdRows, approvals: sdApprovals },
     sdProps: appRole === "admin" ? { appIsRTL: isRTL, boqData, boqFlags, rows: sdRows, onChangeRows: onChangeSdRows, canEdit, projectId: project.id, projectName: project.name, printBrand, lliRows, contacts, contactsCatalog, viewerRole, approvals: sdApprovals, onChangeApprovals: onChangeSdApprovals, currentEmail, userPerms, onChangeBoardCats, onRestoreEverywhere, onCategoryEverywhere: catEverywhere ? (code, category, subCategory) => catEverywhere(code, category, subCategory, "sd") : null } : null,
-    sbProps: appRole === "admin" ? { onChangeBoqFlags, appIsRTL: isRTL, projectName: project.name, project, submittals, onChangeSubmittals, submittalQueue, onChangeQueue, viewerRole, submittalPerms, currentEmail, userSignatures, brandName, contacts, contactsCatalog, printBrand, boqData, boqFlags, lliRows, onChangeLliRows, userPerms, submittalChkOff, onChangeChkOff, submittalRowMeta, onChangeRowMeta, onRestoreEverywhere, submittalClientOff, onChangeClientOff, submittalReview, onChangeReview, submittalApprovals, onChangeApprovals, onCategoryEverywhere: catEverywhere ? (code, category, subCategory) => catEverywhere(code, category, subCategory, "submittal") : null } : null,
+    sbProps: appRole === "admin" ? { onChangeBoqFlags, appIsRTL: isRTL, projectName: project.name, project, submittals, onChangeSubmittals, submittalQueue, onChangeQueue, viewerRole, submittalPerms, currentEmail, userSignatures, brandName, contacts, contactsCatalog, printBrand, boqData, boqFlags, lliRows, onChangeLliRows, userPerms, submittalChkOff, onChangeChkOff, submittalRowMeta, onChangeRowMeta, onRestoreEverywhere, submittalClientOff, onChangeClientOff, submittalReview, onChangeReview, submittalApprovals, onChangeApprovals, onCategoryEverywhere: catEverywhere ? (code, category, subCategory) => catEverywhere(code, category, subCategory, "submittal") : null, onMarkEverywhere: markEverywhere } : null,
     appIsRTL: isRTL, boqData, boqFlags, onChangeBoqFlags, rows: lliRows, onChangeRows: onChangeLliRows, canEdit, projectId: project.id, projectName: project.name, printBrand, contacts, contactsCatalog, scheduleData, viewerRole, onChangeBoardCats, onRestoreEverywhere: appRole === "admin" ? onRestoreEverywhere : null,
     // 06.11.26 — a category changed on LLI is changed on SD and on a submittal
     // draft of the same line too. A submittal already sent keeps its folder:
@@ -24533,6 +24556,38 @@ function SbBoqMatch({ boqData, lliRows, rec, lang, onPick, onClose }) {
     )
   ), document.body);
 }
+// 23.12.26 — a submittal that went out, or was decided on: its mark is part of
+// the document and changes only in a new revision.
+function sbMarkLocked(rec) {
+  return !!rec && (!!rec.sent || !!sbSignedAt(rec) || !!((rec.reviews || [])[0] || {}).decision);
+}
+// 23.12.26 — the mark, typed in the table. Written once, on Enter or on leaving
+// the cell (not letter by letter: other boards are matched by it). Esc cancels.
+function SbMarkCell({ value, title, label, onSave }) {
+  const [txt, setTxt] = useState6(null);
+  const box = useRef5(null);
+  const esc = useRef5(false);
+  const shown = txt === null ? value : txt;
+  React15.useLayoutEffect(() => {
+    const el = box.current;
+    if (el) { el.style.height = "auto"; el.style.height = `${el.scrollHeight + 2}px`; }
+  }, [shown]);
+  return sbH("textarea", {
+    ref: box, rows: 1, cols: Math.min(12, Math.max(5, String(shown || "").length)), dir: "auto", className: "sbChkCodeIn sbMarkIn", value: shown, title, "aria-label": label, placeholder: "\u2014",
+    onChange: (e) => setTxt(e.target.value.replace(/[\r\n]+/g, " ")),
+    onKeyDown: (e) => {
+      if (e.key === "Enter") { e.preventDefault(); e.currentTarget.blur(); }
+      if (e.key === "Escape") { esc.current = true; e.currentTarget.blur(); }
+    },
+    onBlur: () => {
+      const next = txt === null ? null : txt.trim();
+      const cancel = esc.current;
+      esc.current = false;
+      if (next !== null && !cancel && next !== String(value || "").trim()) onSave(next);
+      setTxt(null);
+    }
+  });
+}
 function SubmittalFolder({
   category,
   categories,
@@ -24573,7 +24628,8 @@ function SubmittalFolder({
   onUnsend,
   rowMeta,
   onChangeRowMeta,
-  onCategoryEverywhere
+  onCategoryEverywhere,
+  onMarkEverywhere
 }) {
   const L = (k) => sbText(SB_L[k], lang);
   // 07.11.26 — who sees a row in the apps, and its floors, can be set on every
@@ -24842,6 +24898,31 @@ function SubmittalFolder({
       onChangeBoqFlags(next);
     }
   };
+  // 23.12.26 — the mark is edited here and follows to everything linked to it.
+  const saveMark = (r, val) => {
+    const cur = (r.code && lli[r.code]) || {};
+    const old = String(cur.typeMark || "").trim();
+    const bare = (x) => String(x).toUpperCase().replace(/[^A-Z0-9\u0590-\u05FF]/g, "");
+    // By Room finds a mark's details by its code, so rooms that carry the old
+    // code lose them until the code is replaced there. Said before, not after.
+    if (cur.byRoom && old && bare(old) !== bare(val) && !window.confirm(he
+      ? `\u05d4\u05d0\u05d9\u05e4\u05d9\u05d5\u05df ${old} \u05de\u05e1\u05d5\u05de\u05df BY ROOM. \u05d1\u05d7\u05d3\u05e8\u05d9\u05dd \u05e9\u05db\u05d1\u05e8 \u05e8\u05e9\u05d5\u05dd \u05d1\u05d4\u05dd ${old} \u05d4\u05e7\u05d5\u05d3 \u05dc\u05d0 \u05de\u05ea\u05d7\u05dc\u05e3 \u05de\u05e2\u05e6\u05de\u05d5, \u05d5\u05e6\u05e8\u05d9\u05da \u05dc\u05d4\u05d7\u05dc\u05d9\u05e3 \u05d0\u05d5\u05ea\u05d5 \u05e9\u05dd. \u05dc\u05e2\u05d3\u05db\u05df?`
+      : `${old} is ticked BY ROOM. Rooms already listed with ${old} keep that code until it is replaced there. Update?`)) return;
+    onMarkEverywhere(r.code, r.hits.map((x) => x.id), val);
+  };
+  const markCell = (r) => {
+    if (!canEdit || !onMarkEverywhere) return r.mark || "\u2014";
+    if (!r.code && sbMarkLocked(r.lead)) return sbH("span", {
+      title: he ? "\u05d4\u05e1\u05d1\u05de\u05d9\u05d8\u05dc \u05db\u05d1\u05e8 \u05e0\u05e9\u05dc\u05d7. \u05e9\u05d9\u05e0\u05d5\u05d9 \u05d0\u05d9\u05e4\u05d9\u05d5\u05df \u05d1\u05d2\u05e8\u05e1\u05d4 \u05d7\u05d3\u05e9\u05d4" : "Already sent. Change the mark in a new revision"
+    }, r.mark || "\u2014");
+    return sbH(SbMarkCell, {
+      value: r.mark || "", label: L("typeCol"),
+      title: r.code
+        ? (he ? "\u05e2\u05e8\u05d9\u05db\u05d4 \u05db\u05d0\u05df \u05de\u05e2\u05d3\u05db\u05e0\u05ea \u05d2\u05dd \u05d0\u05ea LLI, SD \u05d5\u05d8\u05d9\u05d5\u05d8\u05d5\u05ea \u05d4\u05e1\u05d1\u05de\u05d9\u05d8\u05dc" : "Editing here also updates LLI, SD and the submittal drafts")
+        : (he ? "\u05e2\u05e8\u05d9\u05db\u05ea \u05d4\u05d0\u05d9\u05e4\u05d9\u05d5\u05df" : "Edit the mark"),
+      onSave: (val) => saveMark(r, val)
+    });
+  };
   const catCell = (r) => {
     const label = boardCatLabel(r.catKey, "", lang);
     if (!canEdit || !r.code) return sbH("span", { className: "sbCatRo" }, label || "\u2014");
@@ -24922,7 +25003,7 @@ function SubmittalFolder({
         lliChip(r)
       ),
       sbH("td", { className: "sbCatCell" }, catCell(r)),
-      sbH("td", { className: "sbItemCell", dir: "auto" }, r.mark || "—"),
+      sbH("td", { className: "sbItemCell", dir: "auto" }, markCell(r)),
       sbH(
         "td",
         { className: "sbItemCell sbDescCell", dir: "auto" },
@@ -25307,6 +25388,7 @@ function SubmittalCard({
   onChangeLliRows,
   onChangeBoqFlags,
   onCategoryEverywhere,
+  onMarkEverywhere,
   // 30.11.26 — Item Tracker: the board of products drives this card from
   // outside. Headless, it shows nothing of its own but the form and its
   // pop-ups; `bridge` hands the board the actions of the submittal list.
@@ -26218,6 +26300,7 @@ function SubmittalCard({
         rowMeta: submittalRowMeta || {},
         onChangeRowMeta: onChangeRowMeta || null,
         onCategoryEverywhere: onCategoryEverywhere || null,
+        onMarkEverywhere: onMarkEverywhere || null,
         onRemoveChk: (catKey, code) => onChangeChkOff && onChangeChkOff({
           ...(submittalChkOff || {}),
           [catKey]: { ...((submittalChkOff || {})[catKey] || {}), [code]: true }
