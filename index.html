@@ -584,7 +584,7 @@ var CLIENT_CARDS = ["schedule", "rooms", "sd", "submittal", "lli"];
 // which they read and never edit (build 57). LEED is the administrator's.
 // (7.9.26)
 var CONTRACTOR_CARDS = CLIENT_CARDS.concat(["contacts", "rfi", "changeInstructions"]);
-var APP_BUILD = "23.12.2026 · build 372";
+var APP_BUILD = "23.12.2026 · build 373";
 // 28.8.26 — the frame does not move. Switching the language used to mirror the
 // whole site: the logo crossed to the other side, the menu button jumped, the
 // nine cards re-ordered themselves. Nothing about that is information — it is
@@ -5018,6 +5018,25 @@ var binaStage3 = `
         .sbFrames .sbBoardTable .sbThumb { max-width: 90px; max-height: 64px; }
         .sbFrames .sbBoardTable .sbTradeCell { min-width: 90px; }
         .sbFrames .sbBoardTable .sbFloorCell { width: 60px; min-width: 60px; }
+        /* 23.12.26 — the drawings board in the submittal board's clothes:
+           text that is edited where it stands, a pill for the status. */
+        .functionPage.wide:has(.sdTable.sbBodyTable) { padding-inline: 28px; }
+        .sdTable.sbBoardTable { table-layout: fixed; }
+        .sdTable.sbBoardTable .cSec { width: 104px; font-weight: 400; }
+        .sdTable.sbBoardTable td.cSec .lliCode { font-weight: 400; font-size: 12.5px; text-align: center; }
+        .sdTable.sbBoardTable .cCat { width: 104px; }
+        .sdTable.sbBoardTable .cMark { width: 124px; }
+        .sdTable.sbBoardTable .cReq { width: 112px; }
+        .sdTable.sbBoardTable .cStat { width: 132px; }
+        .sdTable.sbBoardTable .cAct { width: 74px; }
+        .sdTable.sbBoardTable .cDesc { text-align: center; }
+        .sdTable.sbBoardTable textarea { field-sizing: content; width: 100%; min-height: 0; max-height: none; overflow: hidden; }
+        .sdTable.sbBoardTable .lliCatIn { border: 1px solid var(--line); border-radius: 6px; font-size: 12px; padding: 3px 4px; text-align: center; }
+        .sdDate.none:not(:hover):not(:focus) { color: var(--mist); }
+        .sdStatSel { appearance: none; border: 0; font-family: inherit; text-align: center; text-align-last: center; cursor: pointer; max-width: 100%; padding: 4px 10px; }
+        .sdStatSel:disabled { cursor: default; opacity: 1; }
+        .sdStatSel option { background: #fff; color: var(--ink); }
+        .sdGroupSel { height: 30px; }
         /* Buttons: radius 8, hover in the theme colour at 12%. */
         .accessBtn, .iconBtn, .loginSubmitBtn, .mkFootBtn, .primaryBtn, .sbCreateBtn, .sbExpBtn, .sbFormBtn, .sbToolBtn, .trkIconBtn, .rfiAddBtn, .trkAddBtn, .uploadProjectFilesBtn, .pdfBookBtn, .dlFootBtn, .dlProdsBtn, .sbAiBtn, .functionEditBtn { border-radius: 8px; }
         .ghostBtn:hover { background: var(--bina-hover); border-color: var(--bina-primary); }
@@ -16221,6 +16240,12 @@ function SdFileView({ list, saveName, isRTL, onClose, onRemove, keepFirst }) {
       list.length > 1 ? sbH("div", { className: "sdViewTabs" }, list.map((f, k) => sbH("button", { key: k, type: "button", className: `sdViewTab ${k === i ? "on" : ""}`.trim(), title: f.name || "", onClick: () => setAt(k) },
         `${k + 1}. ${f.name || ""}`))) : null)), document.body);
 }
+// A box the size of its text. The browser does it by itself where it can.
+function sdGrow(el) {
+  if (!el || (window.CSS && CSS.supports && CSS.supports("field-sizing", "content"))) return;
+  el.style.height = "auto";
+  el.style.height = `${el.scrollHeight + 2}px`;
+}
 function SdCard({ appIsRTL, boqData, boqFlags, rows, onChangeRows, canEdit, projectId, projectName, printBrand, lliRows, contacts, contactsCatalog, viewerRole, approvals, onChangeApprovals, currentEmail, userPerms, onChangeBoardCats, onRestoreEverywhere, onCategoryEverywhere, pictures, headless, bridge }) {
   // 28.8.26 — no local override. The language button in the top bar is the only
   // one, and every screen follows it.
@@ -16268,18 +16293,39 @@ function SdCard({ appIsRTL, boqData, boqFlags, rows, onChangeRows, canEdit, proj
   const [sdHide, setSdHide] = useState6(() => {
     try { const v = JSON.parse(window.localStorage.getItem("aw.sdHide") || "[]"); return Array.isArray(v) ? v : []; } catch (e) { return []; }
   });
+  // 23.12.26 — how the board is arranged: by BOQ chapter, or by category.
+  // Her choice, kept in this browser.
+  const [sdGroup, setSdGroupState] = useState6(() => {
+    try { return window.localStorage.getItem("aw.sdGroup") === "category" ? "category" : "chapter"; } catch (e) { return "chapter"; }
+  });
+  const setSdGroup = (v) => {
+    setSdGroupState(v);
+    try { window.localStorage.setItem("aw.sdGroup", v); } catch (e) {}
+  };
   const toggleSdCol = (k) => {
     const next = sdHide.indexOf(k) >= 0 ? sdHide.filter((x) => x !== k) : sdHide.concat([k]);
     if (next.length >= SD_COL_KEYS.length) return;
     setSdHide(next);
     try { window.localStorage.setItem("aw.sdHide", JSON.stringify(next)); } catch (e) {}
   };
+  // 23.12.26 — her call: the SD board looks and works as the submittal board:
+  // the thin bar, the gauge, filters in the column titles.
+  const framesRef = useBoardFrames();
+  const [colF, setColF] = useState6({});
+  const [fPop, setFPop] = useState6(null);
+  const [fQ, setFQ] = useState6("");
+  const SD_FILTER_COLS = { section: 1, category: 1, typeMark: 1, toClient: 1, status: 1 };
+  const fltBtn = (key) => SD_FILTER_COLS[key] ? sbH("button", {
+    type: "button", className: `sbFltBtn ${(colF[key] || []).length ? "on" : ""}`.trim(), title: lang === "he" ? "סינון" : "Filter",
+    onClick: (e) => { e.stopPropagation(); const b = e.currentTarget.getBoundingClientRect(); setFQ(""); setFPop({ key, x: b.left, y: b.bottom + 4 }); }
+  }, sbH(ListFilterIcon, { size: 13, strokeWidth: 2 })) : null;
   const thS = (key, cls, label) => sbH(
     "th",
     canEdit
       ? { className: `${cls} prColTh ${sdHide.indexOf(key) >= 0 ? "off" : ""}`.trim(), title: prColTitle(lang, sdHide.indexOf(key) < 0), onClick: () => toggleSdCol(key) }
       : { className: cls },
-    label
+    label,
+    fltBtn(key)
   );
   const [exportNote, setExportNote] = useState6(null);
   const L = (k) => sbText(SD_L[k] || { en: k, he: k }, lang);
@@ -16459,24 +16505,42 @@ function SdCard({ appIsRTL, boqData, boqFlags, rows, onChangeRows, canEdit, proj
         onClose: () => setRestoreAsk(false)
       })
     : null;
+  const colVal = (r, key) => {
+    const v = sdRowOf(data, r.code);
+    if (key === "section") return r.source === "boq" ? r.code : (String(v.boqRef || "").trim() || L("manual"));
+    if (key === "category") return boardCatLabel(r.category, "", lang) || "";
+    if (key === "typeMark") return String(markOf(r, v) || "").trim();
+    if (key === "toClient") return v.toClient ? L("yes") : L("no");
+    if (key === "status") return sdApprovalOf(approvals, r.code) ? (lang === "he" ? "אושר" : "Approved") : sbText(sdStatus(v.status), lang);
+    return "";
+  };
+  const rowsBase = all.filter((r) => !isRemoved(r) && (canEdit || !isHidden(r)));
   const visible = all.filter((r) =>
     !isRemoved(r) &&
+    Object.keys(colF).every((k) => !colF[k] || !colF[k].length || colF[k].indexOf(colVal(r, k)) >= 0) &&
     (cat === "all" || catKeyOfRow(r) === cat) &&
     (canEdit || !isHidden(r)) &&
     matchesStatus(r)
   );
   const doneCount = all.filter((r) => !isHidden(r) && (cat === "all" || catKeyOfRow(r) === cat) && isDone(r)).length;
 
+  // 23.12.26 — by category: a category spread over several chapters, and the
+  // rows added by hand, come together; inside it the order is the BOQ's.
+  const byCat = sdGroup === "category";
   const groups = [];
   visible.forEach((r) => {
-    const key = r.chapter ? r.chapter.code : "manual";
+    const key = byCat ? (r.category || "") : (r.chapter ? r.chapter.code : "manual");
     let g = groups.find((x) => x.key === key);
     if (!g) {
-      g = { key, title: r.chapter ? `${r.chapter.code} · ${boqText(r.chapter, lang)}` : L("manual"), rows: [] };
+      const title = byCat
+        ? ((key && boardCatLabel(key, "", lang)) || (lang === "he" ? "ללא קטגוריה" : "No category"))
+        : (r.chapter ? `${r.chapter.code} · ${boqText(r.chapter, lang)}` : L("manual"));
+      g = { key, title, rows: [] };
       groups.push(g);
     }
     g.rows.push(r);
   });
+  if (byCat) groups.sort((a, b) => (a.key ? 0 : 1) - (b.key ? 0 : 1) || boardCatRank(a.key) - boardCatRank(b.key) || String(a.title).localeCompare(String(b.title), "he"));
 
   // The client gets a different screen, not a trimmed version of this one.
   //
@@ -16565,8 +16629,12 @@ function SdCard({ appIsRTL, boqData, boqFlags, rows, onChangeRows, canEdit, proj
     const tone = [];
     const catSecs = [], catRank = [], chSecs = [], chRank = [], sumKeys = [];
     const today = new Date().toISOString().slice(0, 10);
-    groups.forEach((g, gi) => {
-      g.rows.forEach((r) => {
+    // The paper may also be ordered by BOQ chapter, so it walks the plain list.
+    const chOrder = [];
+    {
+      visible.forEach((r) => {
+        const chKey = r.chapter ? r.chapter.code : "manual";
+        if (chOrder.indexOf(chKey) < 0) chOrder.push(chKey);
         // 06.11.26 — the client / supervision arrow decides the client's copy
         // only; her own paper follows the print V.
         if (isHidden(r) && audience === "client") return;
@@ -16585,7 +16653,7 @@ function SdCard({ appIsRTL, boqData, boqFlags, rows, onChangeRows, canEdit, proj
         catSecs.push(cat2(r.category) || (lang === "he" ? "ללא תחום" : "Other"));
         catRank.push(boardCatRank(r.category));
         chSecs.push(r.chapter ? `${r.chapter.code} \u00b7 ${boqText(r.chapter, lang)}` : L("manual"));
-        chRank.push(gi);
+        chRank.push(chOrder.indexOf(chKey));
         const stAt = ap ? approvedOn : (v.statusAt || (done ? v.approvedAt : ""));
         body.push([
           r.source === "boq" ? r.code : L("manual"),
@@ -16602,7 +16670,7 @@ function SdCard({ appIsRTL, boqData, boqFlags, rows, onChangeRows, canEdit, proj
             + (stAt ? ` \u00b7 ${sbFmtDate(String(stAt).slice(0, 10))}` : "")
         ]);
       });
-    });
+    }
     return { head, body, widths, types, tone, keys: SD_COL_KEYS.slice(), imgs, imgCol: SD_COL_KEYS.indexOf("image"), catSecs, catRank, chSecs, chRank, sumKeys };
   };
   const exportTitle = () => `${projectName || ""}`.trim() || L("title");
@@ -16665,6 +16733,8 @@ function SdCard({ appIsRTL, boqData, boqFlags, rows, onChangeRows, canEdit, proj
     });
   };
   const addManual = () => {
+    // A new row is empty: a filter left on would hide it the moment it is made.
+    setColF({});
     patch(`s-${Date.now()}`, { ...sdBlankRow(), category: cat === "all" ? null : cat.split("|")[0], subCategory: cat.indexOf("|") > 0 ? cat.split("|")[1] : "" });
   };
 
@@ -16768,40 +16838,44 @@ function SdCard({ appIsRTL, boqData, boqFlags, rows, onChangeRows, canEdit, proj
   return sbH(
     "div",
     { className: "lliCard sdCard", dir: isRTL ? "rtl" : "ltr" },
-    // 05.11.26 — no second title: the screen's own heading already says it.
-    sbH(
-      "div",
-      { className: "lliFilter sbCatBar" },
-      catChip("all", L("allCats")),
-      // Only the disciplines that are actually on this board, so the row of
-      // chips is a summary and not a wall of buttons. It follows the rows as
-      // they are edited — nothing waits for a refresh (29.8.26).
-      inUseCats.map((c) => catChip(c.key, c.label))
-    ),
-    // 06.11.26 — the summary squares, as on the submittal board.
-    sbH(
-      "div",
-      { className: "sbSumBar", role: "status" },
-      sdSummary(visible.filter((r) => !isRemoved(r)).map(sdSumKey), lang).map((x) => sbH(
-        "div",
-        { key: x.key, className: `sbSumBox ${x.key}`, style: { background: x.bg, color: x.ink } },
-        sbH("b", null, x.n),
-        sbH("span", null, x.label)
-      ))
-    ),
+    canEdit
+      ? sbH(SbFixBar, { dir: isRTL ? "rtl" : "ltr" },
+          sbH("button", { type: "button", className: "sbFixBtn main", onClick: addManual },
+            sbH(Plus2, { size: 15, strokeWidth: 2.2 }), sbH("span", null, L("addRow"))),
+          sbH("span", { className: "sbFixSep" }),
+          sbH(
+            "select",
+            { className: "sbFixBtn sdGroupSel", value: sdGroup, "aria-label": lang === "he" ? "סידור הטבלה" : "Arrange by", onChange: (e) => setSdGroup(e.target.value) },
+            sbH("option", { value: "chapter" }, lang === "he" ? "סידור לפי פרקים" : "By BOQ chapter"),
+            sbH("option", { value: "category" }, lang === "he" ? "סידור לפי קטגוריה" : "By category")
+          ),
+          sbH("span", { className: "sbFixSep" }),
+          sbH("button", { type: "button", className: "sbFixBtn", onClick: () => setPrintAsk(() => onPdf), title: "PDF" },
+            sbH(Download2, { size: 15, strokeWidth: 2 }), sbH("span", null, "PDF")),
+          sbH("button", { type: "button", className: "sbFixBtn", onClick: () => setXlsAsk(true), title: "Excel" },
+            sbH(Download2, { size: 15, strokeWidth: 2 }), sbH("span", null, "Excel")))
+      : null,
+    sbH(SbGauge, { sum: sdSummary(visible.map(sdSumKey), lang), lang }),
+    fPop ? sbH(BoardFilterPop, {
+      pop: fPop, he: lang === "he", q: fQ, setQ: setFQ,
+      vals: rowsBase.map((r) => colVal(r, fPop.key)),
+      on: colF[fPop.key] || [],
+      onChange: (next) => setColF({ ...colF, [fPop.key]: next }),
+      onClose: () => { setFPop(null); setFQ(""); }
+    }) : null,
     restoreDialog,
     // Nothing is thrown away: what she removed is counted here and comes back
     // — every line, or the ones she picks (05.11.26).
     canEdit && removedCount
       ? sbH(
           "div",
-          { className: "lliOffBar" },
+          { className: "sbOffBar" },
           sbH("span", null, `${removedCount} ${L("removedSome")}`),
           sbH(
             "button",
             {
               type: "button",
-              className: "lliOffRestore",
+              className: "sbOffRestore",
               onClick: () => setRestoreAsk(true)
             },
             sbH(RotateCcw, { size: 12, strokeWidth: 2.4 }),
@@ -16812,17 +16886,7 @@ function SdCard({ appIsRTL, boqData, boqFlags, rows, onChangeRows, canEdit, proj
       : null,
     sbH(
       "div",
-      { className: "lliBar" },
-      sbH(
-        "select",
-        { className: "lliIn lliSel lliStatusFilter", value: statusFilter, onChange: (e) => setStatusFilter(e.target.value) },
-        sbH("option", { value: "all" }, L("allStatuses")),
-        sbH("option", { value: "open" }, L("onlyOpen")),
-        SD_STATUSES.map((st) => sbH("option", { key: st.key, value: st.key }, sbText(st, lang))),
-      ),
-      canEdit ? sbH("button", { type: "button", className: "ghostBtn small", onClick: addManual }, sbH(Plus2, { size: 14, strokeWidth: 2.2 }), " ", L("addRow")) : null,
-      canEdit ? sbH("button", { type: "button", className: "ghostBtn small", onClick: () => setXlsAsk(true) }, sbH(Download2, { size: 14, strokeWidth: 2 }), " Excel") : null,
-      canEdit ? sbH("button", { type: "button", className: "ghostBtn small", onClick: () => setPrintAsk(() => onPdf) }, sbH(Download2, { size: 14, strokeWidth: 2 }), " PDF") : null,
+      { className: "sbExportBar sbExportTwo sbExportQuiet" },
       exportNote ? sbH("span", { className: "lliPoNote" }, exportNote) : null,
       printAsk
         ? sbH(PrintLangAsk, {
@@ -16846,15 +16910,12 @@ function SdCard({ appIsRTL, boqData, boqFlags, rows, onChangeRows, canEdit, proj
         : null
     ),
     !boqData ? sbH("p", { className: "lliNote" }, L("noBoq")) : null,
-    groups.length === 0
+    // With a filter on, the titles stay even when nothing matches: that is
+    // where the filter is taken off.
+    groups.length === 0 && !Object.keys(colF).some((k) => (colF[k] || []).length)
       ? sbH("p", { className: "lliNote" }, L("empty"))
-      : sbH(
-          "div",
-          { className: "lliTableWrap" },
-          sbH(
-            "table",
-            { className: "lliTable sdTable" },
-            sbH(
+      : (() => {
+        const headEl = () => sbH(
               "thead",
               null,
               sbH(
@@ -16888,12 +16949,18 @@ function SdCard({ appIsRTL, boqData, boqFlags, rows, onChangeRows, canEdit, proj
                 sbH("th", { className: "cUpd" }, isRTL ? "עדכונים" : "Updates"),
                 canEdit ? sbH("th", { className: "cAct" }, "") : null
               )
-            ),
-            groups.map((g) =>
+            );
+        return sbH("div", { className: "sbFrames", ref: framesRef },
+          sbH("div", { className: "sbHeadFrame" },
+            sbH("table", { className: "sbTable sbBoardTable sdTable sbHeadTable" }, headEl())),
+          sbH("div", { className: "sbTableWrap sbBodyFrame" },
+            sbH("table", { className: "sbTable sbBoardTable sdTable sbBodyTable" },
+              headEl(),
+              groups.map((g) =>
               sbH(
                 "tbody",
                 { key: g.key },
-                sbH("tr", { className: "lliChapter" }, sbH("td", { colSpan: canEdit ? 11 : 9 }, g.title)),
+                sbH("tr", { className: "sbBandRow" }, sbH("td", { colSpan: canEdit ? 11 : 9 }, g.title)),
                 g.rows.map((r) => {
                   const v = sdRowOf(data, r.code);
                   const hidden = isHidden(r);
@@ -16921,7 +16988,7 @@ function SdCard({ appIsRTL, boqData, boqFlags, rows, onChangeRows, canEdit, proj
                   // while it is with somebody, green once it is signed
                   // (29.8.26).
                   const tone0 = sdDueTone(v, done);
-                  const tone = tone0 === "ok" ? "lliDone" : tone0 === "wait" ? "lliWait" : tone0 === "late" ? "lliLate" : "";
+                  const tone = tone0 === "ok" ? "sbOk" : tone0 === "wait" ? "sbWait" : tone0 === "late" ? "sbLate" : "";
                   return sbH(
                     "tr",
                     { key: r.code, className: `${tone} ${printOff[r.code] ? "prOff" : ""}`.trim() },
@@ -16955,7 +17022,7 @@ function SdCard({ appIsRTL, boqData, boqFlags, rows, onChangeRows, canEdit, proj
                             { className: "sdManualRef" },
                             sbH("span", { className: "sdManualTag" }, L("manual")),
                             sbH("input", {
-                              className: "lliIn sdBoqRef", type: "text", dir: "ltr",
+                              className: "sbChkCodeIn sdBoqRef", type: "text", dir: "ltr",
                               value: v.boqRef || "", readOnly: !canEdit,
                               placeholder: L("boqRef"), title: L("boqRefHint"),
                               onChange: (e) => patch(r.code, { boqRef: e.target.value })
@@ -16985,23 +17052,23 @@ function SdCard({ appIsRTL, boqData, boqFlags, rows, onChangeRows, canEdit, proj
                     sbH(
                       "td",
                       { className: "cMark" },
-                      sbH("input", {
-                        type: "text", className: "lliIn", dir: "auto",
-                        value: markOf(r, v),
-                        readOnly: !canEdit,
-                        title: lliMarkOf(r) ? (v.markOwn ? (lang === "he" ? "נערך ב-SD (לא משנה את LLI)" : "Edited on SD") : (lang === "he" ? "מועתק מ-LLI — עריכה כאן נשמרת ל-SD בלבד" : "From LLI — an edit here is kept for SD only")) : undefined,
-                        onChange: (e) => patch(r.code, lliMarkOf(r) ? { typeMark: e.target.value, markOwn: true } : { typeMark: e.target.value })
-                      }),
+                      canEdit
+                        ? sbH(SbMarkCell, {
+                            value: markOf(r, v), label: L("typeMark"),
+                            title: lliMarkOf(r) ? (v.markOwn ? (lang === "he" ? "נערך ב-SD (לא משנה את LLI)" : "Edited on SD") : (lang === "he" ? "מועתק מ-LLI — עריכה כאן נשמרת ל-SD בלבד" : "From LLI — an edit here is kept for SD only")) : undefined,
+                            onSave: (val) => patch(r.code, lliMarkOf(r) ? { typeMark: val, markOwn: true } : { typeMark: val })
+                          })
+                        : (markOf(r, v) || "\u2014"),
                       canEdit && v.markOwn && lliMarkOf(r) ? sbH("button", { type: "button", className: "sdBackLli", title: lang === "he" ? "חזרה לאיפיון מ-LLI" : "Back to LLI", onClick: () => patch(r.code, { markOwn: false }) }, "\u21ba LLI") : null
                     ),
                     sbH(
                       "td",
                       { className: "cDesc" },
                       sbH("textarea", {
-                        className: "lliIn lliDesc sdDesc",
-                        rows: 3,
-                        ref: autoGrow,
-                        onInput: (e) => autoGrow(e.target),
+                        className: "sbChkCodeIn sbMarkIn sdDesc",
+                        rows: 1,
+                        ref: sdGrow,
+                        onInput: (e) => sdGrow(e.target),
                         value: descOf(r, v),
                         readOnly: !canEdit,
                         title: lliDescOf(r) ? (v.descOwn ? (lang === "he" ? "נערך ב-SD (לא משנה את LLI)" : "Edited on SD") : (lang === "he" ? "מועתק מ-LLI — עריכה כאן נשמרת ל-SD בלבד" : "From LLI — an edit here is kept for SD only")) : undefined,
@@ -17036,7 +17103,7 @@ function SdCard({ appIsRTL, boqData, boqFlags, rows, onChangeRows, canEdit, proj
                     sbH(
                       "td",
                       { className: "cDate" },
-                      sbH("input", { type: "date", className: "lliIn", dir: "ltr", value: v.dueAt, readOnly: !canEdit, onChange: (e) => patch(r.code, { dueAt: e.target.value }) })
+                      sbH("input", { type: "date", className: `sbChkCodeIn sdDate ${v.dueAt ? "" : "none"}`.trim(), dir: "ltr", value: v.dueAt, readOnly: !canEdit, onChange: (e) => patch(r.code, { dueAt: e.target.value }) })
                     ),
                     sbH(
                       "td",
@@ -17061,15 +17128,15 @@ function SdCard({ appIsRTL, boqData, boqFlags, rows, onChangeRows, canEdit, proj
                       ap
                         // Signed by the client. That is not a status somebody
                         // chooses from a list afterwards — it is what happened.
-                        ? sbH("span", { className: "sdcChip", style: { background: "#1a7f4b1f", color: "#3f805d" } },
+                        ? sbH("span", { className: "sbStatus", style: { background: "#3f805d" } },
                             lang === "he" ? "אושר" : "Approved")
                         : sbH(
                         "select",
                         {
-                          className: "lliIn lliSel sdSel",
+                          className: "sbStatus sdStatSel",
                           value: v.status,
                           disabled: !canEdit,
-                          style: { color: st.color },
+                          style: { backgroundColor: st.color },
                           onChange: (e) => sdSetStatus(r.code, e.target.value)
                         },
                         SD_STATUSES.map((s) => sbH("option", { key: s.key, value: s.key }, lang === "he" ? s.he : s.en))
@@ -17107,7 +17174,7 @@ function SdCard({ appIsRTL, boqData, boqFlags, rows, onChangeRows, canEdit, proj
                           { className: "cAct" },
                           sbH(
                             "div",
-                            { className: "sdActs" },
+                            { className: "sbActGrid" },
                             sbH("button", { type: "button", className: "sbSq", title: L("history"), "aria-label": L("history"), onClick: () => setHistFor(r.code) },
                               sbH(ArchiveIcon, { size: 14, strokeWidth: 2.1 })),
                             sbH("button", { type: "button", className: "sbSq del", title: L("removeRow"), "aria-label": L("removeRow"), onClick: () => patch(r.code, { removed: true }) },
@@ -17118,9 +17185,8 @@ function SdCard({ appIsRTL, boqData, boqFlags, rows, onChangeRows, canEdit, proj
                   );
                 })
               )
-            )
-          )
-        ),
+            ))));
+      })(),
     canEdit
       ? sbH("div", { className: "sbSaveNow" },
           sbH("button", { type: "button", className: "functionEditBtn", disabled: !!(sdSaveMsg && sdSaveMsg.busy), onClick: sdSaveNow },
@@ -24585,6 +24651,57 @@ function SbBoqMatch({ boqData, lliRows, rec, lang, onPick, onClose }) {
     )
   ), document.body);
 }
+// 23.12.26 — the titles in a frame of their own over the scrolling rows, for
+// every board that is built this way (submittals, SD).
+function useBoardFrames() {
+  const framesRef = React15.useRef(null);
+  // The copied titles take the widths of the real ones, and follow the rows
+  // when they are scrolled sideways.
+  React15.useEffect(() => {
+    const root = framesRef.current;
+    if (!root) return;
+    const body = root.querySelector(".sbBodyFrame"), headT = root.querySelector(".sbHeadTable"), bodyT = root.querySelector(".sbBodyTable");
+    if (!body || !headT || !bodyT) return;
+    const fit = () => {
+      const ghost = bodyT.querySelectorAll("thead th"), copy = headT.querySelectorAll("thead th");
+      const gh = bodyT.querySelector("thead");
+      headT.style.width = bodyT.offsetWidth + "px";
+      ghost.forEach((th, i) => { if (copy[i]) { copy[i].style.width = th.offsetWidth + "px"; copy[i].style.minWidth = th.offsetWidth + "px"; copy[i].style.maxWidth = th.offsetWidth + "px"; } });
+      bodyT.style.marginTop = (gh ? -gh.offsetHeight : 0) + "px";
+    };
+    const sync = () => { root.querySelector(".sbHeadFrame").scrollLeft = body.scrollLeft; };
+    fit();
+    body.addEventListener("scroll", sync);
+    const ro = typeof ResizeObserver !== "undefined" ? new ResizeObserver(fit) : null;
+    if (ro) ro.observe(bodyT);
+    return () => { body.removeEventListener("scroll", sync); if (ro) ro.disconnect(); };
+  });
+  return framesRef;
+}
+// The filter window of a column title, as in Excel: ticked values show;
+// nothing ticked, all show.
+function BoardFilterPop({ pop, he, q, setQ, vals, on, onChange, onClose }) {
+  const all = Array.from(new Set(vals)).sort((a, b) => String(a).localeCompare(String(b), "he", { numeric: true }));
+  const ql = q.trim().toLowerCase();
+  const shown = all.filter((v) => !ql || String(v).toLowerCase().indexOf(ql) >= 0);
+  const toggle = (v) => onChange(on.indexOf(v) >= 0 ? on.filter((x) => x !== v) : on.concat([v]));
+  return createPortal(sbH(
+    "div",
+    { className: "sbFltScrim", onClick: onClose },
+    sbH(
+      "div",
+      { className: "sbFltPop", dir: he ? "rtl" : "ltr", style: { top: pop.y, left: Math.max(8, Math.min(pop.x - 120, window.innerWidth - 260)) }, onClick: (e) => e.stopPropagation() },
+      sbH("input", { type: "search", className: "sbFltSearch", value: q, autoFocus: true, placeholder: he ? "חיפוש" : "Search", onChange: (e) => setQ(e.target.value) }),
+      sbH("div", { className: "sbFltList" },
+        shown.map((v) => sbH("label", { key: v || "\u00a0", className: "sbFltRow" },
+          sbH("input", { type: "checkbox", checked: on.indexOf(v) >= 0, onChange: () => toggle(v) }),
+          sbH("span", { dir: "auto" }, v || (he ? "(ריק)" : "(blank)"))))),
+      sbH("div", { className: "sbFltFoot" },
+        sbH("button", { type: "button", className: "sbFixBtn", onClick: () => onChange([]) }, he ? "ניקוי" : "Clear"),
+        sbH("button", { type: "button", className: "sbFixBtn main", onClick: onClose }, he ? "סגירה" : "Close"))
+    )
+  ), document.body);
+}
 // 23.12.26 — a submittal that went out, or was decided on: its mark is part of
 // the document and changes only in a new revision.
 function sbMarkLocked(rec) {
@@ -24704,31 +24821,13 @@ function SubmittalFolder({
   const [fPop, setFPop] = useState6(null);
   const [fQ, setFQ] = useState6("");
   const rowsAll = rowsBase.filter((r) => Object.keys(colF).every((k) => !colF[k] || !colF[k].length || colF[k].indexOf(colVal(r, k)) >= 0));
-  const filterPop = () => {
-    if (!fPop) return null;
-    const key = fPop.key;
-    const vals = Array.from(new Set(rowsBase.map((r) => colVal(r, key)))).sort((a, b) => String(a).localeCompare(String(b), "he", { numeric: true }));
-    const on = colF[key] || [];
-    const ql = fQ.trim().toLowerCase();
-    const shown = vals.filter((v) => !ql || String(v).toLowerCase().indexOf(ql) >= 0);
-    const toggle = (v) => setColF({ ...colF, [key]: on.indexOf(v) >= 0 ? on.filter((x) => x !== v) : on.concat([v]) });
-    return createPortal(sbH(
-      "div",
-      { className: "sbFltScrim", onClick: () => { setFPop(null); setFQ(""); } },
-      sbH(
-        "div",
-        { className: "sbFltPop", dir: he ? "rtl" : "ltr", style: { top: fPop.y, left: Math.max(8, Math.min(fPop.x - 120, window.innerWidth - 260)) }, onClick: (e) => e.stopPropagation() },
-        sbH("input", { type: "search", className: "sbFltSearch", value: fQ, autoFocus: true, placeholder: he ? "\u05d7\u05d9\u05e4\u05d5\u05e9" : "Search", onChange: (e) => setFQ(e.target.value) }),
-        sbH("div", { className: "sbFltList" },
-          shown.map((v) => sbH("label", { key: v || "\u00a0", className: "sbFltRow" },
-            sbH("input", { type: "checkbox", checked: on.indexOf(v) >= 0, onChange: () => toggle(v) }),
-            sbH("span", { dir: "auto" }, v || (he ? "(\u05e8\u05d9\u05e7)" : "(blank)"))))),
-        sbH("div", { className: "sbFltFoot" },
-          sbH("button", { type: "button", className: "sbFixBtn", onClick: () => setColF({ ...colF, [key]: [] }) }, he ? "\u05e0\u05d9\u05e7\u05d5\u05d9" : "Clear"),
-          sbH("button", { type: "button", className: "sbFixBtn main", onClick: () => { setFPop(null); setFQ(""); } }, he ? "\u05e1\u05d2\u05d9\u05e8\u05d4" : "Close"))
-      )
-    ), document.body);
-  };
+  const filterPop = () => fPop ? sbH(BoardFilterPop, {
+    pop: fPop, he, q: fQ, setQ: setFQ,
+    vals: rowsBase.map((r) => colVal(r, fPop.key)),
+    on: colF[fPop.key] || [],
+    onChange: (next) => setColF({ ...colF, [fPop.key]: next }),
+    onClose: () => { setFPop(null); setFQ(""); }
+  }) : null;
   const fltBtn = (key) => SB_FILTER_COLS[key] ? sbH("button", {
     type: "button", className: `sbFltBtn ${(colF[key] || []).length ? "on" : ""}`.trim(), title: he ? "\u05e1\u05d9\u05e0\u05d5\u05df" : "Filter",
     onClick: (e) => { e.stopPropagation(); const b = e.currentTarget.getBoundingClientRect(); setFQ(""); setFPop({ key, x: b.left, y: b.bottom + 4 }); }
@@ -25143,28 +25242,7 @@ function SubmittalFolder({
               )),
               sbH("th", { className: "cAct" }, "")
             ));
-  const framesRef = React15.useRef(null);
-  // The copied titles take the widths of the real ones, and follow the rows
-  // when they are scrolled sideways.
-  React15.useEffect(() => {
-    const root = framesRef.current;
-    if (!root) return;
-    const body = root.querySelector(".sbBodyFrame"), headT = root.querySelector(".sbHeadTable"), bodyT = root.querySelector(".sbBodyTable");
-    if (!body || !headT || !bodyT) return;
-    const fit = () => {
-      const ghost = bodyT.querySelectorAll("thead th"), copy = headT.querySelectorAll("thead th");
-      const gh = bodyT.querySelector("thead");
-      headT.style.width = bodyT.offsetWidth + "px";
-      ghost.forEach((th, i) => { if (copy[i]) { copy[i].style.width = th.offsetWidth + "px"; copy[i].style.minWidth = th.offsetWidth + "px"; copy[i].style.maxWidth = th.offsetWidth + "px"; } });
-      bodyT.style.marginTop = (gh ? -gh.offsetHeight : 0) + "px";
-    };
-    const sync = () => { root.querySelector(".sbHeadFrame").scrollLeft = body.scrollLeft; };
-    fit();
-    body.addEventListener("scroll", sync);
-    const ro = typeof ResizeObserver !== "undefined" ? new ResizeObserver(fit) : null;
-    if (ro) ro.observe(bodyT);
-    return () => { body.removeEventListener("scroll", sync); if (ro) ro.disconnect(); };
-  });
+  const framesRef = useBoardFrames();
   return sbH(React15.Fragment, null,
     filterPop(),
     // 06.11.26 — what was removed, and the way back: on the grey page under
